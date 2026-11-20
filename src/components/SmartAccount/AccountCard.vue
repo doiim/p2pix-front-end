@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, watch, type Component } from 'vue';
+import { useDocumentVisibility, useIntervalFn } from '@vueuse/core';
 import { useAccountRouter } from '@/composables/account/useAccountRouter';
 import { useSendForm } from '@/composables/account/useSendForm';
 import { usePasskeyAccount } from '@/composables/usePasskeyAccount';
 import { useUser } from '@/composables/useUser';
 import AccountHomeView from './AccountHomeView.vue';
 import ReceiveView from './ReceiveView.vue';
+import RecoveryView from './RecoveryView.vue';
 import SendView from './SendView.vue';
 import SendStatusView from './SendStatusView.vue';
 
@@ -19,14 +21,34 @@ const views: Record<typeof accountRouter.current.value, Component> = {
   receive: ReceiveView,
   send: SendView,
   sendStatus: SendStatusView,
+  recovery: RecoveryView,
 };
 const activeView = computed(() => views[accountRouter.current.value]);
 
 const refresh = async () => {
+  // Recovery opens the card with no wallet connected: there is nothing to read.
+  if (!account.isReady.value) return;
   await account.refreshBalances();
-  if (account.error.value)
+  if (account.balanceError.value)
     user.showToast('error', 'Não foi possível ler o saldo.');
+  void account.refreshDiscovered();
 };
+
+// Picks up deposits made from outside the app on the selected network; the
+// other networks are re-read only on mount, on a switch and after a send.
+const visibility = useDocumentVisibility();
+useIntervalFn(() => {
+  if (
+    visibility.value === 'visible' &&
+    !account.busy.value &&
+    !account.reading.value
+  )
+    void account.refreshBalances().then(() => {
+      // Retried only while no result has landed and none is in flight.
+      if (!account.discovered.value && !account.discovering.value)
+        void account.refreshDiscovered();
+    });
+}, 30_000);
 
 // Switching between Comprar and Vender remounts the panel: keep the open
 // screen and the balances, only re-read them.
@@ -34,7 +56,9 @@ onMounted(() => void refresh());
 
 // TopBar owns network switching and disconnect; start over on either. A send
 // in flight keeps its screen, or Enviar would be offered again before it ends.
-watch([() => user.network.value.id, user.walletAddress], () => {
+watch([() => user.network.value.id, account.smartAccountAddress], () => {
+  // Recovery runs with no wallet, and its login may switch the network itself.
+  if (accountRouter.current.value === 'recovery') return;
   account.reset();
   void refresh();
   if (account.busy.value) return;
@@ -81,6 +105,6 @@ a.acct-link:hover {
 }
 
 .acct-network {
-  @apply flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-gray-100 text-[11px] text-gray-600 whitespace-nowrap;
+  @apply flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-gray-100 text-xs text-gray-600 whitespace-nowrap;
 }
 </style>

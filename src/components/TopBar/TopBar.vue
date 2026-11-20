@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useUser } from '@/composables/useUser';
 import { onClickOutside } from '@vueuse/core';
 import { getNetworkImage } from '@/utils/imagesPath';
@@ -12,11 +12,11 @@ import TwitterIcon from '@/assets/twitterIcon.svg';
 import LinkedinIcon from '@/assets/linkedinIcon.svg';
 import GithubIcon from '@/assets/githubIcon.svg';
 import type { NetworkConfig } from '@/model/NetworkEnum';
-import {
-  getEffectiveWalletAddress,
-  resetAaAccountCache,
-} from '@/blockchain/aa/operations';
+import { resetAaAccountCache } from '@/blockchain/aa/operations';
+import { useWalletAddress } from '@/queries/wallet';
+import { usePasskeyAccount } from '@/composables/usePasskeyAccount';
 import { shortAddress } from '@/utils/shortAddress';
+import { walletErrorMessage } from '@/utils/walletPrompts';
 
 interface MenuOption {
   label: string;
@@ -31,7 +31,9 @@ interface MenuOption {
 }
 
 const user = useUser();
-const { walletAddress, sellerView, network } = user;
+const { sellerView, network } = user;
+// With the account panel, Comprar/Vender are tabs on the offer card (design 2A1).
+const account = usePasskeyAccount();
 
 const menuOpenToggle = ref<boolean>(false);
 const infoMenuOpenToggle = ref<boolean>(false);
@@ -44,49 +46,19 @@ const { open: connectWallet } = useConnectModal();
 const connection = useConnection();
 const switchChain = useSwitchChain();
 const disconnect = useDisconnect();
-let addressResolution = 0;
-
-const syncEffectiveAddress = async () => {
-  const resolution = ++addressResolution;
-  const connectorAddress = connection.address.value;
-
-  if (!connectorAddress) {
-    user.setWalletAddress(null);
-    return;
-  }
-  try {
-    const effective = await getEffectiveWalletAddress(connectorAddress);
-    if (resolution === addressResolution) {
-      user.setWalletAddress(effective);
-    }
-  } catch (error) {
-    if (resolution === addressResolution) user.setWalletAddress(null);
-    console.error('[aa] failed to derive the effective wallet address', error);
-  }
-};
-
-onMounted(() => {
-  // On mount, immediately sync from wagmi (handles session restore after page reload)
-  void syncEffectiveAddress();
-});
-
-watch(connection.address, () => {
-  void syncEffectiveAddress();
-});
+const walletAddress = useWalletAddress();
 
 watch(connection.chainId, (newChainId) => {
+  // The AA cache and the displayed address are bound to the previous chain's
+  // runtime; mirror the supported branch so a switch to an unsupported chain
+  // doesn't leave stale Kernel context or a misleading address on screen.
+  resetAaAccountCache();
+
   if (newChainId === undefined || !Networks.some((n) => n.id === newChainId)) {
     user.setNetwork(DEFAULT_NETWORK);
-    // The AA cache and the displayed address are bound to the previous chain's
-    // runtime; mirror the supported branch so a switch to an unsupported chain
-    // doesn't leave stale Kernel context or a misleading address on screen.
-    resetAaAccountCache();
-    void syncEffectiveAddress();
     return;
   }
   user.setNetworkById(newChainId);
-  resetAaAccountCache();
-  void syncEffectiveAddress();
 });
 
 const formatWalletAddress = (): string => {
@@ -97,7 +69,6 @@ const formatWalletAddress = (): string => {
 
 const disconnectUser = async (): Promise<void> => {
   resetAaAccountCache();
-  user.setWalletAddress(null);
   if (connection.isConnected.value) {
     await disconnect.mutateAsync();
   }
@@ -119,7 +90,11 @@ const networkChange = async (targetNetwork: NetworkConfig): Promise<void> => {
       // Passkey switchChain rejects chains without AA support, so the app
       // network stays put; chains with AA succeed and the chainId watcher
       // resets the AA cache.
-      console.log('Error changing network', error);
+      console.error('Error changing network', error);
+      user.showToast(
+        'error',
+        walletErrorMessage(error, 'Não foi possível trocar de rede.'),
+      );
     }
   } else {
     user.setNetwork(targetNetwork);
@@ -159,6 +134,15 @@ const infoMenuOptions: MenuOption[] = [
   },
 ];
 
+// With the account panel, vender lives on the offer card: the menu drops the link (design 2G2).
+const mobileMenuOptions = computed(() =>
+  walletMenuOptions.filter(
+    (opt) =>
+      opt.showInMobile &&
+      !(opt.label === 'Quero vender' && account.isReady.value),
+  ),
+);
+
 const walletMenuOptions: MenuOption[] = [
   {
     label: 'Quero vender',
@@ -177,6 +161,12 @@ const walletMenuOptions: MenuOption[] = [
   {
     label: 'Gerenciar Ofertas',
     route: '/manage_bids',
+    showInDesktop: true,
+    showInMobile: true,
+  },
+  {
+    label: 'Compradores confiáveis',
+    route: '/allowlist',
     showInDesktop: true,
     showInMobile: true,
   },
@@ -344,6 +334,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
         </transition>
       </div>
       <RouterLink
+        v-if="!account.isReady.value"
         :to="sellerView ? '/' : '/seller'"
         class="default-button whitespace-nowrap w-40 sm:w-44 md:w-36 hidden md:inline-block"
       >
@@ -466,11 +457,11 @@ const handleMenuOptionClick = (option: MenuOption): void => {
           <transition name="dropdown">
             <div
               v-show="menuOpenToggle"
-              class="mt-10 absolute w-full text-gray-900 hidden md:inline-block"
+              class="mt-10 absolute right-0 min-w-[17rem] text-gray-900 hidden md:inline-block"
             >
-              <div class="pl-4 mt-2">
+              <div class="mt-2">
                 <div
-                  class="bg-white rounded-md z-10 border border-gray-300 drop-shadow-md shadow-md overflow-clip"
+                  class="bg-white rounded-lg z-10 border border-gray-300 drop-shadow-md shadow-md overflow-clip py-1"
                 >
                   <template
                     v-for="(option, index) in walletMenuOptions.filter(
@@ -496,14 +487,14 @@ const handleMenuOptionClick = (option: MenuOption): void => {
                     </RouterLink>
                     <div
                       v-if="
-                        index <
+                        index ===
                         walletMenuOptions.filter((opt) => opt.showInDesktop)
                           .length -
-                          1
+                          2
                       "
                       class="w-full flex justify-center"
                     >
-                      <hr class="w-4/5" />
+                      <hr class="w-4/5 border-gray-200" />
                     </div>
                   </template>
                 </div>
@@ -519,12 +510,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
     >
       <div class="pl-4 h-full">
         <div class="bg-white rounded-md z-10 h-full">
-          <template
-            v-for="(option, index) in walletMenuOptions.filter(
-              (opt) => opt.showInMobile,
-            )"
-            :key="index"
-          >
+          <template v-for="(option, index) in mobileMenuOptions" :key="index">
             <div class="menu-button" @click="handleMenuOptionClick(option)">
               <RouterLink
                 v-if="option.isDynamic"
@@ -551,10 +537,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
               </RouterLink>
             </div>
             <div
-              v-if="
-                index <
-                walletMenuOptions.filter((opt) => opt.showInMobile).length - 1
-              "
+              v-if="index < mobileMenuOptions.length - 1"
               class="w-full flex justify-center"
             >
               <hr class="w-4/5" />
@@ -647,11 +630,11 @@ header {
 }
 
 .redirect_button {
-  @apply py-5 px-4 text-gray-900 flex sm:font-semibold font-bold sm:text-xs text-sm justify-between;
+  @apply py-4 px-4 text-gray-900 flex sm:font-semibold font-bold sm:text-base text-sm justify-between;
 }
 
 .menu-button {
-  @apply flex sm:text-center sm:justify-center hover:bg-gray-200 hover:rounded-lg w-full;
+  @apply flex sm:text-center sm:justify-center hover:bg-gray-100 rounded-lg w-full;
 }
 
 a:hover {

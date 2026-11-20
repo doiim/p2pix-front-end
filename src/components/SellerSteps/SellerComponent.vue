@@ -1,14 +1,23 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { onClickOutside } from '@vueuse/core';
+import { isHex, parseEther, zeroAddress, zeroHash } from 'viem';
+import { useRouter } from 'vue-router';
+import { readAllowlistRoot } from '@/blockchain/allowlist';
+import InfoIcon from '@/assets/infoCircle.svg';
+import PencilIcon from '@/assets/pencil.svg';
 import { useUser } from '@/composables/useUser';
+import { useWalletAddress } from '@/queries/wallet';
 import CustomButton from '@/components/ui/CustomButton.vue';
+import TokenSelector from '@/components/Swap/TokenSelector.vue';
+import SwapFailureBanner from '@/components/Swap/SwapFailureBanner.vue';
 import { postProcessKey } from '@/utils/pixKeyFormat';
-import { TokenEnum } from '@/model/NetworkEnum';
-import { getTokenImage } from '@/utils/imagesPath';
 import { floorCents, formatBrlFixed } from '@/utils/reputation';
+import { formatTokenAmount } from '@/utils/formatTokenAmount';
 import { useConnectModal } from '@/wallet/useConnectModal';
-import ChevronDown from '@/assets/chevron.svg';
+import { defaultUiToken, findSwapToken } from '@/model/BuyToken';
+import { IMPACT_WARN_BPS, quoteBrzCost } from '@/blockchain/swap';
+import { useSwapQuote } from '@/composables/useSwapQuote';
 
 // Import the bank list
 import bankList from '@/utils/files/isbpList.json';
@@ -22,22 +31,83 @@ interface Bank {
 }
 
 // html references
-const tokenDropdownRef = ref<HTMLElement | null>(null);
 const bankFieldRef = ref<HTMLElement | null>(null);
 const formRef = ref<HTMLFormElement | null>(null);
 
 // Reactive state
 const user = useUser();
-const { walletAddress, selectedToken } = user;
+const walletAddress = useWalletAddress();
 
 const offer = ref<string>('');
 const identification = ref<string>('');
 const account = ref<string>('');
 const branch = ref<string>('');
 const accountType = ref<string>('');
-const selectTokenToggle = ref<boolean>(false);
 const savingsVariation = ref<string>('');
 const errors = ref<{ [key: string]: string }>({});
+
+// Pay with: BRZ deposits as is; a swap token first buys the offer's BRZ on CoW.
+const payToken = ref<string>(defaultUiToken(user.network.value));
+const swapToken = computed(() =>
+  findSwapToken(user.network.value, payToken.value),
+);
+const cost = useSwapQuote<{
+  cost: bigint;
+  decimals: number;
+  impactBps: number;
+}>();
+let quoteTimer: ReturnType<typeof setTimeout> | undefined;
+const refreshCost = (): void => {
+  clearTimeout(quoteTimer);
+  // The old cost must not sit beside a new input while the debounce runs.
+  cost.result.value = null;
+  cost.reason.value = null;
+  cost.quoting.value = !!swapToken.value && Number(offer.value) > 0;
+  quoteTimer = setTimeout(() => {
+    const token = swapToken.value;
+    cost.run(
+      token && Number(offer.value) > 0
+        ? () =>
+            quoteBrzCost(
+              token.symbol,
+              parseEther(String(offer.value)),
+              walletAddress.value ?? zeroAddress,
+            )
+        : null,
+    );
+  }, 500);
+};
+watch([offer, payToken], refreshCost);
+watch(user.network, () => {
+  // Swap tokens exist only on chains with a CoW config.
+  if (!swapToken.value) payToken.value = defaultUiToken(user.network.value);
+});
+
+// Trusted buyers: read-only summary of the on-chain allowlist root.
+const router = useRouter();
+const allowlistRoot = ref<string | null>(null);
+watch(
+  [walletAddress, () => user.network.value.id],
+  async ([seller]) => {
+    allowlistRoot.value = null;
+    if (!seller) return;
+    const root = await readAllowlistRoot(seller).catch(() => null);
+    // Ignore a result that arrives after the seller or network changed.
+    if (seller === walletAddress.value && isHex(root)) {
+      allowlistRoot.value = root;
+    }
+  },
+  { immediate: true },
+);
+const allowlistActive = computed(
+  () => allowlistRoot.value !== null && allowlistRoot.value !== zeroHash,
+);
+const allowlistHelp = computed(() =>
+  allowlistActive.value
+    ? 'Compram sem o limite de reputação. A lista vale para todas as suas ofertas nesta rede.'
+    : 'Libere quem você conhece para comprar das suas ofertas sem o limite de reputação.',
+);
+const editAllowlist = (): void => void router.push('/allowlist');
 
 // Bank selection
 const bankSearchQuery = ref<string>('');
@@ -116,11 +186,31 @@ const emit = defineEmits(['approveTokens']);
 
 const { open: connectAccount } = useConnectModal();
 
+// Rounded up to 4 places: the figure on screen is never below what the order may spend.
+const costText = computed(() => {
+  const quoted = cost.result.value;
+  if (!quoted) return null;
+  const step = 10n ** BigInt(Math.max(quoted.decimals - 4, 0));
+  return formatTokenAmount(
+    ((quoted.cost + step - 1n) / step) * step,
+    quoted.decimals,
+  );
+});
+
 const handleSubmit = (e: Event): void => {
   e.preventDefault();
 
   if (!selectedBank.value) {
     errors.value.bank = 'Selecione o banco na lista';
+    return;
+  }
+  // The order may spend at most the cost on screen: without that quote there
+  // is no ceiling to hold it to.
+  if (swapToken.value && !cost.result.value) {
+    user.showToast(
+      'error',
+      `Aguarde a cotação do custo em ${payToken.value} para enviar a oferta.`,
+    );
     return;
   }
 
@@ -137,27 +227,18 @@ const handleSubmit = (e: Event): void => {
     savingsVariation: savingsVariation.value || '',
   };
 
-  emit('approveTokens', data);
-};
-
-// Token selection
-const toggleTokenSelection = (): void => {
-  selectTokenToggle.value = !selectTokenToggle.value;
-};
-
-onClickOutside(tokenDropdownRef, () => {
-  selectTokenToggle.value = false;
-});
-
-const handleSelectedToken = (token: TokenEnum): void => {
-  user.setSelectedToken(token);
-  selectTokenToggle.value = false;
+  emit('approveTokens', data, swapToken.value?.symbol, cost.result.value?.cost);
 };
 </script>
 
 <template>
   <form ref="formRef" @submit="handleSubmit" class="main-container">
     <slot />
+    <SwapFailureBanner
+      v-if="swapToken && cost.reason.value"
+      :reason="cost.reason.value"
+      :token="payToken"
+    />
     <!-- Offer input -->
     <div class="flex flex-col w-full bg-white sm:px-10 px-6 py-5 rounded-lg">
       <div class="flex justify-between items-center gap-4">
@@ -176,65 +257,35 @@ const handleSelectedToken = (token: TokenEnum): void => {
           step=".01"
           required
         />
-        <div ref="tokenDropdownRef" class="relative overflow-visible shrink-0">
-          <button
-            type="button"
-            class="flex flex-row items-center p-2 bg-gray-300 hover:bg-gray-200 focus:outline-indigo-800 focus:outline-2 rounded-3xl min-w-fit gap-2 transition-colors"
-            :aria-expanded="selectTokenToggle"
-            @click="toggleTokenSelection()"
-          >
-            <img
-              alt="Imagem do token"
-              class="sm:w-fit w-4"
-              :src="getTokenImage(selectedToken)"
-            />
-            <span
-              class="text-gray-900 sm:text-lg text-md font-medium"
-              id="token"
-            >
-              {{ selectedToken }}
-            </span>
-            <ChevronDown
-              class="shrink-0 text-gray-900 transition-all duration-500 ease-in-out"
-              :class="{ 'scale-y-[-1]': selectTokenToggle }"
-              alt="Expandir"
-            />
-          </button>
-          <transition name="dropdown">
-            <div
-              v-if="selectTokenToggle"
-              class="mt-2 text-gray-900 absolute right-0 z-50 w-full min-w-max"
-            >
-              <div
-                class="bg-white rounded-xl z-10 border border-gray-300 drop-shadow-md shadow-md overflow-clip"
-              >
-                <div
-                  v-for="token in TokenEnum"
-                  :key="token"
-                  class="flex menu-button gap-2 px-4 cursor-pointer hover:bg-gray-300 transition-colors"
-                  @click="handleSelectedToken(token)"
-                >
-                  <img
-                    :alt="token + ' logo'"
-                    width="20"
-                    height="20"
-                    :src="getTokenImage(token)"
-                  />
-                  <span
-                    class="text-gray-900 py-4 text-end font-semibold text-sm"
-                  >
-                    {{ token }}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </transition>
-        </div>
+        <TokenSelector v-model="payToken" />
       </div>
       <div class="custom-divide py-2 mb-2"></div>
       <p class="text-gray-500 font-normal text-sm">
         ~ R$ {{ formatBrlFixed(floorCents(Number(offer))) }}
       </p>
+      <p v-if="swapToken && costText" class="text-gray-900 font-normal text-sm">
+        Custo máximo: {{ costText }} {{ payToken }}
+      </p>
+      <p
+        v-else-if="swapToken && cost.quoting.value"
+        class="text-gray-500 font-normal text-sm"
+      >
+        Cotando o custo em {{ payToken }}…
+      </p>
+    </div>
+    <div
+      v-if="
+        swapToken &&
+        cost.result.value &&
+        cost.result.value.impactBps > IMPACT_WARN_BPS
+      "
+      class="flex flex-col w-full bg-white sm:px-10 px-6 py-4 rounded-lg gap-1 text-sm text-center"
+    >
+      <span class="text-amber-600"
+        >Impacto de preço de
+        {{ (cost.result.value.impactBps / 100).toFixed(1) }}% pela liquidez
+        disponível agora.</span
+      >
     </div>
     <!-- CPF or CNPJ input -->
     <div class="flex flex-col w-full bg-white sm:px-10 px-6 py-4 rounded-lg">
@@ -270,7 +321,7 @@ const handleSelectedToken = (token: TokenEnum): void => {
         autocomplete="off"
         class="border-none outline-none text-sm text-gray-900 w-full"
         :class="{ 'text-xl font-medium': bankSearchQuery }"
-        placeholder="Buscar banco (nome, código ou ISPB)"
+        placeholder="Buscar banco"
         @focus="showBankList = true"
         @input="handleBankInput"
         @keydown="handleBankKeydown"
@@ -374,8 +425,60 @@ const handleSelectedToken = (token: TokenEnum): void => {
         required
       />
     </Transition>
+    <!-- Trusted buyers -->
+    <div
+      v-if="walletAddress && allowlistActive"
+      class="flex items-center justify-between gap-3 w-full bg-white sm:px-10 px-6 py-3 rounded-lg"
+    >
+      <div class="flex flex-col items-start min-w-0">
+        <span class="inline-flex items-center gap-1">
+          <span
+            id="allowlist-title"
+            class="text-base font-semibold text-gray-900"
+            >Compradores confiáveis</span
+          >
+          <span
+            class="inline-flex text-gray-500"
+            :title="allowlistHelp"
+            aria-label="Sobre compradores confiáveis"
+            role="img"
+          >
+            <InfoIcon aria-hidden="true" />
+          </span>
+        </span>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-gray-900 cursor-pointer"
+          aria-label="Editar lista de compradores confiáveis"
+          @click="editAllowlist"
+        >
+          <PencilIcon aria-hidden="true" />
+          Editar
+        </button>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        :aria-checked="allowlistActive"
+        aria-labelledby="allowlist-title"
+        :title="allowlistHelp"
+        class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer"
+        :class="allowlistActive ? 'bg-gray-900' : 'bg-gray-300'"
+        @click="editAllowlist"
+      >
+        <span
+          class="inline-block h-5 w-5 rounded-full bg-white transition-transform"
+          :class="allowlistActive ? 'translate-x-5' : 'translate-x-0.5'"
+        />
+      </button>
+    </div>
     <!-- Action buttons -->
-    <CustomButton v-if="walletAddress" type="submit" text="Aprovar tokens" />
+    <CustomButton
+      v-if="walletAddress"
+      type="submit"
+      text="Enviar para a rede"
+      :isDisabled="!!swapToken && (cost.quoting.value || !cost.result.value)"
+    />
     <CustomButton
       v-else
       text="Conectar carteira"

@@ -1,20 +1,19 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useClipboard } from '@vueuse/core';
 import CopyIcon from '@/assets/copyPix.svg';
-import KeyIcon from '@/assets/key.svg';
+import KeyIcon from '@/assets/keyOutline.svg';
 import RedirectIcon from '@/assets/redirect.svg';
 import { useAccountRouter } from '@/composables/account/useAccountRouter';
 import { useSendForm } from '@/composables/account/useSendForm';
 import { usePasskeyAccount } from '@/composables/usePasskeyAccount';
-import { useUser } from '@/composables/useUser';
 import { getNetworkImage, getTokenImage } from '@/utils/imagesPath';
 
 const accountRouter = useAccountRouter();
 const account = usePasskeyAccount();
-const user = useUser();
 const form = useSendForm();
 const { copy } = useClipboard({ legacy: true });
+const copied = ref(false);
 
 const short = (value: string) => `${value.slice(0, 10)}…${value.slice(-8)}`;
 const tiny = (value: string) => `${value.slice(0, 6)}…${value.slice(-4)}`;
@@ -29,34 +28,71 @@ const explorerHref = computed(() =>
 
 const copyHash = async () => {
   await copy(sent.value?.txHash ?? '');
-  user.showToast('success', 'Hash copiado!');
+  copied.value = true;
+  setTimeout(() => (copied.value = false), 1800);
 };
 
 const handleDone = () => {
   sent.value = null;
+  copied.value = false;
   accountRouter.reset();
 };
 </script>
 
 <template>
   <div
-    v-if="account.busy.value"
+    v-if="account.busy.value && account.sending.value"
+    class="flex flex-col items-center gap-4 py-2 text-center"
+  >
+    <div class="self-stretch text-left">
+      <h2 class="acct-title">Enviando</h2>
+      <p class="text-sm text-gray-600">
+        Para {{ tiny(form.receiver.value.trim()) }}
+      </p>
+    </div>
+    <span
+      aria-hidden="true"
+      class="block w-10 h-10 rounded-full border-4 border-gray-200 border-t-gray-600 animate-spin motion-reduce:animate-none"
+    />
+    <p class="text-sm font-medium text-gray-900">
+      A transação está sendo enviada para a rede
+    </p>
+    <dl
+      class="flex justify-between gap-2 w-full pt-4 border-t border-gray-200 text-sm"
+    >
+      <dt class="text-gray-600">{{ form.symbol.value }}</dt>
+      <dd class="font-semibold text-gray-900">{{ form.amountText.value }}</dd>
+    </dl>
+  </div>
+
+  <div
+    v-else-if="account.busy.value"
     class="flex flex-col items-center gap-3 py-2 text-center"
   >
     <div>
-      <h2 class="acct-title">Confirme com sua passkey</h2>
+      <h2 class="acct-title">
+        {{
+          account.isSmartAccount.value
+            ? 'Confirme com sua passkey'
+            : 'Confirme na sua carteira'
+        }}
+      </h2>
       <p class="text-xs text-gray-600">
         Enviar {{ form.amountText.value }} para
         {{ tiny(form.receiver.value.trim()) }}
       </p>
     </div>
     <span
-      class="flex items-center justify-center w-9 h-9 rounded-full bg-gray-100"
+      class="flex items-center justify-center w-14 h-14 rounded-full bg-gray-100 text-gray-500"
     >
-      <KeyIcon aria-hidden="true" />
+      <KeyIcon aria-hidden="true" class="w-7 h-7" />
     </span>
     <p class="text-sm text-gray-900">
-      O navegador vai pedir sua passkey para assinar o envio de
+      {{
+        account.isSmartAccount.value
+          ? 'O navegador vai pedir sua passkey para assinar o envio de'
+          : 'Sua carteira vai pedir a confirmação para enviar'
+      }}
       {{ form.amountText.value }} para
       <span class="font-mono">{{ tiny(form.receiver.value.trim()) }}</span
       >.
@@ -119,11 +155,18 @@ const handleDone = () => {
             class="acct-link"
             @click="copyHash"
           >
-            <CopyIcon aria-hidden="true" class="scale-75" />
+            <span v-if="copied" class="text-xs">Copiado</span>
+            <CopyIcon v-else aria-hidden="true" class="scale-75" />
           </button>
         </dd>
       </div>
     </dl>
+    <p
+      v-if="account.isSmartAccount.value"
+      class="px-2.5 py-2 rounded-lg bg-gray-100 text-xs text-gray-600"
+    >
+      Taxa de rede patrocinada pela P2Pix: nada foi descontado do valor enviado.
+    </p>
     <a
       v-if="explorerHref && explorer"
       :href="explorerHref"
@@ -136,7 +179,7 @@ const handleDone = () => {
     </a>
     <button
       type="button"
-      class="min-h-11 rounded-lg bg-amber-400 text-sm font-semibold text-gray-900 transition-colors hover:bg-amber-500 cursor-pointer"
+      class="min-h-12 rounded-lg bg-[#ffb900] text-base font-semibold text-gray-900 transition-colors hover:bg-[#fe9a00] cursor-pointer"
       @click="handleDone"
     >
       Fechar

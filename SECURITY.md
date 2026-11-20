@@ -23,7 +23,13 @@ P2Pix is self-custodial for signing on injected and WalletConnect EOAs and WebAu
 
 - _Rationale:_ Gas sponsorship / ERC-20 paymaster improves UX; non-custodial.
 - _Disclosure:_ The relayer observes transaction traffic.
-- _Escape path:_ Any ERC-4337 bundler can relay the UserOp; the endpoint is a literal in `src/config/networks.ts`, so routing around Pimlico requires editing it and rebuilding (UI switch is an open gap).
+- _Escape path:_ Any ERC-4337 bundler can relay the UserOp; the endpoint is a literal in `src/config/networks.ts`, so routing around Pimlico requires editing it and rebuilding (UI switch is an open gap). With no bundler at all, any funded EOA can call `handleOps` on the EntryPoint (manual, see [`docs/RECOVERY.md`](./docs/RECOVERY.md)). The backup-passkey recovery uses the same bundler; where P2Pix sponsors it (`aa.sponsorSweep`), it also relies on the sponsorship policy, which P2Pix funds and can pause (elsewhere the account pays its own gas in ETH).
+
+### CoW Protocol order book (`api.cow.fi`) — optional swap
+
+- **What it is:** CoW Protocol's order book, used only on Arbitrum One (and Sepolia for testing): when the buyer picks a swap token (USDT, USDC or DAI) instead of BRZ, when the seller pays with one of them instead of BRZ, and for the R$ prices in the account panel. The app requests quotes from it and posts the user's order; independent solvers settle the order through the GPv2Settlement contract. Orders are built, hashed and signed client-side (EIP-712 on the EOA rail, an on-chain pre-signature from the smart account); the API supplies the price and relays the order to the solvers, and the order uid it returns must equal the locally computed one.
+- **What it sees or can block:** the requester's IP, the user's address (the zero address before a wallet is connected, and always for the panel's prices), the token pair, amounts and timing — quotes are requested as the user types, before any wallet action. It can refuse, delay or never settle an order; it cannot move more than the signed sell limit or pay anyone but the user, and an unfilled order expires after 30 minutes with the tokens still in the user's account.
+- **Escape path:** release never depends on the swap — a quote or order failure delivers BRZ and the buyer keeps it ("Ficar com BRZ") or trades it on any DEX. A live order can be withdrawn on-chain (`setPreSignature(uid, false)` or `invalidateOrder(uid)` on GPv2Settlement), not only through the API. On a regular (EOA) wallet the in-app cancel is an off-chain signature, so the exact-amount approval to the vault relayer remains after it (no extra prompt); revoke it in the wallet if unwanted.
 
 ### WalletConnect relay (`wss://relay.walletconnect.com`, …)
 
@@ -34,8 +40,12 @@ P2Pix is self-custodial for signing on injected and WalletConnect EOAs and WebAu
 ### Magic email/Google login (`magic-sdk`, `@magic-ext/oauth2`, MIT)
 
 - **What it is:** email and Google login through our own Magic account. The Magic-held login key is an EOA that owns the user's Kernel smart account (smart-account rail, `ARCHITECTURE.md` §2). Enabled only when `VITE_MAGIC_PUBLISHABLE_KEY` is set; the publishable key is public and ships in the bundle.
-- **What it sees or can block:** Magic holds the login key (custodial-ish: you do not hold it and it cannot be exported by this app), sees your email or Google identity, IP and the messages it is asked to sign, and can block or lose access to the key. Signing is not on-device for this login, unlike injected and passkey wallets.
-- **Escape path:** on chains with the smart-account rail, Enviar, in the account panel on `/` and `/seller`, sends each of the smart account's tokens, one at a time, to any address (needs BRZ for gas). On chains without it (e.g. Rootstock Testnet) the Magic EOA itself is your account — there is no Kernel and Enviar does not apply, and the key stays with Magic. Prefer a passkey or injected wallet for funds you cannot afford to have gated by Magic.
+- **What it sees or can block:** Magic holds the login key (you do not hold it by default), sees your email or Google identity, IP and the messages it is asked to sign, and can block or lose access to the key. Signing is not on-device for this login, unlike injected and passkey wallets.
+- **Escape path:** everything is in the account panel beside the offer card.
+  - While Magic works: **Enviar** moves your tokens to any address. **Exportar chave** shows your key inside Magic's own screen; the app never sees it (not yet tested against Magic).
+  - Before Magic fails: **Adicionar passkey de backup** adds a second key on your device. It is as powerful as the Magic key, so guard it like a password. Each network needs its own. The account has one slot for it and the app has no screen to replace or remove one: it refuses to add a backup where one exists, checking the chain right before it sends. An install sent from another device in those same seconds still replaces the first one, so add it from one device at a time.
+  - After Magic fails: **Entrar** → "Recuperar com passkey de backup" sends everything to an address you choose, with no Magic login.
+  - Without the smart-account rail, the Magic key is the account: export it while Magic works. Steps: [`docs/RECOVERY.md`](./docs/RECOVERY.md). Prefer a passkey or an injected wallet for funds you cannot afford to have gated by Magic.
 
 ### Google OAuth (Magic social login)
 
@@ -45,15 +55,21 @@ P2Pix is self-custodial for signing on injected and WalletConnect EOAs and WebAu
 
 ### Passkey (`@doiim/passkeys`; no third party beyond the RPC and Pimlico)
 
-- **What it is:** WebAuthn login through `@doiim/passkeys` 0.5.0-alpha.0 (MIT, maintained by doiim; github.com/doiim/passkeys), pinned to an exact version, plus permissionless Kernel v0.3.1. It is a new supply-chain root: a doiim-maintained package whose own dependencies are `ox` ^0.11 and `permissionless`. The key stays in your authenticator. There is no server: the public key is recovered from the WebAuthn signature (P-256 recovery), and the on-chain reads (code, nonce, ETH balance) choose between the two candidate keys; if still ambiguous, a second assertion restricted to that credential settles it. `localStorage` (`doiim:passkey*`) is a cache and session pointer only — never used as `allowCredentials`.
+- **What it is:** WebAuthn login through `@doiim/passkeys` (MIT, maintained by doiim; github.com/doiim/passkeys), pinned to an exact pre-release (`0.6.0-alpha.1`) in `package.json`, plus permissionless Kernel v0.3.1. It is a new supply-chain root: a doiim-maintained package whose own dependencies are `ox` ^0.14 and `permissionless` ^0.3. Its `smart-account` entry also supplies the backup-passkey helpers (register, install as a Kernel validator, detect, recover), so the code that can move funds from a lost-passkey account is in this package too. The key stays in your authenticator. There is no server: the public key is recovered from the WebAuthn signature (P-256 recovery), and the on-chain reads (code, nonce, ETH balance) choose between the two candidate keys; if still ambiguous, a second assertion restricted to that credential settles it. `localStorage` (`doiim:passkey*`) is a cache and session pointer only — never used as `allowCredentials`.
 - **What it sees or can block:** no operator beyond the configured RPC (Alchemy, reads above) and the Pimlico bundler/paymaster below. The credential is bound to the RP id, and passkeys are enabled only on owned origins: `p2pix.co`, `demo.p2pix.co` and their subdomains, `localhost` in development, or the host named by `VITE_PASSKEY_RP_ID` (which must serve `https://<rpId>/.well-known/webauthn`). They are disabled on IPFS gateways (every CID shares one origin and could ask the passkey to sign), on ENS gateways without that override, on IP literals and on lookalike domains.
-- **Escape path:** Enviar in the account panel, or use an injected wallet.
+- **Escape path:** Enviar in the account panel, or use an injected wallet. The same package supplies the backup-passkey helpers for Magic accounts (a second validator on-chain, see the Magic entry); it adds no server or domain.
 
 ### Alchemy RPC + The Graph (reads)
 
 - **What it is:** the read layer — RPC and indexed events.
-- **What it sees or can block:** your addresses, read requests and query parameters.
+- **What it sees or can block:** your addresses, read requests and query parameters. With a smart account open, its address goes to the RPC of every wired network (not only the selected one) on opening the panel, on a network or wallet switch and after a send, and again from the 30 s poll only while no result has landed yet and none is in flight; the selected network's RPC is also read every 30 s while the tab is visible.
 - **Escape path:** point the app at your own RPC and subgraph — a config change and rebuild.
+
+### Seller allowlist file ("Compradores confiáveis"; no server, a file passed between people)
+
+- **What it is:** a seller's list of buyer addresses that skip the reputation limit on that seller's offers. The contract holds only the list's Merkle root. The addresses, with the nicknames the seller gave them, live in the seller's browser and in a `.json` file the seller downloads and sends to each buyer over a channel of their own choosing (e-mail, chat). The app neither sees nor can audit that channel.
+- **What it sees or can block:** every buyer who gets the file, and anyone who carries or intercepts it, reads every address on the list and every nickname. The proof a buyer sends in `lock` is public and names another address of the same list. In the browser, `localStorage` holds the seller's list under `p2pix.allowlist.own.<chainId>.<seller>` and the files an account imported under `p2pix.allowlist.received.<account>`: the app shows each connected account only its own, but anyone with access to the browser profile can read all of them. Nothing here is sent anywhere. A seller who writes a new root cuts every buyer off until they get the new file; a seller who loses both the file and the browser's copy loses the addresses, since the root alone cannot give them back.
+- **Escape path:** a buyer can buy without the list ("Comprar sem a lista") and keep the reputation limit; a seller can leave nicknames out, or use no list. The file is enough to build the proof and call `lock()` directly, without this app; `sellerAllowList(address)` on the contract shows the root in use, and the buy screen's "Verificação" recomputes the proof against it.
 
 ## Outbound network requests (what the app phones home to)
 
@@ -83,11 +99,19 @@ Every request below is triggered by **first-party** code in this front-end (not 
   - _Data exposed:_ Query (read) parameters, addresses.
   - _Escape path:_ Index, not authoritative; the chain is the source of truth. Pointing at another subgraph requires a rebuild; only `subgraphUrls[0]` is used (open gap).
 
+- **`https://api.cow.fi/arbitrum_one`** (CoW Protocol order book) — _on user action (swap token picked) and when the account panel opens_
+  - _Trigger:_ Buy or sell form with a swap token selected on Arbitrum One (quotes while typing), order post, order status polling every 10 s while it is live, and the account panel's R$ prices of the held tokens that have a swap pair (cached 60 s per token).
+  - _Purpose:_ Price quotes and order relay to solvers; settlement is on-chain.
+  - _Data exposed:_ Address (zero address before connecting and for the panel's prices), token pair, amounts, timing.
+  - _Escape path:_ Pick BRZ — the trade makes no request; the panel quotes only the held tokens that have a swap pair. The endpoint is `swap.apiUrl` in `src/config/networks.ts`.
+  - _Stored data:_ `localStorage` key `p2pix:sell-swap:<chainId>:<owner address>` holds the seller's live sell-side order: its uid, the token paid and the offer's participant data (CPF/CNPJ, bank account, branch, ISPB, amount) that the deposit needs once the order fills. It lets a reload resume the order instead of stranding the BRZ it delivers. It is removed on a successful deposit, on "Ficar com", when the order expires or is cancelled, and when another swap starts; otherwise it stays until the user clears site data. Per browser and per account, never sent anywhere but back to the prover when the deposit registers the seller.
+
 - **`https://api.p2pix.co` / `https://demo.api.p2pix.co`** (P2Pix prover) — _on user action (trade)_
   - _Trigger:_ Seller registration (`/register`), buyer charge creation (`/request`), release polling (`/release`).
   - _Purpose:_ Pix charge creation and the proof of Pix payment.
   - _Data exposed:_ The seller's CPF/CNPJ, bank account, branch and ISPB; the trade amount; the participant number; the lock id and chain; the solicitation number.
   - _Escape path:_ No alternate path today (prover walkaway open gap).
+  - _Stored data:_ `localStorage` key `p2pix.solicitation.<chainId>.<p2pix contract>.<lockID>` holds the lock's charge: the solicitation number and the Pix "copia e cola" string. It lets a reload reuse the charge instead of creating (and billing) another. It stays until the user clears site data; per browser, never sent anywhere but back to the prover.
 
 Neither the build output nor any config in this repo sets a `connect-src` CSP; whether a deployment adds one at the gateway is outside this repo — see open gaps.
 
@@ -123,9 +147,9 @@ Neither the build output nor any config in this repo sets a `connect-src` CSP; w
 | Structural metadata hardening | ⚠️ | The connect UI loads no remote wallet lists or images; Magic loads its own iframe when email/Google login is used. |
 | Reproducible, signed releases | ❌ | Rebuilding a tag to its recorded CID is an open gap; releases are not signed. |
 | Explicit privacy boundaries | ✅ | Metadata-only guarantee; on-chain content is public |
-| Signing safety | ⚠️ | Exact-amount approvals, chainId checks and wallet-visible actions; no EIP-4361 (no off-chain auth) and no documented tx simulation. |
+| Signing safety | ⚠️ | Exact-amount approvals, chainId checks and wallet-visible actions; CoW swap orders are built locally with the buyer as receiver, their EIP-712 domain pins the chain and settlement contract, and the relayer approval covers exactly the order's sell limit. No EIP-4361 (no off-chain auth) and no documented tx simulation. |
 | Read-path metadata hygiene | ❌ | Reads go through shared RPC/indexer endpoints with no user-configurable option in the shipped app. |
-| Zero option | ❌ | Contract writes are callable directly (✓), but escrow release has no intermediary-free path today; the Bacen ask ([bacen/pix-api#61](https://github.com/bacen/pix-api/issues/61)) is the primary route to one. |
+| Zero option | ❌ | Contract writes are callable directly (✓), but escrow release has no intermediary-free path today; the Bacen ask ([bacen/pix-api#61](https://github.com/bacen/pix-api/issues/61)) is the primary route to one. The optional CoW swap has one: keep the released BRZ. |
 | User-controlled defenses | ✅ | No default blocklists, venue steering, or opaque AI in the shipped app. |
 | Cross-layer review | ⚠️ | The zkPix design places the forgeable point in the `validAttestors` set and the prover's BB Pay credentials — a disclosed relocation of the chokepoint, not an elimination. |
 | Two-pillar review before ship | ⚠️ | This document is the record; there is no automated CI gate yet. |

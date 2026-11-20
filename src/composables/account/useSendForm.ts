@@ -8,14 +8,15 @@ import {
   zeroAddress,
 } from 'viem';
 
-import { getCurrentAccount } from '@/blockchain/provider';
+import { getCurrentAccount, getPublicClient } from '@/blockchain/provider';
 import {
   usePasskeyAccount,
   type SendResult,
 } from '@/composables/usePasskeyAccount';
 import { formatTokenAmount } from '@/utils/formatTokenAmount';
 import { useUser } from '@/composables/useUser';
-import type { NetworkConfig, TokenEnum } from '@/model/NetworkEnum';
+import { useWalletAddress } from '@/queries/wallet';
+import type { NetworkConfig } from '@/model/NetworkEnum';
 
 type SendCta =
   | 'ADD_AMOUNT'
@@ -36,14 +37,14 @@ const parseAmount = (input: string, decimals: number): bigint | null => {
 // Module-level draft: the send and status screens are separate components on
 // the same stack and must see the same values. No token means the native coin,
 // so the draft starts on the token selected across the app.
-const token = ref<TokenEnum | undefined>(useUser().selectedToken.value);
+const token = ref<string | undefined>(useUser().selectedToken.value);
 const amountInput = ref('');
 const receiver = ref('');
 // Kept outside any screen: switching Comprar/Vender remounts the panel while
 // the passkey prompt is open, and the receipt must survive that.
 const lastSent = ref<
   | (SendResult & {
-      token?: TokenEnum;
+      token?: string;
       amountText: string;
       to: Address;
       network: NetworkConfig;
@@ -53,23 +54,37 @@ const lastSent = ref<
 export function useSendForm() {
   const account = usePasskeyAccount();
   const { showToast, selectedToken, network } = useUser();
+  const walletAddress = useWalletAddress();
 
-  const self = computed(() =>
-    [account.smartAccountAddress.value, getCurrentAccount().address]
-      .filter((a): a is `0x${string}` => Boolean(a))
-      .map((a) => a.toLowerCase()),
-  );
   const decimals = computed(() => account.decimalsOf(token.value));
   const symbol = computed(() => account.symbolOf(token.value));
   const amount = computed(() => parseAmount(amountInput.value, decimals.value));
 
-  /** Spendable maximum: the full balance; sponsored operations spend no ETH. */
+  /** The full balance; what "Usar máximo" fills can be less (see `setMax`). */
   const maxAmount = computed(() => account.balanceOf(token.value));
+
+  /**
+   * Native coin a regular wallet must keep to pay this send's gas: the
+   * estimate at the current max fee, doubled for a fee bump. Zero on the smart
+   * account (sponsored) and for tokens (the gas is not paid in them).
+   */
+  const gasReserve = async (): Promise<bigint> => {
+    const from = getCurrentAccount().address;
+    if (token.value || account.isSmartAccount.value || !from) return 0n;
+    const client = getPublicClient();
+    const [gas, fees] = await Promise.all([
+      client.estimateGas({ account: from, to: from, value: 0n }),
+      client.estimateFeesPerGas(),
+    ]);
+    return gas * fees.maxFeePerGas * 2n;
+  };
 
   const receiverAddress = computed(() => {
     const text = receiver.value.trim();
     if (!isAddress(text) || text.toLowerCase() === zeroAddress) return null;
-    return self.value.includes(text.toLowerCase()) ? null : getAddress(text);
+    return text.toLowerCase() === walletAddress.value?.toLowerCase()
+      ? null
+      : getAddress(text);
   });
 
   const cta = computed<SendCta>(() => {
@@ -90,13 +105,37 @@ export function useSendForm() {
       ? ''
       : `${formatTokenAmount(amount.value, decimals.value)} ${symbol.value}`,
   );
-  const setToken = (next?: TokenEnum): void => {
+  const setToken = (next?: string): void => {
     if (token.value !== next) amountInput.value = '';
     token.value = next;
   };
 
-  const setMax = (): void => {
-    amountInput.value = formatUnits(maxAmount.value, decimals.value);
+  const setMax = async (): Promise<void> => {
+    const forToken = token.value;
+    const onNetwork = network.value.id;
+    const from = walletAddress.value;
+    const reserve = await gasReserve().catch((cause) => {
+      console.error(cause);
+      return null;
+    });
+    if (reserve === null) {
+      showToast('error', 'Não foi possível estimar a taxa de rede.');
+      return;
+    }
+    // The token, network or account changed while the estimate ran: the
+    // reserve is another chain's fee, or the balance another account's.
+    if (
+      token.value !== forToken ||
+      network.value.id !== onNetwork ||
+      walletAddress.value !== from
+    )
+      return;
+    const spendable = maxAmount.value - reserve;
+    if (spendable <= 0n) {
+      showToast('error', 'O saldo não cobre a taxa de rede.');
+      return;
+    }
+    amountInput.value = formatUnits(spendable, decimals.value);
   };
 
   const pasteAddress = async (): Promise<void> => {

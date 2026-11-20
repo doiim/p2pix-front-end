@@ -4,6 +4,7 @@ import { computedAsync, useClipboard, useEventListener } from '@vueuse/core';
 import QRCode from 'qrcode';
 import { useConnect, useConnectors } from '@wagmi/vue';
 import { isPasskeyCancelled } from '@doiim/passkeys';
+import { hasKnownPasskey } from '@doiim/passkeys/storage';
 import { PASSKEY_CONNECTOR_ID, setPasskeyIntent } from '@doiim/passkeys/wagmi';
 import CustomButton from '@/components/ui/CustomButton.vue';
 import IconButton from '@/components/ui/IconButton.vue';
@@ -15,6 +16,9 @@ import WalletConnectIcon from '@/assets/wallet/walletconnect.svg';
 import ChevronIcon from '@/assets/chevronDown.svg';
 import copyIcon from '@/assets/copyPix.svg?url';
 import { isPasskeyAvailable } from '@/wallet/wagmi';
+import { useRouter } from 'vue-router';
+import { rpId } from '@/config/aa';
+import { useAccountRouter } from '@/composables/account/useAccountRouter';
 import { useUser } from '@/composables/useUser';
 import { useConnectModal } from '@/wallet/useConnectModal';
 import {
@@ -25,11 +29,22 @@ import {
   magicSessionUnverified,
 } from '@/wallet/magic';
 import { WALLETCONNECT_ID } from '@/wallet/walletConnect';
+import { isUserRejection } from '@/utils/walletPrompts';
 
 const { isOpen, close } = useConnectModal();
 const user = useUser();
 const { mutateAsync: connectAsync } = useConnect();
 const connectors = useConnectors();
+const router = useRouter();
+const accountRouter = useAccountRouter();
+
+// Recovery lives in the account panel beside the offer card on the home page.
+const openRecovery = () => {
+  close();
+  accountRouter.reset();
+  accountRouter.push('recovery');
+  void router.push('/');
+};
 
 type Connector = (typeof connectors.value)[number];
 
@@ -60,6 +75,11 @@ const byId = (id: string) => connectors.value.find((c) => c.id === id);
 const passkey = computed(() =>
   isPasskeyAvailable() ? byId(PASSKEY_CONNECTOR_ID) : undefined,
 );
+// No passkey ever used in this browser: creating one is the likely first step,
+// so it takes the main row and "login" moves to the small one. Read on open.
+const knownPasskey = ref(hasKnownPasskey());
+const passkeyMain = computed(() => (knownPasskey.value ? 'login' : 'create'));
+const passkeyAlt = computed(() => (knownPasskey.value ? 'create' : 'login'));
 const walletConnect = computed(() => byId(WALLETCONNECT_ID));
 // the generic 'injected' connector is only a fallback: hide it when EIP-6963
 // wallets were discovered (they carry their own ids) or there is no window.ethereum
@@ -103,6 +123,7 @@ watch(isOpen, async (open) => {
   previousOverflow = document.body.style.overflow;
   document.body.style.overflow = 'hidden';
   if (magicSessionUnverified.value) error.value = MAGIC_UNVERIFIED_ERROR;
+  knownPasskey.value = hasKnownPasskey();
   await nextTick();
   dialogRef.value?.focus();
 });
@@ -121,7 +142,7 @@ const MAGIC_UNVERIFIED_ERROR =
   'Não foi possível verificar sua sessão de email/Google. Recarregue a página antes de entrar de novo.';
 
 const PASSKEY_LOGIN_ERROR =
-  'Não foi possível usar um passkey. Tente de novo, use um passkey de outro aparelho (QR) ou crie um novo.';
+  'Não foi possível usar um passkey. Tente de novo, use um passkey de outro aparelho (QR) ou use Criar passkey.';
 
 class WalletConnectStartError extends Error {}
 class PasskeyLoginError extends Error {}
@@ -131,19 +152,6 @@ function messageOf(e: unknown): string {
   if (e instanceof PasskeyLoginError) return PASSKEY_LOGIN_ERROR;
   if (isPasskeyCancelled(e) || isUserRejection(e)) return 'Conexão cancelada.';
   return 'Não foi possível conectar. Tente novamente.';
-}
-
-// A rejection counts as the user's cancel only when the wallet says the user
-// did it — EIP-1193 code 4001 or phrasing that names them. Relayers and
-// paymasters reject too, and those are failures to retry, not cancellations.
-function isUserRejection(e: unknown): boolean {
-  if (typeof e !== 'object' || e === null) return false;
-  if ('code' in e && e.code === 4001) return true;
-  const msg = e instanceof Error ? e.message : '';
-  return (
-    /\buser (rejected|denied|cancel+ed|aborted|declined)/i.test(msg) ||
-    /\b(rejected|denied|cancel+ed|declined) by the user/i.test(msg)
-  );
 }
 
 async function run(key: string, action: () => Promise<unknown>) {
@@ -172,7 +180,7 @@ const onConnector = (connector: Connector) =>
 // "not found" and "dismissed" are indistinguishable (NotAllowedError), so on
 // login both get the same way out: retry, another device (QR), or create.
 function onPasskey(connector: Connector, intent: 'login' | 'create') {
-  return run(connector.uid, async () => {
+  return run(`${connector.uid}:${intent}`, async () => {
     setPasskeyIntent(intent);
     try {
       await connectWith(connector);
@@ -407,6 +415,14 @@ onBeforeUnmount(() => {
               </span>
               <span v-if="loadingKey === 'google'" class="spinner small" />
             </button>
+            <button
+              v-if="rpId"
+              type="button"
+              class="self-center text-sm text-gray-600 underline hover:text-gray-900 cursor-pointer"
+              @click="openRecovery"
+            >
+              Perdeu o acesso ao e-mail? Recuperar com passkey de backup
+            </button>
           </section>
 
           <section
@@ -418,26 +434,45 @@ onBeforeUnmount(() => {
               type="button"
               class="row soft"
               :disabled="!!loadingKey"
-              @click="onPasskey(passkey, 'login')"
+              @click="onPasskey(passkey, passkeyMain)"
             >
               <span class="row-icon bg-white"
                 ><FingerprintIcon aria-hidden="true" class="w-5 h-5"
               /></span>
               <span class="row-text">
-                <span class="row-title">Entrar com passkey</span>
-                <span class="row-subtitle">Biometria ou PIN do aparelho</span>
+                <span class="row-title">{{
+                  knownPasskey ? 'Entrar com passkey' : 'Criar passkey'
+                }}</span>
+                <span class="row-subtitle">{{
+                  knownPasskey
+                    ? 'Biometria ou PIN do aparelho'
+                    : 'Cria uma conta nova com biometria ou PIN'
+                }}</span>
               </span>
-              <span v-if="loadingKey === passkey.uid" class="spinner small" />
+              <span
+                v-if="loadingKey === `${passkey.uid}:${passkeyMain}`"
+                class="spinner small"
+              />
             </button>
             <button
               type="button"
               class="row"
               :disabled="!!loadingKey"
-              @click="onPasskey(passkey, 'create')"
+              @click="onPasskey(passkey, passkeyAlt)"
             >
               <span class="row-text">
-                <span class="row-title text-sm">Criar novo passkey</span>
+                <span class="row-title text-sm">{{
+                  knownPasskey ? 'Criar novo passkey' : 'Já tenho um passkey'
+                }}</span>
+                <span v-if="!knownPasskey" class="row-subtitle"
+                  >Entrar com uma passkey já salva (iCloud, Google ou neste
+                  aparelho)</span
+                >
               </span>
+              <span
+                v-if="loadingKey === `${passkey.uid}:${passkeyAlt}`"
+                class="spinner small"
+              />
             </button>
           </section>
 

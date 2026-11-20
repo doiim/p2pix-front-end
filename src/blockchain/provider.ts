@@ -54,8 +54,9 @@ const getContract = async (onlyRpcProvider = false) => {
     throw new Error('Public client not initialized');
   }
 
-  const addresses = wallet ? await wallet.getAddresses() : [];
-  const [account] = addresses.length > 0 ? [addresses[0]] : [null];
+  // The account wagmi connected, the same the screen shows (`useWalletAddress`);
+  // a fresh `eth_accounts` can name another one right after a switch in the wallet.
+  const account = wallet?.account?.address ?? null;
 
   return { address, abi, client, wallet, account };
 };

@@ -2,10 +2,13 @@ import { computed, ref } from 'vue';
 import type { Address } from 'viem';
 
 import { TokenEnum } from '@/model/NetworkEnum';
-import { useGraphQL, type Transaction } from '@/composables/useGraphQL';
+import { useQuery } from '@tanstack/vue-query';
+import { fetchActivity, type Transaction } from '@/queries/graphql';
+import { activityKey } from '@/queries/keys';
 import { usePasskeyAccount } from '@/composables/usePasskeyAccount';
 import { useUser } from '@/composables/useUser';
 import { readHistory } from './userOpHistory';
+import { readTokenTransfers } from '@/blockchain/transfers';
 
 export type ActivityItem = {
   id: string;
@@ -14,6 +17,9 @@ export type ActivityItem = {
   amount: bigint;
   /** Absent means the chain's native coin, or an unknown token (amount 0n). */
   token?: TokenEnum;
+  /** Set for tokens outside `TokenEnum` (swap tokens): overrides the lookup by `token`. */
+  symbol?: string;
+  decimals?: number;
   /** Milliseconds since epoch. */
   timestamp: number;
   href: string | null;
@@ -59,8 +65,18 @@ const groupByMonth = (items: ActivityItem[]): ActivityGroup[] => {
 export function useAccountActivity() {
   const user = useUser();
   const account = usePasskeyAccount();
-  const graph = useGraphQL(user.network);
-  const items = ref<ActivityItem[]>([]);
+  // Bumped by refresh() to re-read the stored sends.
+  const sendsVersion = ref(0);
+
+  const address = computed(
+    () => account.smartAccountAddress.value?.toLowerCase() ?? null,
+  );
+  // Same cache family as the explorer feed, scoped to the smart account.
+  const query = useQuery({
+    queryKey: computed(() => activityKey(user.network.value.id, address.value)),
+    queryFn: () => fetchActivity(user.network.value, address.value),
+    enabled: computed(() => Boolean(address.value)),
+  });
 
   /** Deposits name their ERC-20 by address; lock/release/return carry none,
    * so they can only be the network's token when it has exactly one. */
@@ -75,10 +91,65 @@ export function useAccountActivity() {
     );
   };
 
-  const refresh = async (): Promise<void> => {
-    const address = account.smartAccountAddress.value;
-    if (!address) return;
-    const local = readHistory(user.network.value.id, address).map(
+  const remote = computed(() =>
+    (query.data.value ?? [])
+      .filter((tx) => tx.type !== 'lock')
+      .map((tx): ActivityItem => {
+        const token = tokenAt(tx.token);
+        return {
+          id: tx.id,
+          ...(tx.withdrawn ? WITHDRAWN : SUBGRAPH[tx.type]),
+          // An amount without a known token has no unit: show none, never a guess.
+          amount: token ? BigInt(tx.amount || '0') : 0n,
+          token,
+          timestamp: Number(tx.blockTimestamp) * 1000,
+          href: account.explorerTxUrl(tx.transactionHash as Address),
+        };
+      }),
+  );
+
+  // On-chain Transfer logs: a failure or partial range just shows fewer rows.
+  const transfersQuery = useQuery({
+    queryKey: computed(
+      () =>
+        [
+          ...activityKey(user.network.value.id, address.value),
+          'transfers',
+        ] as const,
+    ),
+    queryFn: () =>
+      readTokenTransfers(user.network.value, address.value as Address),
+    enabled: computed(() => Boolean(address.value)),
+    retry: false,
+  });
+
+  const transfers = computed(() =>
+    (transfersQuery.data.value?.rows ?? []).map(
+      (t): ActivityItem => ({
+        id: `${t.txHash}:${t.token}:${t.direction}`,
+        title: t.direction === 'in' ? 'Recebido' : 'Enviado',
+        direction: t.direction,
+        amount: t.amount,
+        symbol: t.tokenSymbol,
+        decimals: t.decimals,
+        token: Object.values(TokenEnum).find(
+          (k) =>
+            user.network.value.tokens[k].address.toLowerCase() ===
+            t.token.toLowerCase(),
+        ),
+        timestamp: t.timestamp,
+        href: account.explorerTxUrl(t.txHash),
+      }),
+    ),
+  );
+
+  // Derived from the current account and network, so a switch never shows the
+  // previous account's sends.
+  const local = computed((): ActivityItem[] => {
+    void sendsVersion.value;
+    const current = account.smartAccountAddress.value;
+    if (!current) return [];
+    return readHistory(user.network.value.id, current).map(
       (e): ActivityItem => ({
         id: e.id,
         title: 'Enviado',
@@ -89,29 +160,29 @@ export function useAccountActivity() {
         href: e.txHash ? account.explorerTxUrl(e.txHash) : null,
       }),
     );
-    items.value = local;
-    await graph.fetchUserActivity(address.toLowerCase());
-    const remote = graph.transactions.value.map((tx): ActivityItem => {
-      const token = tokenAt(tx.token);
-      return {
-        id: tx.id,
-        ...(tx.withdrawn ? WITHDRAWN : SUBGRAPH[tx.type]),
-        // An amount without a known token has no unit: show none, never a guess.
-        amount: token ? BigInt(tx.amount || '0') : 0n,
-        token,
-        timestamp: Number(tx.blockTimestamp) * 1000,
-        href: account.explorerTxUrl(tx.transactionHash as Address),
-      };
-    });
-    items.value = [...local, ...remote].sort(
+  });
+
+  // The chain is the source of truth: drop local sends it already reports.
+  const items = computed(() => {
+    const onChain = new Set(transfers.value.map((t) => t.href));
+    const localOnly = local.value.filter(
+      (l) => !l.href || !onChain.has(l.href),
+    );
+    return [...localOnly, ...transfers.value, ...remote.value].sort(
       (a, b) => b.timestamp - a.timestamp,
     );
+  });
+
+  const refresh = async (): Promise<void> => {
+    if (!account.smartAccountAddress.value) return;
+    sendsVersion.value++;
+    await Promise.all([query.refetch(), transfersQuery.refetch()]);
   };
 
   return {
     groups: computed(() => groupByMonth(items.value)),
     isEmpty: computed(() => items.value.length === 0),
-    error: graph.error,
+    error: computed(() => query.error.value?.message ?? null),
     refresh,
   };
 }

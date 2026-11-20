@@ -1,4 +1,6 @@
-import { toPixProof, type PixProof, type RawProof } from './pixProof';
+import { isAddressEqual, type Address } from 'viem';
+import { isRecord } from '@/queries/graphql';
+import { isRawProof, toPixProof, type PixProof } from './pixProof';
 
 export interface Participant {
   offer: string;
@@ -24,12 +26,106 @@ export interface Offer {
   chainId: number;
 }
 
+/** Why a lock gets no Pix charge in this browser. */
+type ChargeRefusal = 'not-connected' | 'not-buyer' | 'other-network';
+
+/**
+ * `release` pays the lock's buyer and nobody else, so a Pix charge is created
+ * or shown only to that account, on the lock's own chain: paid by anyone
+ * else, the tokens still go to the buyer and the fiat cannot be taken back.
+ */
+export const chargeRefusal = (
+  lock: { buyerAddress: Address; chainId: number },
+  wallet: { address: Address | null; chainId: number },
+): ChargeRefusal | null => {
+  if (!wallet.address) return 'not-connected';
+  if (!isAddressEqual(lock.buyerAddress, wallet.address)) return 'not-buyer';
+  return wallet.chainId === lock.chainId ? null : 'other-network';
+};
+
 /** The charge the buyer must pay. */
 export interface Solicitation {
   numeroSolicitacao: string;
-  /** Bacen EMV "copia e cola" payload. */
+  /** Bacen EMV "copia e cola" payload; absent when the prover answered without it, a charge nobody can pay. */
   textoQrCode?: string;
+  /** When the prover stops accepting payment; absent on an older prover. Stored as an ISO string. */
+  timestampLimiteSolicitacao?: Date;
 }
+
+/** An ISO-8601 string from the prover or storage; anything else is ignored. */
+const toLimit = (value: unknown): Date | undefined => {
+  if (typeof value !== 'string') return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+};
+
+const solicitationKey = (
+  chainId: number,
+  p2pix: Address,
+  lockID: bigint,
+): string => `p2pix.solicitation.${chainId}.${p2pix.toLowerCase()}.${lockID}`;
+
+/**
+ * The charge already created for this lock on this network, if any. Kept in
+ * localStorage so a reload, a revert or a later visit reuses it: a lock whose
+ * fiat leg was paid must never be charged twice.
+ */
+export const loadSolicitation = (
+  chainId: number,
+  p2pix: Address,
+  lockID: bigint,
+): Solicitation | null => {
+  try {
+    const raw = localStorage.getItem(solicitationKey(chainId, p2pix, lockID));
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    const numero =
+      'numeroSolicitacao' in parsed ? parsed.numeroSolicitacao : undefined;
+    const texto = 'textoQrCode' in parsed ? parsed.textoQrCode : undefined;
+    if (typeof numero !== 'string' || numero === '') return null;
+    if (texto !== undefined && typeof texto !== 'string') return null;
+    return {
+      numeroSolicitacao: numero,
+      textoQrCode: texto,
+      timestampLimiteSolicitacao: toLimit(
+        'timestampLimiteSolicitacao' in parsed
+          ? parsed.timestampLimiteSolicitacao
+          : undefined,
+      ),
+    };
+  } catch {
+    return null;
+  }
+};
+
+export const saveSolicitation = (
+  chainId: number,
+  p2pix: Address,
+  lockID: bigint,
+  solicitation: Solicitation,
+): void => {
+  try {
+    localStorage.setItem(
+      solicitationKey(chainId, p2pix, lockID),
+      JSON.stringify(solicitation),
+    );
+  } catch {
+    // Storage unavailable: the charge still lives in the component state.
+  }
+};
+
+/** Forget the stored charge of an expired one so the next read posts a new request. */
+export const clearSolicitation = (
+  chainId: number,
+  p2pix: Address,
+  lockID: bigint,
+): void => {
+  try {
+    localStorage.removeItem(solicitationKey(chainId, p2pix, lockID));
+  } catch {
+    // Storage unavailable: nothing was stored.
+  }
+};
 
 // Specs for BB Pay Sandbox
 // https://apoio.developers.bb.com.br/sandbox/spec/665797498bb48200130fc32c
@@ -84,37 +180,60 @@ export const createSolicitation = async (
   if (!response.ok) {
     throw new Error(`Error creating solicitation: ${response.status}`);
   }
-  const data = await response.json();
-  // A missing number would otherwise poll `GET /release/undefined` forever.
-  if (data.numeroSolicitacao === undefined || data.numeroSolicitacao === null)
+  const data: unknown = await response.json();
+  const numero = isRecord(data) ? String(data.numeroSolicitacao) : '';
+  // The number goes into `GET /release/:n` and into the proof: only digits are one.
+  if (!isRecord(data) || !/^\d+$/.test(numero))
     throw new Error('Unexpected /request answer');
   return {
-    numeroSolicitacao: String(data.numeroSolicitacao),
-    textoQrCode:
-      data.textoQrCode ??
-      data.informacoesPix?.textoQrCode ??
-      data.informacoesPIX?.textoQrCode,
+    numeroSolicitacao: numero,
+    textoQrCode: [
+      data.textoQrCode,
+      ...[data.informacoesPix, data.informacoesPIX]
+        .filter(isRecord)
+        .map((pix) => pix.textoQrCode),
+    ].find((text): text is string => typeof text === 'string' && text !== ''),
+    timestampLimiteSolicitacao: toLimit(data.timestampLimiteSolicitacao),
   };
 };
 
 /**
- * The proof of Pix payment `release` takes. Resolves `null` while there is
- * nothing to submit yet: the bank has not confirmed the payment (402), the
- * proof is still being produced (202) or the prover asked for a retry (503).
- * Throws on any other failure.
+ * Where the prover stands on a charge: `waiting` (402, or 503 retry: not paid
+ * yet), `proving` (202: payment received, proof being produced), `ready`
+ * (200: the proof `release` takes) or `unreachable` (502: the bank could not
+ * be asked right now; keep polling) or `expired` (410: the charge was not paid
+ * and passed its limit; only a newer prover sends it). Any other failure throws.
  */
+export type ReleaseStatus =
+  | { status: 'waiting' | 'proving' | 'unreachable' | 'expired' }
+  | { status: 'ready'; proof: PixProof };
+
+const hasStatus = (body: unknown, status: string): boolean =>
+  isRecord(body) && body.status === status;
+
 export const getSolicitation = async (
   numeroSolicitacao: string,
-): Promise<PixProof | null> => {
+): Promise<ReleaseStatus> => {
   const response = await fetch(`${API_URL}/release/${numeroSolicitacao}`);
-  if ([202, 402, 503].includes(response.status)) return null;
+  if ([402, 503].includes(response.status)) return { status: 'waiting' };
+  if (response.status === 502) return { status: 'unreachable' };
+  if (response.status === 202) {
+    // Only the documented body counts as "proving"; anything else is not a claim of payment.
+    const body: unknown = await response.json().catch(() => null);
+    return { status: hasStatus(body, 'proving') ? 'proving' : 'waiting' };
+  }
+  if (response.status === 410) {
+    const body: unknown = await response.json().catch(() => null);
+    if (hasStatus(body, 'expired')) return { status: 'expired' };
+  }
   if (!response.ok) {
     throw new Error(`Error checking solicitation: ${response.status}`);
   }
-  const obj = await response.json();
-  if (!obj.proof) throw new Error('Unexpected /release answer');
-  return toPixProof(
-    String(obj.numeroSolicitacao ?? numeroSolicitacao),
-    obj.proof as RawProof,
-  );
+  const body: unknown = await response.json();
+  if (!isRecord(body)) throw new Error('Unexpected /release answer');
+  const proof = body.proof;
+  const numero = String(body.numeroSolicitacao ?? numeroSolicitacao);
+  if (!isRawProof(proof) || !/^\d+$/.test(numero))
+    throw new Error('Unexpected /release answer');
+  return { status: 'ready', proof: toPixProof(numero, proof) };
 };
