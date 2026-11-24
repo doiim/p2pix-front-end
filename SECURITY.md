@@ -125,7 +125,7 @@ Every request below is triggered by **first-party** code in this front-end (not 
   - _Escape path:_ No alternate path today (prover walkaway open gap).
   - _Stored data:_ `localStorage` key `p2pix.solicitation.<chainId>.<p2pix contract>.<lockID>` holds the lock's charge: the solicitation number and the Pix "copia e cola" string. It lets a reload reuse the charge instead of creating (and billing) another. It stays until the user clears site data; per browser, never sent anywhere but back to the prover.
 
-Neither the build output nor any config in this repo sets a `connect-src` CSP; whether a deployment adds one at the gateway is outside this repo — see open gaps.
+The build's Content-Security-Policy (`vite-plugins/csp.ts`) keeps `connect-src` open to any `https:`/`wss:` origin, so it does not limit which of the parties above, or any other, the app contacts — see open gaps.
 
 ## Known open gaps
 
@@ -134,7 +134,7 @@ Neither the build output nor any config in this repo sets a `connect-src` CSP; w
 - **Configurable-infra switch** — endpoints overridable in code, not yet in UI.
 - **ENS anchor** — not yet wired.
 - **`.onion` mirror** — not yet wired.
-- **Gateway-enforced strict CSP / SRI** — not implemented in this repo.
+- **Strict `connect-src`, SRI and gateway headers** — the build's CSP blocks foreign scripts and frames, but its `connect-src` allows any `https:`/`wss:` origin; assets carry no SRI `integrity`; `frame-ancestors`, HSTS and other header-only directives are not set by this repo.
 - **Signing & wallet hardening** — allowance-revoke UI, human-readable signing preview (no blind signing), explicit chainId assertion inside the write methods, simulation on `deposit`/`approve`, dependency provenance. (Approvals are already exact-amount; see the signing rails in ARCHITECTURE.md.)
 
 ### Pinata (release pinning)

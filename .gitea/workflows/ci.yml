@@ -64,6 +64,9 @@ jobs:
           VITE_PIMLICO_SPONSORSHIP_POLICY_ID: ${{ secrets.VITE_PIMLICO_SPONSORSHIP_POLICY_ID || vars.VITE_PIMLICO_SPONSORSHIP_POLICY_ID }}
         run: bun run build-only --mode "$VITE_APP_ENV"
 
+      - name: Check CSP
+        run: grep -q "http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; script-src 'self';" dist/index.html
+
       - name: Deploy via RSYNC
         uses: up9cloud/action-rsync@v1
         continue-on-error: true

@@ -9,6 +9,8 @@ import vueJsx from '@vitejs/plugin-vue-jsx';
 import tailwindcss from '@tailwindcss/vite';
 import svgLoader from 'vite-svg-loader';
 
+import { cspPlugin } from './vite-plugins/csp';
+
 function sh(cmd: string): string {
   try {
     return execSync(cmd, { stdio: ['ignore', 'pipe', 'ignore'] })
@@ -202,6 +204,7 @@ export default defineConfig({
     // Each blog path is a document for link previewers, generated from
     // src/blog/posts.ts after the bundle is written; nothing to keep in sync.
     blogPreviews(),
+    cspPlugin(),
   ],
   resolve: {
     alias: {
