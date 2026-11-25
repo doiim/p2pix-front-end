@@ -69,7 +69,7 @@ P2Pix is self-custodial for signing on injected and WalletConnect EOAs and WebAu
 
 - **What it is:** the read layer — RPC and indexed events.
 - **What it sees or can block:** your addresses, read requests and query parameters. With a smart account open, its address goes to the RPC of every wired network (not only the selected one) when the panel mounts (for every connected account, in view or not), on a network or wallet switch and after a send, and again from the 30 s poll only while no result has landed yet and none is in flight; the selected network's RPC is also read every 30 s while the tab is visible.
-- **Escape path:** point the app at your own RPC and subgraph — a config change and rebuild.
+- **Escape path:** point the RPC at your own node from the RPC próprio screen (`/rpc`), no rebuild; the subgraph is a config change and rebuild.
 
 ### Configured escrow token issuers (BRLA on mainnet, BRZ on Arbitrum One / Sepolia)
 
@@ -97,7 +97,8 @@ Every request below is triggered by **first-party** code in this front-end (not 
   - _Trigger:_ Every app-side EVM read: the wagmi public client's per-chain transport (`http(<first RPC URL>)` in `src/wallet/wagmi.ts`, from `src/config/networks.ts`), the passkey connector's inline client, and Magic's provider — each is handed the configured network's Alchemy URL. There is no other read fallback.
   - _Purpose:_ EVM JSON-RPC reads — balances, contract reads, simulations.
   - _Data exposed:_ Read requests (addresses, calldata) made by the app on your behalf.
-  - _Escape path:_ Edit the RPC in `src/config/networks.ts` and rebuild (code-level; UI switch is an open gap).
+  - _Escape path:_ The RPC próprio screen (`/rpc`) replaces it per network; after a reload every read above goes to that address instead.
+  - _Stored data:_ `localStorage` key `p2pix.rpc.<chainId>` holds the RPC address you saved for that network (it may embed your provider's API key). It stays until you press "Voltar ao padrão do app" or clear site data; per browser, never sent anywhere but to that address.
 
 - **`https://api.pimlico.io/v2/<chain>/rpc`** (Pimlico) — _on user action (send / quote)_
   - _Trigger:_ User sends a UserOp or requests a paymaster quote.
@@ -131,7 +132,7 @@ Neither the build output nor any config in this repo sets a `connect-src` CSP; w
 
 - **Prover walkaway path** fails today — no alternate release if `api.p2pix.co` is down.
 - **Reproducible build + signed release manifest** — CID pinned, but no rebuild cross-check or signed manifest.
-- **Configurable-infra switch** — endpoints overridable in code, not yet in UI.
+- **Configurable-infra switch** — the RPC is switchable from the UI (`/rpc`); the bundler/paymaster and the subgraph are overridable only in code.
 - **ENS anchor** — not yet wired.
 - **`.onion` mirror** — not yet wired.
 - **Gateway-enforced strict CSP / SRI** — not implemented in this repo.

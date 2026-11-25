@@ -1,6 +1,7 @@
 import type { Address } from 'viem';
 import { arbitrum, mainnet, sepolia } from 'viem/chains';
 import type { NetworkConfig } from '@/model/NetworkEnum';
+import { withRpcOverride } from '@/utils/rpcOverride';
 
 // Contract addresses come from the contracts repo's deploys/<name>.json.
 const deploys = import.meta.glob<{ p2pix: Address; token: Address }>(
@@ -95,9 +96,9 @@ const testNetworks = [
 ];
 
 const isProd = import.meta.env.VITE_APP_ENV === 'production';
-const wired = (isProd ? prodNetworks : testNetworks).filter(
-  (network): network is NetworkConfig => network !== undefined,
-);
+const wired = (isProd ? prodNetworks : testNetworks)
+  .filter((network): network is NetworkConfig => network !== undefined)
+  .map(withRpcOverride);
 
 if (wired.length === 0)
   throw new Error(

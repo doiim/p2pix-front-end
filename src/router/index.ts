@@ -6,6 +6,7 @@ import SellerView from '@/views/SellerView.vue';
 import ExploreView from '@/views/ExploreView.vue';
 import VersionsView from '@/views/VersionsView.vue';
 import TrustedBuyersView from '@/views/TrustedBuyersView.vue';
+import RpcView from '@/views/RpcView.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -61,6 +62,11 @@ const router = createRouter({
       name: 'blog post',
       component: () => import('@/views/BlogPostView.vue'),
       props: true,
+    },
+    {
+      path: '/rpc',
+      name: 'rpc',
+      component: RpcView,
     },
   ],
 });
