@@ -177,6 +177,10 @@ onMounted(() =>
           assinaturas continuam na sua carteira.
         </li>
         <li>
+          O RPC também informa o endereço da conta inteligente: um RPC desonesto
+          pode mostrar em Depositar um endereço que não é seu.
+        </li>
+        <li>
           O histórico de transferências do painel usa um método da Alchemy: com
           outro RPC ele pode vir incompleto.
         </li>

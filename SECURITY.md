@@ -46,7 +46,7 @@ P2Pix is self-custodial for signing on injected and WalletConnect EOAs and WebAu
 ### Magic email/Google login (`magic-sdk`, `@magic-ext/oauth2`, MIT)
 
 - **What it is:** email and Google login through our own Magic account. The Magic-held login key is an EOA that owns the user's Kernel smart account (smart-account rail, `ARCHITECTURE.md` §2). Enabled only when `VITE_MAGIC_PUBLISHABLE_KEY` is set; the publishable key is public and ships in the bundle.
-- **What it sees or can block:** Magic holds the login key (you do not hold it by default), sees your email or Google identity, IP and the messages it is asked to sign, and can block or lose access to the key. Signing is not on-device for this login, unlike injected and passkey wallets.
+- **What it sees or can block:** Magic holds the login key (you do not hold it by default), sees your email or Google identity, IP and the messages it is asked to sign, and can block or lose access to the key. Signing is not on-device for this login, unlike injected and passkey wallets. The SDK puts the network's RPC address in the URL of its `auth.magic.link` iframe, so Magic also receives an RPC saved on the RPC próprio screen (`/rpc`), with any API key in it.
 - **Escape path:** everything is in the account panel beside the offer card. The panel is in view only once the account holds a balance on a wired network: an empty account cannot add a backup passkey or export its key until it is funded.
   - While Magic works: **Enviar** moves your tokens to any address. **Exportar chave** shows your key inside Magic's own screen; the app never sees it (not yet tested against Magic).
   - Before Magic fails: **Adicionar passkey de backup** adds a second key on your device. It is as powerful as the Magic key, so guard it like a password. Each network needs its own. The account has one slot for it and the app has no screen to replace or remove one: it refuses to add a backup where one exists, checking the chain right before it sends. An install sent from another device in those same seconds still replaces the first one, so add it from one device at a time.
@@ -68,7 +68,7 @@ P2Pix is self-custodial for signing on injected and WalletConnect EOAs and WebAu
 ### Alchemy RPC + The Graph (reads)
 
 - **What it is:** the read layer — RPC and indexed events.
-- **What it sees or can block:** your addresses, read requests and query parameters. With a smart account open, its address goes to the RPC of every wired network (not only the selected one) when the panel mounts (for every connected account, in view or not), on a network or wallet switch and after a send, and again from the 30 s poll only while no result has landed yet and none is in flight; the selected network's RPC is also read every 30 s while the tab is visible.
+- **What it sees or can block:** your addresses, read requests and query parameters. With a smart account open, its address goes to the RPC of every wired network (not only the selected one) when the panel mounts (for every connected account, in view or not), on a network or wallet switch and after a send, and again from the 30 s poll only while no result has landed yet and none is in flight; the selected network's RPC is also read every 30 s while the tab is visible. The RPC in use, the app's default or one saved in `/rpc`, also supplies the smart account's address: on the passkey and Magic rails permissionless asks it (`getSenderAddress`, an `eth_call` to the EntryPoint) instead of computing it in the browser, so a dishonest RPC can make Depositar show an address it controls (open gap).
 - **Escape path:** point the RPC at your own node from the RPC próprio screen (`/rpc`), no rebuild; the subgraph is a config change and rebuild.
 
 ### Configured escrow token issuers (BRLA on mainnet, BRZ on Arbitrum One / Sepolia)
@@ -98,7 +98,7 @@ Every request below is triggered by **first-party** code in this front-end (not 
   - _Purpose:_ EVM JSON-RPC reads — balances, contract reads, simulations.
   - _Data exposed:_ Read requests (addresses, calldata) made by the app on your behalf.
   - _Escape path:_ The RPC próprio screen (`/rpc`) replaces it per network; after a reload every read above goes to that address instead.
-  - _Stored data:_ `localStorage` key `p2pix.rpc.<chainId>` holds the RPC address you saved for that network (it may embed your provider's API key). It stays until you press "Voltar ao padrão do app" or clear site data; per browser, never sent anywhere but to that address.
+  - _Stored data:_ `localStorage` key `p2pix.rpc.<chainId>` holds the RPC address you saved for that network (it may embed your provider's API key). It stays until you press "Voltar ao padrão do app" or clear site data; per browser, sent only to that address and, when the email/Google login is used, to Magic (see its entry).
 
 - **`https://api.pimlico.io/v2/<chain>/rpc`** (Pimlico) — _on user action (send / quote)_
   - _Trigger:_ User sends a UserOp or requests a paymaster quote.
@@ -133,6 +133,7 @@ Neither the build output nor any config in this repo sets a `connect-src` CSP; w
 - **Prover walkaway path** fails today — no alternate release if `api.p2pix.co` is down.
 - **Reproducible build + signed release manifest** — CID pinned, but no rebuild cross-check or signed manifest.
 - **Configurable-infra switch** — the RPC is switchable from the UI (`/rpc`); the bundler/paymaster and the subgraph are overridable only in code.
+- **Smart-account address from the RPC** — the Kernel address that Depositar shows is the RPC's `getSenderAddress` answer, not computed in the browser.
 - **ENS anchor** — not yet wired.
 - **`.onion` mirror** — not yet wired.
 - **Gateway-enforced strict CSP / SRI** — not implemented in this repo.
@@ -161,7 +162,7 @@ Neither the build output nor any config in this repo sets a `connect-src` CSP; w
 | Reproducible, signed releases | ❌ | Rebuilding a tag to its recorded CID is an open gap; releases are not signed. |
 | Explicit privacy boundaries | ✅ | Metadata-only guarantee; on-chain content is public |
 | Signing safety | ⚠️ | Exact-amount approvals, chainId checks and wallet-visible actions; CoW swap orders are built locally with the buyer as receiver, their EIP-712 domain pins the chain and settlement contract, and the relayer approval covers exactly the order's sell limit. No EIP-4361 (no off-chain auth) and no documented tx simulation. |
-| Read-path metadata hygiene | ❌ | Reads go through shared RPC/indexer endpoints with no user-configurable option in the shipped app. |
+| Read-path metadata hygiene | ❌ | Reads go through shared RPC/indexer endpoints by default; the RPC is user-configurable from `/rpc`, the subgraph only in code. |
 | Zero option | ❌ | Contract writes are callable directly (✓), but escrow release has no intermediary-free path today; the Bacen ask ([bacen/pix-api#61](https://github.com/bacen/pix-api/issues/61)) is the primary route to one. The optional CoW swap has one: keep the released configured token. |
 | User-controlled defenses | ✅ | No default blocklists, venue steering, or opaque AI in the shipped app. |
 | Cross-layer review | ⚠️ | The zkPix design places the forgeable point in the `validAttestors` set and the prover's BB Pay credentials — a disclosed relocation of the chokepoint, not an elimination. |
