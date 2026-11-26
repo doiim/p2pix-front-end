@@ -65,7 +65,11 @@ jobs:
         run: bun run build-only --mode "$VITE_APP_ENV"
 
       - name: Check CSP
-        run: grep -q "http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; script-src 'self';" dist/index.html
+        # The whole policy vite-plugins/csp.ts emits: a missing, reordered or
+        # loosened directive fails the build. A policy change updates both.
+        run: |
+          policy="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https: wss:; frame-src https://auth.magic.link https://verify.walletconnect.org https://verify.walletconnect.com; object-src 'none'; base-uri 'self'; form-action 'self'"
+          grep -qF "<meta http-equiv=\"Content-Security-Policy\" content=\"$policy\">" dist/index.html
 
       - name: Deploy via RSYNC
         uses: up9cloud/action-rsync@v1
