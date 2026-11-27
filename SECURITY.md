@@ -134,7 +134,7 @@ The build's Content-Security-Policy (`vite-plugins/csp.ts`) keeps `connect-src` 
 - **Configurable-infra switch** — endpoints overridable in code, not yet in UI.
 - **ENS anchor** — not yet wired.
 - **`.onion` mirror** — not yet wired.
-- **Strict `connect-src`, SRI and gateway headers** — the build's CSP blocks foreign scripts and frames, but its `connect-src` allows any `https:`/`wss:` origin; assets carry no SRI `integrity`; `frame-ancestors`, HSTS and other header-only directives are not set by this repo.
+- **Strict `connect-src`, SRI and gateway headers** — the build's CSP blocks inline and foreign-origin scripts and frames, but on a shared IPFS gateway its `'self'` is the gateway's origin, so a script under another CID there counts as the app's; its `connect-src` allows any `https:`/`wss:` origin; assets carry no SRI `integrity`; `frame-ancestors`, HSTS and other header-only directives are not set by this repo.
 - **Signing & wallet hardening** — allowance-revoke UI, human-readable signing preview (no blind signing), explicit chainId assertion inside the write methods, simulation on `deposit`/`approve`, dependency provenance. (Approvals are already exact-amount; see the signing rails in ARCHITECTURE.md.)
 
 ### Pinata (release pinning)

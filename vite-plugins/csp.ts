@@ -3,25 +3,28 @@ import type { Plugin } from 'vite';
 /**
  * Content-Security-Policy as the first `<meta>` of the built `index.html`, so
  * it applies on any static host, IPFS gateways that drop response headers
- * included. `script-src 'self'` is the load-bearing directive: no inline,
- * injected or third-party script runs. Frames are limited to the two
- * providers that render one: Magic (login) and WalletConnect Verify.
- * `connect-src` stays open to any https/wss origin for now.
+ * included. `script-src 'self'` is the load-bearing directive: no inline or
+ * foreign-origin script runs. On a shared IPFS gateway `'self'` is the
+ * gateway's origin, so anything else it serves is same-origin too. Frames are
+ * limited to the two providers that render one: Magic (login) and
+ * WalletConnect Verify. `connect-src` stays open to any https/wss origin for now.
  *
  * A `<meta>` policy cannot carry `frame-ancestors` or reporting directives;
  * those belong in the gateway's response headers. Build-only: the dev server
- * injects inline HMR code.
+ * injects inline HMR code. CI checks the built HTML against `POLICY`.
  */
-const POLICY = [
+export const POLICY = [
   "default-src 'self'",
   "script-src 'self'",
+  // Blocks static style attributes, v-html markup included; Vue's :style
+  // bindings write through CSSOM, which the policy does not cover.
   "style-src 'self'",
   "img-src 'self' data:",
   "font-src 'self' data:",
   "connect-src 'self' https: wss:",
   'frame-src https://auth.magic.link https://verify.walletconnect.org https://verify.walletconnect.com',
   "object-src 'none'",
-  "base-uri 'self'",
+  "base-uri 'none'",
   "form-action 'self'",
 ].join('; ');
 
@@ -33,7 +36,7 @@ export const cspPlugin = (): Plugin => ({
     handler: (html) => {
       // A meta policy covers only what is parsed after it: right after the
       // charset, before any <script> or <link>.
-      const charset = /<meta charset="[^"]*">/i.exec(html)?.[0];
+      const charset = /<meta\s+charset[^>]*>/i.exec(html)?.[0];
       if (!charset) throw new Error('[csp] index.html has no <meta charset>');
       return html.replace(
         charset,
