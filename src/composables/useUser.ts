@@ -44,10 +44,14 @@ export function useUser() {
     sellerId.value = id;
   };
 
-  const showToast = (type: Toast['type'], message: string): void => {
+  const showToast = (
+    type: Toast['type'],
+    message: string,
+    ms = TOAST_MS,
+  ): void => {
     toast.value = { type, message };
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (toast.value = null), TOAST_MS);
+    toastTimer = setTimeout(() => (toast.value = null), ms);
   };
 
   return {

@@ -15,7 +15,8 @@ import SwapOrderStatus from '@/components/Swap/SwapOrderStatus.vue';
 import { cancelSwap, requoteSwap } from '@/blockchain/swap';
 import { findSwapToken } from '@/model/BuyToken';
 import { TokenEnum } from '@/model/NetworkEnum';
-import { erc20Abi, UserRejectedRequestError, type Hex } from 'viem';
+import { erc20Abi, type Hex } from 'viem';
+import { isUserRejection } from '@/utils/walletPrompts';
 import {
   useSellerLockStateQuery,
   useWalletDepositsQuery,
@@ -40,10 +41,6 @@ const walletAddress = useWalletAddress();
 
 const alertType = ref<'withdraw' | 'withdrawError' | null>(null);
 const isWatchingToken = ref(false);
-const watchTokenAlert = ref<{
-  type: 'success' | 'error';
-  message: string;
-} | null>(null);
 
 const depositsQuery = useWalletDepositsQuery(
   network,
@@ -85,22 +82,27 @@ const callWithdraw = async (amount: string) => {
   }
 };
 
+// EIP-747: `wallet_watchAsset` may resolve before the wallet shows its prompt,
+// so the outcome stays up long enough to be read after the user decides.
+const WATCH_RESULT_MS = 8_000;
+
 const watchToken = async () => {
-  const token = user.network.value.tokens[user.selectedToken.value];
+  // A retry must not show the previous attempt's outcome under the new prompt.
+  user.toast.value = null;
+  const tokenName = user.selectedToken.value;
+  const token = user.network.value.tokens[tokenName];
   const chainId = user.network.value.id;
   const walletClient = await getWalletClient();
 
   if (!walletClient) {
-    watchTokenAlert.value = {
-      type: 'error',
-      message:
-        'Carteira não disponível. Conecte uma carteira e tente novamente.',
-    };
+    user.showToast(
+      'error',
+      'Carteira não disponível. Conecte uma carteira e tente novamente.',
+    );
     return;
   }
 
   isWatchingToken.value = true;
-  watchTokenAlert.value = null;
   try {
     // `wallet_watchAsset` registers against whatever chain the wallet is
     // actually on, so make sure it matches the token's chain first — otherwise
@@ -140,23 +142,19 @@ const watchToken = async () => {
         },
       },
     });
-    watchTokenAlert.value = {
-      type: 'success',
-      message: `Token ${user.selectedToken.value} cadastrado na carteira.`,
-    };
+    user.showToast(
+      'success',
+      `Token ${tokenName} cadastrado na carteira.`,
+      WATCH_RESULT_MS,
+    );
   } catch (error) {
-    // 4001 is the user declining in their wallet, not a failure.
-    const rejected =
-      error instanceof UserRejectedRequestError ||
-      (typeof error === 'object' &&
-        error !== null &&
-        (error as { code?: number }).code === 4001);
-    watchTokenAlert.value = {
-      type: 'error',
-      message: rejected
+    user.showToast(
+      'error',
+      isUserRejection(error)
         ? 'Cadastro do token cancelado.'
         : 'Não foi possível cadastrar o token. Tente novamente.',
-    };
+      WATCH_RESULT_MS,
+    );
   } finally {
     isWatchingToken.value = false;
   }
@@ -233,17 +231,6 @@ onMounted(() => {
           :loading="isWatchingToken"
           @buttonClicked="watchToken"
         />
-        <div
-          v-if="watchTokenAlert"
-          class="mt-3 p-3 rounded text-sm text-center"
-          :class="
-            watchTokenAlert.type === 'success'
-              ? 'bg-green-100 text-green-800'
-              : 'bg-red-100 text-red-700'
-          "
-        >
-          {{ watchTokenAlert.message }}
-        </div>
       </div>
       <SwapOrderStatus
         v-if="props.swap && swapToken"
@@ -296,14 +283,5 @@ p {
 
 .text {
   @apply text-white text-center;
-}
-
-.last-release-info {
-  @apply font-medium text-base text-gray-900;
-}
-
-input[type='number']::-webkit-inner-spin-button,
-input[type='number']::-webkit-outer-spin-button {
-  -webkit-appearance: none;
 }
 </style>
