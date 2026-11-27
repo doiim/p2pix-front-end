@@ -1,11 +1,6 @@
-import { TokenEnum, type NetworkConfig } from '@/model/NetworkEnum';
+import { configuredToken, type NetworkConfig } from '@/model/NetworkEnum';
 
 export type BuyToken = { symbol: string; name: string };
-
-const BRZ: BuyToken = {
-  symbol: TokenEnum.BRZ,
-  name: 'Brazilian Digital Token',
-};
 
 /**
  * A token delivered through the post-release swap on this chain, if any. The
@@ -23,15 +18,16 @@ export const findSwapToken = (network: NetworkConfig, symbol: string) =>
  * buys the offer's tokens on CoW.
  */
 export const defaultUiToken = (network: NetworkConfig): string =>
-  Object.keys(network.tokens)[0] ?? TokenEnum.BRZ;
+  configuredToken(network).symbol;
 
-/** The chain's swap tokens in config order, then BRZ. */
+/** The chain's swap tokens in config order, then its configured token. */
 export const searchBuyTokens = (
   query: string,
   network: NetworkConfig,
 ): BuyToken[] => {
   const needle = query.trim().toLowerCase();
-  return [...(network.swap?.tokens ?? []), BRZ].filter(
+  const { symbol, name } = configuredToken(network);
+  return [...(network.swap?.tokens ?? []), { symbol, name }].filter(
     (token) =>
       token.symbol.toLowerCase().includes(needle) ||
       token.name.toLowerCase().includes(needle),

@@ -23,8 +23,8 @@ export type DiscoveredBalances = {
   failed: NetworkConfig[];
 };
 
-// Every ERC-20 the app knows on a network: BRZ first, then the swap tokens in
-// config order.
+// Every ERC-20 the app knows on a network: the configured token first, then
+// the swap tokens in config order.
 export const watchedTokens = (
   network: NetworkConfig,
 ): { symbol: string; address: Address }[] => {

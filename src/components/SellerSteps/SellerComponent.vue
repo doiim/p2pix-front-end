@@ -48,14 +48,14 @@ const accountType = ref<string>('');
 const savingsVariation = ref<string>('');
 const errors = ref<{ [key: string]: string }>({});
 
-// Pay with: BRZ deposits as is; a swap token first buys the offer's BRZ on CoW.
+// Pay with: the configured token deposits as is; a swap token first buys it on CoW.
 const payToken = ref<string>(defaultUiToken(user.network.value));
 const swapToken = computed(() =>
   findSwapToken(user.network.value, payToken.value),
 );
 // "Aprovar tokens" only when this click sends an approve: a regular wallet
 // short of allowance. A smart account batches it into the deposit, and the
-// swap path approves the BRZ only after its order fills. Until the allowance
+// swap path approves the configured token only after its order fills. Until the allowance
 // is read the click's first step is unknown, so the button waits for it.
 const approval = useSellerApprovalQuery();
 const submitText = computed(() => {

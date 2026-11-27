@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CowApiError } from '@/utils/cowApi';
 import {
-  brzOnlyText,
   classifySwapFailure,
+  escrowOnlyText,
   swapFailureText,
 } from '@/utils/swapFailure';
 
@@ -39,10 +39,10 @@ describe('swapFailureText', () => {
   });
 });
 
-describe('brzOnlyText', () => {
-  it('says the buyer holds BRZ and can quote again', () => {
-    expect(brzOnlyText('noLiquidity', 'USDT')).toBe(
-      'Sem liquidez para USDT: você recebeu BRZ. Pode cotar de novo depois.',
+describe('escrowOnlyText', () => {
+  it('says the buyer holds the configured token and can quote again', () => {
+    expect(escrowOnlyText('noLiquidity', 'USDT', 'BRLA')).toBe(
+      'Sem liquidez para USDT: você recebeu BRLA. Pode cotar de novo depois.',
     );
   });
 });

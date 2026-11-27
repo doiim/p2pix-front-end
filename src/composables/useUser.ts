@@ -1,7 +1,7 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { Participant } from '../utils/bbPay';
 import { DEFAULT_NETWORK, Networks } from '@/config/networks';
-import { TokenEnum, NetworkConfig } from '@/model/NetworkEnum';
+import { configuredToken, type NetworkConfig } from '@/model/NetworkEnum';
 
 export type Toast = { type: 'success' | 'error'; message: string };
 
@@ -9,7 +9,8 @@ export type Toast = { type: 'success' | 'error'; message: string };
 const TOAST_MS = 3_000;
 
 const network = ref(DEFAULT_NETWORK);
-const selectedToken = ref<TokenEnum>(TokenEnum.BRZ);
+// The escrow token belongs to the network, so a switch changes it in the same tick.
+const selectedToken = computed(() => configuredToken(network.value).symbol);
 const seller = ref<Participant>({} as Participant);
 const sellerId = ref('');
 const toast = ref<Toast | null>(null);
@@ -21,10 +22,6 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
  * subgraph, RPC or the BB Pay API lives in the vue-query cache instead.
  */
 export function useUser() {
-  const setSelectedToken = (token: TokenEnum) => {
-    selectedToken.value = token;
-  };
-
   const setNetwork = (chain: NetworkConfig) => {
     network.value = chain;
   };
@@ -63,7 +60,6 @@ export function useUser() {
     toast,
 
     // Actions
-    setSelectedToken,
     setNetwork,
     setNetworkById,
     setSeller,

@@ -5,7 +5,7 @@ import { toLock } from './buyerMethods';
 import { p2PixAbi } from './abi';
 import { Networks } from '@/config/networks';
 import type { ValidDeposit } from '@/model/ValidDeposit';
-import type { NetworkConfig, TokenEnum } from '@/model/NetworkEnum';
+import { configuredToken, type NetworkConfig } from '@/model/NetworkEnum';
 import { escapeForGraphQL } from '@/utils/escapeForGraphQL';
 import type { UnreleasedLock } from '@/model/UnreleasedLock';
 import type { ChainContract } from 'viem';
@@ -16,17 +16,15 @@ export type NetworksLiquidity = {
 };
 
 /**
- * Deposits visible on every configured network for the selected `token`.
- * Each network is read with its own token, client and subgraph, and one
- * network failing must neither block the others nor read as zero liquidity:
- * the failures are returned so the buy screen can name them.
+ * Deposits visible on every configured network. Each network is read with its
+ * own configured token, client and subgraph — networks need not share a token
+ * — and one network failing must neither block the others nor read as zero
+ * liquidity: the failures are returned so the buy screen can name them.
  */
-const getNetworksLiquidity = async (
-  token: TokenEnum,
-): Promise<NetworksLiquidity> => {
+const getNetworksLiquidity = async (): Promise<NetworksLiquidity> => {
   const results = await Promise.allSettled(
     Networks.map((network) =>
-      getValidDeposits(network.tokens[token].address, network),
+      getValidDeposits(configuredToken(network).address, network),
     ),
   );
 

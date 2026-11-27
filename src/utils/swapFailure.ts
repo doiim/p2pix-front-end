@@ -6,7 +6,7 @@ export type SwapFailure =
   | 'tooSmall'
   | 'unsupported'
   | 'unavailable'
-  /** The quote exists, but costs more than the BRZ the release delivers. */
+  /** The quote exists, but costs more than the configured token the release delivers. */
   | 'priceMoved';
 
 // CoW order-book `errorType`s. A Map, so an unlisted type never hits Object.prototype.
@@ -34,7 +34,11 @@ export const swapFailureText = (failure: SwapFailure, token: string): string =>
   })[failure];
 
 /** After the release: the swap did not happen, and what the buyer holds instead. */
-export const brzOnlyText = (failure: SwapFailure, token: string): string => {
+export const escrowOnlyText = (
+  failure: SwapFailure,
+  token: string,
+  escrow: string,
+): string => {
   const reason = {
     noLiquidity: `Sem liquidez para ${token}`,
     tooSmall: `Valor baixo demais para trocar ${token}`,
@@ -42,5 +46,5 @@ export const brzOnlyText = (failure: SwapFailure, token: string): string => {
     unavailable: 'Troca indisponível no momento',
     priceMoved: `O preço de ${token} mudou`,
   }[failure];
-  return `${reason}: você recebeu BRZ. Pode cotar de novo depois.`;
+  return `${reason}: você recebeu ${escrow}. Pode cotar de novo depois.`;
 };

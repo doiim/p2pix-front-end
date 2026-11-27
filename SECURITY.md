@@ -65,6 +65,12 @@ P2Pix is self-custodial for signing on injected and WalletConnect EOAs and WebAu
 - **What it sees or can block:** your addresses, read requests and query parameters. With a smart account open, its address goes to the RPC of every wired network (not only the selected one) on opening the panel, on a network or wallet switch and after a send, and again from the 30 s poll only while no result has landed yet and none is in flight; the selected network's RPC is also read every 30 s while the tab is visible.
 - **Escape path:** point the app at your own RPC and subgraph — a config change and rebuild.
 
+### Configured escrow token issuers (BRLA on mainnet, BRZ on Arbitrum One / Sepolia)
+
+- _Rationale:_ Each network escrows one BRL-pegged ERC-20, named by its `tokens` key in `src/config/networks.ts`; the app reads its decimals on-chain and shows its symbol and icon from that key.
+- _Disclosure:_ The token's issuer controls a contract outside this repo: it can freeze or blacklist balances (and, where upgradeable, change the token's rules), so escrowed funds can be blocked without P2Pix's involvement. The mainnet BRLA token (`0xfCB34c47f850f452C15EA1B84d51231C38A61783`) reports `symbol() = BRLA`, `name() = BRLA Token` and `decimals() = 18`, matching the amounts this app builds with `parseEther`. Its issuer, freeze/blacklist powers and upgrade authority have not been audited here; the address is not a literal in this repo but comes from the submodule's `deploys/mainnet.json`.
+- _Escape path:_ Pick the network whose token you trust (Arbitrum One and Sepolia use BRZ); read the token's own owner/pause state on-chain; every P2Pix action is callable directly against the deployed contract with a wallet you control. The issuer's own terms are outside this app.
+
 ### Seller allowlist file ("Compradores confiáveis"; no server, a file passed between people)
 
 - **What it is:** a seller's list of buyer addresses that skip the reputation limit on that seller's offers. The contract holds only the list's Merkle root. The addresses, with the nicknames the seller gave them, live in the seller's browser and in a `.json` file the seller downloads and sends to each buyer over a channel of their own choosing (e-mail, chat). The app neither sees nor can audit that channel.

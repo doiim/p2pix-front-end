@@ -4,13 +4,16 @@ import { shortAddress } from './shortAddress';
 
 const tokenSymbol = (network: NetworkConfig, token: Address): string => {
   const known = [
-    { symbol: 'BRZ', address: network.tokens.BRZ.address },
+    ...Object.entries(network.tokens).map(([symbol, { address }]) => ({
+      symbol,
+      address,
+    })),
     ...(network.swap?.tokens ?? []),
   ].find((t) => t.address?.toLowerCase() === token.toLowerCase());
   return known?.symbol ?? shortAddress(token, 6, '…');
 };
 
-/** "R$ 5,00 · 5,00 BRZ · Arbitrum One · Reserva #4". The token is paid 1:1 in BRL. */
+/** "R$ 5,00 · 5,00 BRLA · Ethereum · Reserva #4". The token is paid 1:1 in BRL. */
 export const reservationLabel = (
   network: NetworkConfig,
   lock: { lockID: string; amount: number; token: Address },

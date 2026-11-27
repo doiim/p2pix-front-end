@@ -17,6 +17,7 @@ interface Transaction {
 interface Props {
   transactions: Transaction[];
   networkExplorerUrl: string;
+  tokenSymbol: string;
 }
 
 const props = defineProps<Props>();
@@ -174,7 +175,8 @@ const copyToClipboard = async (address: string, key: string) => {
             </td>
             <td class="py-4 px-4">
               <div class="text-sm font-semibold text-emerald-600">
-                {{ formatAmount(transaction.amount, 18) }} BRZ
+                {{ formatAmount(transaction.amount, 18) }}
+                {{ props.tokenSymbol }}
               </div>
             </td>
             <td class="py-4 px-4">
@@ -265,7 +267,8 @@ const copyToClipboard = async (address: string, key: string) => {
           <div class="text-sm">
             <span class="text-gray-600">Valor: </span>
             <span class="font-semibold text-emerald-600"
-              >{{ formatAmount(transaction.amount, 18) }} BRZ</span
+              >{{ formatAmount(transaction.amount, 18) }}
+              {{ props.tokenSymbol }}</span
             >
           </div>
           <div class="text-sm">

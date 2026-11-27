@@ -21,7 +21,7 @@ export type AaConfig = {
   bundlerUrl?: string;
   /**
    * Minimum fee token balance (in wei) kept back for paymaster fees, e.g. the
-   * BRZ reserve the CoW swap leaves in the account. Assumes an 18-decimal fee
+   * configured-token reserve the CoW swap leaves in the account. Assumes an 18-decimal fee
    * token. Falls back to `MIN_FEE_BALANCE_WEI_DEFAULT`.
    */
   minFeeBalance?: bigint;

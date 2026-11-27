@@ -1,6 +1,7 @@
-// Post-release swap: once `release` pays BRZ to the buyer, the buyer's own
-// account places a CoW order BRZ → chosen token. P2Pix never holds or routes
-// anything but BRZ; a failed swap always leaves the buyer with the BRZ.
+// Post-release swap: once `release` pays the configured token to the buyer,
+// the buyer's own account places a CoW order for another token. P2Pix never
+// holds or routes anything but its configured token; a failed swap always
+// leaves the buyer with that token.
 
 import {
   erc20Abi,
@@ -48,7 +49,7 @@ import { UserFacingError } from '@/utils/walletPrompts';
 import { isRecord } from '@/queries/graphql';
 import { useUser } from '@/composables/useUser';
 import {
-  TokenEnum,
+  configuredToken,
   type NetworkConfig,
   type SwapConfig,
   type SwapToken,
@@ -74,7 +75,7 @@ export const quoteLock = async (intent: SwapIntent, from: Address) => {
   const target = await resolve(ctx, intent);
   const { real, impactBps } = await quoteWithImpact(
     ctx,
-    { sellToken: brz(ctx.network), buyToken: target.token.address, from },
+    { sellToken: escrow(ctx.network), buyToken: target.token.address, from },
     target.buyAmount,
     // Not one whole token: 1 WETH outweighs most purchases.
     target.buyAmount / 100n,
@@ -101,7 +102,7 @@ export const quoteBrzCost = async (
   const token = swapToken(ctx, symbol);
   const { real, impactBps } = await quoteWithImpact(
     ctx,
-    { sellToken: token.address, buyToken: brz(ctx.network), from },
+    { sellToken: token.address, buyToken: escrow(ctx.network), from },
     brzAmount,
     SELL_REFERENCE_BRZ,
   );
@@ -129,7 +130,7 @@ export const buyBrz = async (
   const owner = aa ? aa.account.address : (await eoa()).account;
   const q = await quote(ctx.swap, {
     sellToken: token.address,
-    buyToken: brz(ctx.network),
+    buyToken: escrow(ctx.network),
     from: owner,
     kind: 'buy',
     amount: brzAmount,
@@ -143,7 +144,7 @@ export const buyBrz = async (
   const order = buildOrder({
     owner,
     sellToken: token.address,
-    buyToken: brz(ctx.network),
+    buyToken: escrow(ctx.network),
     sellAmount,
     buyAmount: brzAmount,
     kind: 'buy',
@@ -363,7 +364,7 @@ export const requoteSwap = async (
   const token = swapToken(ctx, symbol);
   const aa = await getActiveAaContext();
   const owner = aa ? aa.account.address : (await eoa()).account;
-  const sellToken = brz(ctx.network);
+  const sellToken = escrow(ctx.network);
   const balance = await getPublicClient(ctx.network.id).readContract({
     address: sellToken,
     abi: erc20Abi,
@@ -592,14 +593,14 @@ const swapContext = (): SwapContext => {
   return { network, swap: network.swap };
 };
 
-const brz = (network: NetworkConfig) => network.tokens[TokenEnum.BRZ].address;
+const escrow = (network: NetworkConfig) => configuredToken(network).address;
 
 /**
- * BRZ kept back for the paymaster's charge, only where BRZ is the fee token;
- * a sponsored rail charges nothing.
+ * Configured-token amount kept back for the paymaster's charge, only where
+ * that token is the fee token; a sponsored rail charges nothing.
  */
 const feeReserve = (network: NetworkConfig) =>
-  network.aa?.feeToken === TokenEnum.BRZ
+  network.aa?.feeToken === configuredToken(network).symbol
     ? (network.aa.minFeeBalance ?? MIN_FEE_BALANCE_WEI_DEFAULT)
     : 0n;
 
@@ -699,7 +700,7 @@ const priceBuyOrder = async (
   const sellLimit = released - feeReserve(ctx.network);
   const target = await resolve(ctx, intent);
   const q = await quote(ctx.swap, {
-    sellToken: brz(ctx.network),
+    sellToken: escrow(ctx.network),
     buyToken: target.token.address,
     from: owner,
     kind: 'buy',
@@ -709,7 +710,7 @@ const priceBuyOrder = async (
     ? null
     : buildOrder({
         owner,
-        sellToken: brz(ctx.network),
+        sellToken: escrow(ctx.network),
         buyToken: target.token.address,
         sellAmount: sellLimit,
         buyAmount: target.buyAmount,

@@ -26,7 +26,7 @@ import {
 import CustomButton from '@/components/ui/CustomButton.vue';
 import CustomAlert from '@/components/ui/CustomAlert.vue';
 import { findSwapToken } from '@/model/BuyToken';
-import { TokenEnum, type SwapToken } from '@/model/NetworkEnum';
+import type { SwapToken } from '@/model/NetworkEnum';
 import {
   promptsNotice,
   UserFacingError,
@@ -54,7 +54,7 @@ const showAlert = ref<boolean>(false);
 // a failed approve, deposit or swap order keeps what the seller typed; only a
 // created offer starts a new one.
 const formKey = ref(0);
-// The offer waiting on its CoW order: the seller pays `token` for the BRZ.
+// The offer waiting on its CoW order: the seller pays `token` for the configured token.
 const swap = ref<{
   participant: Participant;
   token: SwapToken;
@@ -65,14 +65,16 @@ const swap = ref<{
   failure?: string;
 }>();
 
-// Leaving while the order is live would stop its poll and strand the filled BRZ.
+// Leaving while the order is live would stop its poll and strand the filled tokens.
 const orderLive = ref(false);
-// The order filled: the BRZ is in the wallet, so only the deposit is left to retry.
+// The order filled: the configured token is in the wallet, so only the deposit is left to retry.
 const brzReady = ref(false);
-const DEPOSIT_RETRY =
-  'O BRZ já está na sua carteira. Tente o depósito de novo.';
+const DEPOSIT_RETRY = computed(
+  () =>
+    `O ${user.selectedToken.value} já está na sua carteira. Tente o depósito de novo.`,
+);
 // Neutral on purpose: a UserFacingError toast (e.g. the balance guard) may be
-// up, so the panel must not claim the BRZ is already in the wallet.
+// up, so the panel must not claim the tokens are already in the wallet.
 const DEPOSIT_PENDING =
   'O depósito da oferta não foi concluído. Tente de novo.';
 
@@ -96,8 +98,8 @@ const forgetSwap = () => {
     clearPendingSellSwap(chainId.value, walletAddress.value);
 };
 
-const brzAddress = computed(
-  () => user.network.value.tokens[TokenEnum.BRZ].address,
+const escrowAddress = computed(
+  () => user.network.value.tokens[user.selectedToken.value].address,
 );
 
 const approveMutation = useApproveTokensMutation();
@@ -147,11 +149,11 @@ const sendOffer = async (args: Participant) => {
   } catch (err) {
     console.error(err);
     // Our own sentence wins over the retry hint: after a fill it can say the
-    // BRZ is not there after all.
+    // configured token is not there after all.
     user.showToast(
       'error',
       brzReady.value && !(err instanceof UserFacingError)
-        ? DEPOSIT_RETRY
+        ? DEPOSIT_RETRY.value
         : walletErrorMessage(
             err,
             'Não foi possível criar a oferta. Tente novamente.',
@@ -164,7 +166,7 @@ const sendOffer = async (args: Participant) => {
   }
 };
 
-/** Buys the offer's BRZ with `token`; the deposit follows once it fills. */
+/** Buys the offer's configured token with `token`; the deposit follows once it fills. */
 const startSwap = async (
   args: Participant,
   token: SwapToken,
@@ -184,10 +186,10 @@ const startSwap = async (
     const notice =
       promptsNotice(await separatePrompts(false).catch(() => []), {
         sell: token.symbol,
-        buy: TokenEnum.BRZ,
+        buy: user.selectedToken.value,
       }) ?? 'A ordem de troca está sendo enviada.';
-    // The deposit cannot ride in the order: it needs the BRZ the order delivers.
-    loadingMessage.value = `${notice} Quando a troca executar, a carteira ainda pede a aprovação e o depósito do ${TokenEnum.BRZ}.`;
+    // The deposit cannot ride in the order: it needs the tokens the order delivers.
+    loadingMessage.value = `${notice} Quando a troca executar, a carteira ainda pede a aprovação e o depósito do ${user.selectedToken.value}.`;
     const sent = await buySwapBrz(args, token, ceiling).then(
       (uid) => ({ uid, failure: undefined }),
       (cause) => {
@@ -325,8 +327,8 @@ watch(
           v-if="!brzReady"
           :order-uid="swap.uid"
           :failure="swap.failure"
-          :token="TokenEnum.BRZ"
-          :token-address="brzAddress"
+          :token="user.selectedToken.value"
+          :token-address="escrowAddress"
           :keep="swap.token.symbol"
           :requote="requoteSwap"
           :cancel="keepToken"

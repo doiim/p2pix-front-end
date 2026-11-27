@@ -14,7 +14,6 @@ import type { LimitChange } from '@/utils/reputation';
 import SwapOrderStatus from '@/components/Swap/SwapOrderStatus.vue';
 import { cancelSwap, requoteSwap } from '@/blockchain/swap';
 import { findSwapToken } from '@/model/BuyToken';
-import { TokenEnum } from '@/model/NetworkEnum';
 import { erc20Abi, type Hex } from 'viem';
 import { isUserRejection } from '@/utils/walletPrompts';
 import {
@@ -29,7 +28,7 @@ import { useWithdrawDepositMutation } from '@/queries/mutations';
 const props = defineProps<{
   tokenAmount: number | undefined;
   newLimit: LimitChange | null;
-  /** Present when the buyer asked for another token after the release; `brzWei` is the BRZ it released. */
+  /** Present when the buyer asked for another token after the release; `brzWei` is the configured token it released. */
   swap?: { uid: Hex | null; token: string; brzWei: bigint; failure?: string };
   /** Rendered inside the offer column: the layout already shows the hero. */
   embedded?: boolean;
@@ -166,14 +165,14 @@ const emit = defineEmits(['makeAnotherTransaction', 'swapLive']);
 const swapToken = computed(() =>
   props.swap ? findSwapToken(user.network.value, props.swap.token) : undefined,
 );
-const brzAddress = computed(
-  () => user.network.value.tokens[TokenEnum.BRZ].address,
+const escrowAddress = computed(
+  () => network.value.tokens[selectedToken.value].address,
 );
 const requoteBought = async () => {
   if (!props.swap) throw new Error('No purchase to swap');
   return requoteSwap(props.swap.token, props.swap.brzWei);
 };
-const keepBrz = (uid: Hex) => cancelSwap(uid, brzAddress.value);
+const keepEscrow = (uid: Hex) => cancelSwap(uid, escrowAddress.value);
 
 // The buy flow re-enters this step after a purchase, so refresh what the
 // wallet shows instead of waiting for staleTime to expire. The component is
@@ -209,10 +208,10 @@ onMounted(() => {
     <div class="main-container">
       <div class="flex flex-col w-full bg-white px-10 py-5 rounded-lg">
         <div>
-          <!-- With a swap, this BRZ is what the order below trades: the card there shows what arrives. -->
+          <!-- With a swap, the configured token is what the order below trades. -->
           <p>{{ props.swap ? 'Liberado da oferta' : 'Tokens recebidos' }}</p>
           <p class="text-2xl text-gray-900">
-            {{ props.tokenAmount }} {{ user.selectedToken }}
+            {{ props.tokenAmount }} {{ selectedToken }}
           </p>
           <ReputationNewLimitLine
             v-if="props.newLimit"
@@ -223,7 +222,7 @@ onMounted(() => {
           <p class="text-sm">
             <b>Não encontrou os tokens? </b><br />Clique no botão abaixo para
             <br />
-            cadastrar o {{ user.selectedToken }} em sua carteira.
+            cadastrar o {{ selectedToken }} em sua carteira.
           </p>
         </div>
         <CustomButton
@@ -238,9 +237,9 @@ onMounted(() => {
         :failure="props.swap.failure"
         :token="swapToken.symbol"
         :token-address="swapToken.address"
-        :keep="TokenEnum.BRZ"
+        :keep="selectedToken"
         :requote="requoteBought"
-        :cancel="keepBrz"
+        :cancel="keepEscrow"
         @live="emit('swapLive', $event)"
       />
       <button

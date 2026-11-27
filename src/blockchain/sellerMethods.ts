@@ -109,10 +109,11 @@ const approveTokens = async (participant: Participant): Promise<void> => {
     args: [sender.address],
   });
   // 18 decimals: the offer is parsed with `parseEther` as well. Right only
-  // while every `TokenEnum` entry is an 18-decimal token.
+  // while every configured token is 18-decimal (BRZ and BRLA both are).
   if (balance < offer) {
+    const symbol = user.selectedToken.value;
     throw new UserFacingError(
-      `Saldo de BRZ insuficiente: você tem ${formatTokenAmount(balance, 18)} BRZ.`,
+      `Saldo de ${symbol} insuficiente: você tem ${formatTokenAmount(balance, 18)} ${symbol}.`,
     );
   }
   const approval = await readApproval(
@@ -179,7 +180,7 @@ const addDeposit = async (): Promise<unknown> => {
     // balance, the allowance or the token refusing the account.
     throw isTransferFromFailedError(cause)
       ? new UserFacingError(
-          'O depósito não conseguiu transferir o BRZ (saldo, aprovação ou bloqueio do token).',
+          `O depósito não conseguiu transferir o ${user.selectedToken.value} (saldo, aprovação ou bloqueio do token).`,
           { cause },
         )
       : cause;

@@ -11,13 +11,13 @@ import {
 import { promptsNotice, walletErrorMessage } from '@/utils/walletPrompts';
 import { classifySwapFailure, swapFailureText } from '@/utils/swapFailure';
 import { CowApiError, type OrderState, type OrderStatus } from '@/utils/cowApi';
-import { TokenEnum } from '@/model/NetworkEnum';
+import { configuredToken } from '@/model/NetworkEnum';
 import { ORDER_VALIDITY_SECONDS } from '@/blockchain/cowOrder';
 import { useUser } from '@/composables/useUser';
 
 /**
- * A CoW order's status card, for both sides: the buyer trading released BRZ
- * for another token, and the seller buying BRZ before the deposit.
+ * A CoW order's status card, for both sides: the buyer trading the released
+ * configured token for another token, and the seller buying it before the deposit.
  */
 const props = defineProps<{
   orderUid: Hex | null;
@@ -93,9 +93,11 @@ const refresh = async (): Promise<void> => {
   unknown.value = order.value === null;
 };
 
-// The token that is not BRZ: what a quote can have no route for.
+// The token that is not the network's configured one: what a quote can have no route for.
 const swapSymbol = computed(() =>
-  props.token === TokenEnum.BRZ ? props.keep : props.token,
+  props.token === configuredToken(user.network.value).symbol
+    ? props.keep
+    : props.token,
 );
 
 const run = async (action: () => Promise<void>, failure: string) => {

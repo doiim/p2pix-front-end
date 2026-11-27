@@ -158,6 +158,7 @@ const handleTypeFilter = (type: string) => {
         <TransactionTable
           :transactions="transactions"
           :network-explorer-url="network.blockExplorers?.default.url || ''"
+          :token-symbol="user.selectedToken.value"
         />
       </FormCard>
     </div>

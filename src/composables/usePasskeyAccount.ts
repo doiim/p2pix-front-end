@@ -32,7 +32,7 @@ import { useWalletAddress } from '@/queries/wallet';
 import { getNetworkImage, getTokenImage } from '@/utils/imagesPath';
 
 export type SendParams = {
-  /** Symbol of the ERC-20 to move (BRZ or a swap token); absent means the native coin. */
+  /** Symbol of the ERC-20 to move (the configured token or a swap token); absent means the native coin. */
   token?: string;
   amount: bigint;
   to: Address;
@@ -196,7 +196,7 @@ export function usePasskeyAccount() {
     user.network.value.nativeCurrency.decimals;
   const balanceOf = (token?: string): bigint =>
     token ? (tokenRead(token)?.balance ?? 0n) : ethBalance.value;
-  // BRZ, the swap tokens in config order, then the native coin (no token).
+  // The configured token, the swap tokens in config order, then the native coin.
   const assets = computed(() =>
     [
       ...watchedTokens(user.network.value).map(({ symbol }) => symbol),

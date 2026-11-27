@@ -11,7 +11,7 @@ export const useSwapQuote = <T>() => {
   const reason = ref<SwapFailure | null>(null);
   let latest = 0;
 
-  /** `null` clears the quote (e.g. BRZ selected, or no amount yet). */
+  /** `null` clears the quote (e.g. the configured token selected, or no amount yet). */
   const run = async (request: (() => Promise<T>) | null): Promise<void> => {
     const mine = ++latest;
     result.value = null;

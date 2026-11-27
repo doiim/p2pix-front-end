@@ -81,7 +81,7 @@ export function useAccountActivity() {
   /** Deposits name their ERC-20 by address; lock/release/return carry none,
    * so they can only be the network's token when it has exactly one. */
   const tokenAt = (address: string | undefined): TokenEnum | undefined => {
-    const tokens = Object.values(TokenEnum);
+    const tokens = Object.keys(user.network.value.tokens) as TokenEnum[];
     return (
       tokens.find(
         (token) =>
@@ -132,7 +132,7 @@ export function useAccountActivity() {
         amount: t.amount,
         symbol: t.tokenSymbol,
         decimals: t.decimals,
-        token: Object.values(TokenEnum).find(
+        token: (Object.keys(user.network.value.tokens) as TokenEnum[]).find(
           (k) =>
             user.network.value.tokens[k].address.toLowerCase() ===
             t.token.toLowerCase(),

@@ -11,7 +11,6 @@ import {
 } from '@/composables/account/useAccountRouter';
 import { useUser } from '@/composables/useUser';
 import { findSwapToken } from '@/model/BuyToken';
-import { TokenEnum } from '@/model/NetworkEnum';
 import { getNetworkImage } from '@/utils/imagesPath';
 import NetworkNotice from './NetworkNotice.vue';
 
@@ -31,13 +30,11 @@ const summary = computed(() => {
     ? `${symbols.slice(0, 4).join(', ')}…`
     : symbols.join(', ');
 });
-const nameOf = (symbol: string): string => {
-  if (symbol === TokenEnum.BRZ) return 'Brazilian Digital Token';
-  return (
-    findSwapToken(user.network.value, symbol)?.name ??
-    user.network.value.nativeCurrency.name
-  );
-};
+const nameOf = (symbol: string): string =>
+  Object.entries(user.network.value.tokens).find(([key]) => key === symbol)?.[1]
+    .name ??
+  findSwapToken(user.network.value, symbol)?.name ??
+  user.network.value.nativeCurrency.name;
 
 const address = computed(() => account.smartAccountAddress.value ?? '');
 

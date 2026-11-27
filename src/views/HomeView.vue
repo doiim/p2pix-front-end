@@ -35,8 +35,8 @@ import {
   type SwapIntent,
 } from '@/blockchain/swap';
 import { promptsNotice } from '@/utils/walletPrompts';
-import { brzOnlyText, type SwapFailure } from '@/utils/swapFailure';
-import { TokenEnum, type NetworkConfig } from '@/model/NetworkEnum';
+import { escrowOnlyText, type SwapFailure } from '@/utils/swapFailure';
+import type { NetworkConfig } from '@/model/NetworkEnum';
 import type { Address, Hex } from 'viem';
 import { releaseErrorMessage, type PixProof } from '@/utils/pixProof';
 import { reservationLabel } from '@/utils/reservation';
@@ -240,7 +240,7 @@ const releaseTransaction = async (proof: PixProof) => {
       try {
         releaseNotice.value = promptsNotice(
           await separatePrompts(true).catch(() => []),
-          { sell: TokenEnum.BRZ, buy: intent.token },
+          { sell: user.selectedToken.value, buy: intent.token },
         );
         released = await releaseAndSwap(BigInt(lockID.value), proof, intent);
       } finally {
@@ -254,7 +254,11 @@ const releaseTransaction = async (proof: PixProof) => {
         token: intent.token,
         brzWei: lockWei.value ?? 0n,
         failure: released.failure
-          ? brzOnlyText(released.failure, intent.token)
+          ? escrowOnlyText(
+              released.failure,
+              intent.token,
+              user.selectedToken.value,
+            )
           : undefined,
       };
     } else {

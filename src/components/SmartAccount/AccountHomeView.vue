@@ -8,8 +8,7 @@ import { usePasskeyAccount } from '@/composables/usePasskeyAccount';
 import { useAccountRouter } from '@/composables/account/useAccountRouter';
 import { useBackupPasskey } from '@/composables/useBackupPasskey';
 import { useUser } from '@/composables/useUser';
-import { priceInBrz } from '@/blockchain/prices';
-import { TokenEnum } from '@/model/NetworkEnum';
+import { priceInEscrow } from '@/blockchain/prices';
 import { queryKeyRoots } from '@/queries/keys';
 import { formatTokenAmount } from '@/utils/formatTokenAmount';
 import { getNetworkImage, getTokenImage } from '@/utils/imagesPath';
@@ -40,14 +39,14 @@ const run = async (
   }
 };
 
-// Only the held assets, in asset order (BRZ, swap tokens, native). Only these
-// are priced: a quote for a token the account lacks would reach CoW for nothing.
+// Only the held assets, in asset order (configured token, swap tokens, native).
+// Only these are priced: a quote for a token the account lacks would reach CoW for nothing.
 const held = computed(() =>
   account.assets.value.filter((asset) => account.balanceOf(asset.token) > 0n),
 );
 
-// BRZ base units per whole token, by symbol ('' = native); null = no price.
-// The cache lives in priceInBrz, so a refetch within 60 s costs nothing.
+// Configured-token base units per whole token, by symbol ('' = native); null = no price.
+// The cache lives in priceInEscrow, so a refetch within 60 s costs nothing.
 const prices = useQuery({
   queryKey: computed(() => [
     ...queryKeyRoots.passkeyPrices,
@@ -60,7 +59,7 @@ const prices = useQuery({
         async (asset) =>
           [
             asset.token ?? '',
-            await priceInBrz(user.network.value, asset.token),
+            await priceInEscrow(user.network.value, asset.token),
           ] as const,
       ),
     );
@@ -70,10 +69,10 @@ const prices = useQuery({
   staleTime: 60_000,
 });
 
-// R$ cents of `amount`; BRZ is the real, so BRZ base units / 10^(brz - 2).
+// R$ cents of `amount`: the configured token is the real, so its base units / 10^(decimals - 2).
 const toCents = (amount: bigint, decimals: number, price: bigint) =>
   (amount * price) /
-  10n ** BigInt(decimals + account.decimalsOf(TokenEnum.BRZ) - 2);
+  10n ** BigInt(decimals + account.decimalsOf(user.selectedToken.value) - 2);
 
 const rows = computed(() =>
   held.value.map((asset) => {

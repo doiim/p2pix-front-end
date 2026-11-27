@@ -1,10 +1,11 @@
-// R$ price of the assets in the account panel. BRZ is the real, so every price
-// is "how much BRZ does one whole token buy". The CoW order book is the only
-// price source; any failure is a missing price, never an error in the UI.
+// R$ price of the assets in the account panel. The network's configured token
+// is the real, so every price is "how much of it does one whole token buy".
+// The CoW order book is the only price source; any failure is a missing price,
+// never an error in the UI.
 
 import { zeroAddress, type Address } from 'viem';
 import { quote } from '@/utils/cowApi';
-import { TokenEnum, type NetworkConfig } from '@/model/NetworkEnum';
+import { configuredToken, type NetworkConfig } from '@/model/NetworkEnum';
 import { tokenDecimals } from './swap';
 
 const TTL_MS = 60_000;
@@ -17,7 +18,7 @@ const quoteOne = async (
   sellToken: Address,
 ): Promise<bigint | null> => {
   if (!network.swap) return null;
-  const buyToken = network.tokens[TokenEnum.BRZ].address;
+  const buyToken = configuredToken(network).address;
   const unit = 10n ** BigInt(await tokenDecimals(network, sellToken));
   const q = await quote(network.swap, {
     sellToken,
@@ -38,9 +39,9 @@ const fetchPrice = async (
   network: NetworkConfig,
   token: string | undefined,
 ): Promise<bigint | null> => {
-  if (token === TokenEnum.BRZ) {
-    const brz = network.tokens[TokenEnum.BRZ].address;
-    return 10n ** BigInt(await tokenDecimals(network, brz));
+  const escrow = configuredToken(network);
+  if (token === escrow.symbol) {
+    return 10n ** BigInt(await tokenDecimals(network, escrow.address));
   }
   const symbol = token ?? NATIVE_WRAPPER;
   const found = network.swap?.tokens.find((t) => t.symbol === symbol);
@@ -48,10 +49,10 @@ const fetchPrice = async (
 };
 
 /**
- * BRZ base units for one whole `token` (undefined = the native coin), or null
- * when no price is known. Cached per chain and token for 60 s.
+ * Configured-token base units for one whole `token` (undefined = the native
+ * coin), or null when no price is known. Cached per chain and token for 60 s.
  */
-export const priceInBrz = (
+export const priceInEscrow = (
   network: NetworkConfig,
   token?: string,
 ): Promise<bigint | null> => {
