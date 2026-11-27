@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useUser } from '@/composables/useUser';
 import { onClickOutside } from '@vueuse/core';
 import { getNetworkImage } from '@/utils/imagesPath';
@@ -14,7 +14,6 @@ import GithubIcon from '@/assets/githubIcon.svg';
 import type { NetworkConfig } from '@/model/NetworkEnum';
 import { resetAaAccountCache } from '@/blockchain/aa/operations';
 import { useWalletAddress } from '@/queries/wallet';
-import { usePasskeyAccount } from '@/composables/usePasskeyAccount';
 import { shortAddress } from '@/utils/shortAddress';
 import { walletErrorMessage } from '@/utils/walletPrompts';
 
@@ -24,16 +23,10 @@ interface MenuOption {
   action?: () => void;
   showInDesktop?: boolean;
   showInMobile?: boolean;
-  isDynamic?: boolean;
-  dynamicLabel?: () => string;
-  dynamicRoute?: () => string;
-  showVersion?: boolean;
 }
 
 const user = useUser();
-const { sellerView, network } = user;
-// With the account panel, Comprar/Vender are tabs on the offer card (design 2A1).
-const account = usePasskeyAccount();
+const { network } = user;
 
 const menuOpenToggle = ref<boolean>(false);
 const infoMenuOpenToggle = ref<boolean>(false);
@@ -134,24 +127,7 @@ const infoMenuOptions: MenuOption[] = [
   },
 ];
 
-// With the account panel, vender lives on the offer card: the menu drops the link (design 2G2).
-const mobileMenuOptions = computed(() =>
-  walletMenuOptions.filter(
-    (opt) =>
-      opt.showInMobile &&
-      !(opt.label === 'Quero vender' && account.isReady.value),
-  ),
-);
-
 const walletMenuOptions: MenuOption[] = [
-  {
-    label: 'Quero vender',
-    isDynamic: true,
-    dynamicLabel: () => (sellerView.value ? 'Quero comprar' : 'Quero vender'),
-    dynamicRoute: () => (sellerView.value ? '/' : '/seller'),
-    showInDesktop: false,
-    showInMobile: true,
-  },
   {
     label: 'Explorar Transações',
     route: '/explore',
@@ -190,6 +166,8 @@ const walletMenuOptions: MenuOption[] = [
     showInMobile: true,
   },
 ];
+
+const mobileMenuOptions = walletMenuOptions.filter((opt) => opt.showInMobile);
 
 const handleMenuOptionClick = (option: MenuOption): void => {
   if (!option.action) {
@@ -333,15 +311,6 @@ const handleMenuOptionClick = (option: MenuOption): void => {
           </div>
         </transition>
       </div>
-      <RouterLink
-        v-if="!account.isReady.value"
-        :to="sellerView ? '/' : '/seller'"
-        class="default-button whitespace-nowrap w-40 sm:w-44 md:w-36 hidden md:inline-block"
-      >
-        <div class="topbar-text topbar-link text-center mx-auto inline-block">
-          {{ sellerView ? 'Quero comprar' : 'Quero vender' }}
-        </div>
-      </RouterLink>
       <div class="flex flex-col relative">
         <div
           ref="currencyRef"
@@ -513,15 +482,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
           <template v-for="(option, index) in mobileMenuOptions" :key="index">
             <div class="menu-button" @click="handleMenuOptionClick(option)">
               <RouterLink
-                v-if="option.isDynamic"
-                :to="option.dynamicRoute ? option.dynamicRoute() : '/'"
-                class="redirect_button"
-                :class="{ 'mt-2': index === 0 }"
-              >
-                {{ option.dynamicLabel ? option.dynamicLabel() : option.label }}
-              </RouterLink>
-              <RouterLink
-                v-else-if="option.route && !option.action"
+                v-if="option.route && !option.action"
                 :to="option.route"
                 class="redirect_button"
               >

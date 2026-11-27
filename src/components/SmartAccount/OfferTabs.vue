@@ -17,6 +17,9 @@ const route = useRoute();
       :to="{ name: tab.route }"
       class="tab"
       :class="{ 'is-active': tab.selling === (route.name === 'seller') }"
+      :aria-current="
+        tab.selling === (route.name === 'seller') ? 'page' : undefined
+      "
     >
       {{ tab.label }}
     </RouterLink>

@@ -10,7 +10,6 @@ const TOAST_MS = 3_000;
 
 const network = ref(DEFAULT_NETWORK);
 const selectedToken = ref<TokenEnum>(TokenEnum.BRZ);
-const sellerView = ref(false);
 const seller = ref<Participant>({} as Participant);
 const sellerId = ref('');
 const toast = ref<Toast | null>(null);
@@ -37,10 +36,6 @@ export function useUser() {
     }
   };
 
-  const setSellerView = (view: boolean) => {
-    sellerView.value = view;
-  };
-
   const setSeller = (newSeller: Participant) => {
     seller.value = newSeller;
   };
@@ -59,7 +54,6 @@ export function useUser() {
     // State
     network,
     selectedToken,
-    sellerView,
     seller,
     sellerId,
     toast,
@@ -68,7 +62,6 @@ export function useUser() {
     setSelectedToken,
     setNetwork,
     setNetworkById,
-    setSellerView,
     setSeller,
     setSellerId,
     showToast,

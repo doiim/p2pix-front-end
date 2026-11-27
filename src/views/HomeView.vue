@@ -54,7 +54,6 @@ const account = usePasskeyAccount();
 const loadingTitle = computed(() =>
   account.isSmartAccount.value ? 'Enviando para a rede' : undefined,
 );
-user.setSellerView(false);
 const reputation = useReputation();
 
 // States

@@ -37,7 +37,6 @@ enum Step {
 }
 
 const user = useUser();
-user.setSellerView(true);
 
 const flowStep = ref<Step>(Step.Sell);
 // The swap order is sent outside the mutations, so it has its own flag.
