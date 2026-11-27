@@ -88,14 +88,15 @@ bun run lint
 Release flow:
 
 ```sh
-git tag -a 0.x.y -m "Release version x.y.z"      # tag the release commit
+git tag -a x.y.z -m "Release version x.y.z"      # tag the release commit
 bun run build                                      # build dist/
 ipfs add -r dist                                   # pin build, get CID
 git notes --ref=ipfs add -m "<cid>" x.y.z         # record CID as deploy metadata (no tag rewrite)
-git push origin 0.x.y refs/notes/ipfs:refs/notes/ipfs
+git notes add -m "<release notes>" x.y.z          # optional changelog shown on the Versions page
+git push origin x.y.z refs/notes/ipfs:refs/notes/ipfs refs/notes/commits:refs/notes/commits
 ```
 
-The CID is recorded per tag: anyone can check that the build they loaded matches the note. CIDs live in `git notes --ref=ipfs` — never in the repo or the tag message — so history stays clean and a wrong CID is fixed with `git notes --ref=ipfs add -f` (no force-push of tags). The Versions page derives its list from `git tag` and links each release to IPFS.
+The CID is recorded per tag: anyone can check that the build they loaded matches the note. CIDs live in `git notes --ref=ipfs` and release notes in the default `refs/notes/commits` — never in the repo or the tag message — so history stays clean and a wrong CID is fixed with `git notes --ref=ipfs add -f` (no force-push of tags). The Versions page derives its list from `git tag` and links each release to IPFS. Tag with `-a`: a lightweight tag has no message, so the Versions page would show the commit subject as the release title.
 
 ## Trusted parties & attestation
 

@@ -43,7 +43,10 @@ function getReleases(): {
       const releaseDate = sh(`git log -1 --format=%cs ${tag}`);
       const cid = sh(`git notes --ref=ipfs show ${tag}`).trim();
       const notes = sh(`git notes show ${tag}`).trim();
-      const title = sh(`git for-each-ref --format='%(contents:subject)' refs/tags/${tag}`);
+      const isAnnotated = sh(`git cat-file -t refs/tags/${tag}`) === 'tag';
+      const title = isAnnotated
+        ? sh(`git for-each-ref --format='%(contents:subject)' refs/tags/${tag}`)
+        : '';
       return {
         tag,
         ...(title ? { title } : {}),
