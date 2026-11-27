@@ -27,7 +27,11 @@ import CustomButton from '@/components/ui/CustomButton.vue';
 import CustomAlert from '@/components/ui/CustomAlert.vue';
 import { findSwapToken } from '@/model/BuyToken';
 import { TokenEnum, type SwapToken } from '@/model/NetworkEnum';
-import { promptsNotice, walletErrorMessage } from '@/utils/walletPrompts';
+import {
+  promptsNotice,
+  UserFacingError,
+  walletErrorMessage,
+} from '@/utils/walletPrompts';
 import { classifySwapFailure, swapFailureText } from '@/utils/swapFailure';
 import type { Participant } from '@/utils/bbPay';
 
@@ -67,6 +71,10 @@ const orderLive = ref(false);
 const brzReady = ref(false);
 const DEPOSIT_RETRY =
   'O BRZ já está na sua carteira. Tente o depósito de novo.';
+// Neutral on purpose: a UserFacingError toast (e.g. the balance guard) may be
+// up, so the panel must not claim the BRZ is already in the wallet.
+const DEPOSIT_PENDING =
+  'O depósito da oferta não foi concluído. Tente de novo.';
 
 const walletAddress = useWalletAddress();
 const chainId = computed(() => user.network.value.id);
@@ -138,9 +146,11 @@ const sendOffer = async (args: Participant) => {
     formKey.value += 1;
   } catch (err) {
     console.error(err);
+    // Our own sentence wins over the retry hint: after a fill it can say the
+    // BRZ is not there after all.
     user.showToast(
       'error',
-      brzReady.value
+      brzReady.value && !(err instanceof UserFacingError)
         ? DEPOSIT_RETRY
         : walletErrorMessage(
             err,
@@ -325,7 +335,7 @@ watch(
           @live="orderLive = $event"
         />
         <template v-if="brzReady">
-          <p class="text-white text-sm">{{ DEPOSIT_RETRY }}</p>
+          <p class="text-white text-sm">{{ DEPOSIT_PENDING }}</p>
           <CustomButton
             text="Tentar o depósito"
             @buttonClicked="swap && approveOffer(swap.participant)"

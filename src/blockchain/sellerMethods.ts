@@ -1,6 +1,14 @@
-import { getContract } from './provider';
+import { getContract, getPublicClient } from './provider';
 import { p2pixOn } from './events';
-import { parseEther, toHex, ChainContract, erc20Abi } from 'viem';
+import {
+  encodeErrorResult,
+  parseEther,
+  toHex,
+  ChainContract,
+  erc20Abi,
+} from 'viem';
+import { safeTransferLibAbi } from './abi';
+import { causeChain, revertDataCandidates } from './reputation';
 import { useUser } from '@/composables/useUser';
 import type { NetworkConfig } from '@/model/NetworkEnum';
 import { createParticipant } from '@/utils/bbPay';
@@ -13,6 +21,21 @@ import {
   type Sender,
 } from './send';
 import { UserFacingError } from '@/utils/walletPrompts';
+import { formatTokenAmount } from '@/utils/formatTokenAmount';
+
+// TransferFromFailed() has no arguments, so its revert data is exactly the
+// 4-byte selector (0x7939f424).
+const TRANSFER_FROM_FAILED_SELECTOR = encodeErrorResult({
+  abi: safeTransferLibAbi,
+  errorName: 'TransferFromFailed',
+});
+
+// EOA rail: the simulation's ContractFunctionRevertedError. AA rail: the
+// bundler error's data.revertData (the calls arrive encoded, without an ABI).
+const isTransferFromFailedError = (err: unknown): boolean =>
+  causeChain(err, 10)
+    .flatMap(revertDataCandidates)
+    .some((hex) => hex.toLowerCase() === TRANSFER_FROM_FAILED_SELECTOR);
 
 const getP2PixAddress = (): Address => {
   const user = useUser();
@@ -68,7 +91,8 @@ const needsApproval = (approval: SellerApproval, offer: bigint): boolean =>
   !approval.isSmartAccount && approval.allowance < offer;
 
 /**
- * Records the offer. On the smart-account rail the approval is batched into
+ * Records the offer and refuses one above the depositing account's balance,
+ * before any prompt. On the smart-account rail the approval is batched into
  * the deposit's own UserOperation; the regular-wallet path sends its own
  * approval transaction here, which must succeed before the deposit.
  */
@@ -78,6 +102,19 @@ const approveTokens = async (participant: Participant): Promise<void> => {
 
   const offer = parseEther(participant.offer.toString());
   const sender = await getSender();
+  const balance = await getPublicClient().readContract({
+    address: getSellerToken(),
+    abi: erc20Abi,
+    functionName: 'balanceOf',
+    args: [sender.address],
+  });
+  // 18 decimals: the offer is parsed with `parseEther` as well. Right only
+  // while every `TokenEnum` entry is an 18-decimal token.
+  if (balance < offer) {
+    throw new UserFacingError(
+      `Saldo de BRZ insuficiente: você tem ${formatTokenAmount(balance, 18)} BRZ.`,
+    );
+  }
   const approval = await readApproval(
     sender,
     getSellerToken(),
@@ -112,7 +149,9 @@ const addDeposit = async (): Promise<unknown> => {
 
   const depositCall: ContractCall = {
     address,
-    abi,
+    // SafeTransferLib's errors are not in the P2Pix ABI; with them the
+    // wallet rail's simulation decodes a failed `transferFrom` by name.
+    abi: [...abi, ...safeTransferLibAbi],
     functionName: 'deposit',
     args: [
       sender.chainId + '-' + sellerId.id,
@@ -135,6 +174,15 @@ const addDeposit = async (): Promise<unknown> => {
   // `deposit` pulls the offer with `transferFrom` inside the contract.
   const { success, receipt } = await sendContractCalls(sender, calls, {
     outflow: { token, amount: offer },
+  }).catch((cause: unknown) => {
+    // SafeTransferLib swallows the token's own revert: the cause can be the
+    // balance, the allowance or the token refusing the account.
+    throw isTransferFromFailedError(cause)
+      ? new UserFacingError(
+          'O depósito não conseguiu transferir o BRZ (saldo, aprovação ou bloqueio do token).',
+          { cause },
+        )
+      : cause;
   });
   if (!success) {
     throw new UserFacingError(`Falha no depósito: ${receipt.transactionHash}`);
