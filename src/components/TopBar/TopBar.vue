@@ -198,6 +198,12 @@ const infoMenuOptions: MenuOption[] = [
     showInDesktop: true,
     showInMobile: false,
   },
+  {
+    label: 'Blog',
+    route: '/blog',
+    showInDesktop: true,
+    showInMobile: false,
+  },
 ];
 
 const walletMenuOptions: MenuOption[] = [
@@ -236,6 +242,12 @@ const walletMenuOptions: MenuOption[] = [
   {
     label: 'Versões',
     route: '/versions',
+    showInDesktop: false,
+    showInMobile: true,
+  },
+  {
+    label: 'Blog',
+    route: '/blog',
     showInDesktop: false,
     showInMobile: true,
   },
