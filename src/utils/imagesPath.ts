@@ -1,7 +1,14 @@
-import brlaIcon from '@/assets/brla.png';
-
-/** Token icons shipped as raster files rather than SVG. */
-const rasterIcons: Record<string, string> = { BRLA: brlaIcon };
+// Every token icon, by lowercase file name: `tokens/<symbol>.{svg,png,webp}`.
+// `?url` keeps SVGs as URLs instead of vite-svg-loader components.
+const tokenIcons = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<string>('../assets/tokens/*.{svg,png,webp}', {
+      eager: true,
+      query: '?url',
+      import: 'default',
+    }),
+  ).map(([path, url]) => [path.replace(/^.*\/|\.\w+$/g, ''), url]),
+);
 
 export const getNetworkImage = (networkName: string): string => {
   const normalizedName = networkName.toLowerCase().replace(/[^a-z0-9]/g, '-');
@@ -10,6 +17,4 @@ export const getNetworkImage = (networkName: string): string => {
 };
 
 export const getTokenImage = (tokenName: string): string =>
-  rasterIcons[tokenName.toUpperCase()] ??
-  new URL(`../assets/tokens/${tokenName.toLowerCase()}.svg`, import.meta.url)
-    .href;
+  tokenIcons[tokenName.toLowerCase()] ?? '';
