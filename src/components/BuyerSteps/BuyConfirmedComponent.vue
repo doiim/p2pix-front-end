@@ -161,7 +161,7 @@ const watchToken = async () => {
 };
 
 // Emits
-const emit = defineEmits(['makeAnotherTransaction']);
+const emit = defineEmits(['makeAnotherTransaction', 'swapLive']);
 
 const swapToken = computed(() =>
   props.swap ? findSwapToken(user.network.value, props.swap.token) : undefined,
@@ -241,6 +241,7 @@ onMounted(() => {
         :keep="TokenEnum.BRZ"
         :requote="requoteBought"
         :cancel="keepBrz"
+        @live="emit('swapLive', $event)"
       />
       <button
         type="button"

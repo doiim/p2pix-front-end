@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { useUser } from '@/composables/useUser';
 import { onClickOutside } from '@vueuse/core';
 import { getNetworkImage } from '@/utils/imagesPath';
@@ -25,6 +26,7 @@ interface MenuOption {
   showInMobile?: boolean;
 }
 
+const route = useRoute();
 const user = useUser();
 const { network } = user;
 
@@ -178,8 +180,11 @@ const handleMenuOptionClick = (option: MenuOption): void => {
 
 <template>
   <header class="z-20">
+    <!-- Forced, so that on `/` it still reaches HomeView, which restarts the
+         buy flow; there it replaces the entry, as a browser does for a link
+         to the open page. -->
     <RouterLink
-      :to="'/'"
+      :to="{ name: 'home', force: true, replace: route.name === 'home' }"
       class="default-button flex items-center md:h-auto md:py-2 h-10 py-0"
     >
       <img

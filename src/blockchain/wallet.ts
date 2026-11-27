@@ -289,6 +289,8 @@ export const checkUnreleasedLock = async (
   network: NetworkConfig,
 ): Promise<UnreleasedLock | null> => {
   const locks = await getLockStatuses('buyer', walletAddress, network);
+  // No answer is not "no lock": a caller would hide a funded purchase.
+  if (locks === undefined) throw new Error('Subgraph could not list locks');
   if (!locks) return null;
 
   const { sortedIDs, status } = locks;

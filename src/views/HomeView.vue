@@ -6,7 +6,7 @@ import OfferTabs from '@/components/SmartAccount/OfferTabs.vue';
 import LoadingComponent from '@/components/ui/LoadingComponent.vue';
 import BuyConfirmedComponent from '@/components/BuyerSteps/BuyConfirmedComponent.vue';
 import { ref, shallowRef, onMounted, watch, computed } from 'vue';
-import { useRoute } from 'vue-router';
+import { onBeforeRouteUpdate, useRoute } from 'vue-router';
 import { useUser } from '@/composables/useUser';
 import { usePasskeyAccount } from '@/composables/usePasskeyAccount';
 import { useWalletAddress } from '@/queries/wallet';
@@ -129,6 +129,11 @@ const swapResult = ref<{
   failure?: string;
 }>();
 const releaseNotice = ref<string | null>(null);
+// The swap order card reports while it is mounted, on the purchase-complete step only.
+const swapLive = ref(false);
+watch(flowStep, (step) => {
+  if (step !== Step.List) swapLive.value = false;
+});
 const route = useRoute();
 // Neither history.state nor the URL is ours to trust: anything but a plain
 // lock id opens the search step. `/:lockID` alone (a shared or bookmarked
@@ -162,6 +167,7 @@ const confirmBuyClick = async (
 ) => {
   searchRefusal.value = null;
   tokenAmount.value = press.amount;
+  lockToken.value = selectedDeposit.token;
   lockWei.value = press.wei;
   swapResult.value = undefined;
   // Reset any lockID left over from a previous purchase so that, if addLock
@@ -334,11 +340,12 @@ if (paramLockID) {
     flowStep.value = Step.Search;
   }
 } else {
-  // A lock being created or a release on its way owns the screen: a
-  // wallet or network event then must not move the flow or swap the lock.
-  const flowBusy = () =>
-    flowStep.value === Step.List ||
-    (flowStep.value === Step.Buy && !lockID.value);
+  // A lock being created or a release on its way owns the screen.
+  const sendInProgress = () =>
+    (flowStep.value === Step.Buy && waitingLock.value) || loadingRelease.value;
+  // A wallet or network event moves neither a send nor the purchase-complete
+  // screen, and does not swap the lock under them.
+  const flowBusy = () => sendInProgress() || flowStep.value === Step.List;
   // A failed check is said out loud and leaves the flow where it is; the QR
   // step refuses on its own a lock that is not the connected wallet's.
   const recheckLocks = () =>
@@ -362,11 +369,26 @@ if (paramLockID) {
   watch(network, async () => {
     if (walletAddress.value && !flowBusy()) await recheckLocks();
   });
-}
 
-onMounted(async () => {
-  if (walletAddress.value && !paramLockID) await checkForUnreleasedLocks();
-});
+  // The logo navigates to `/` even while it is open (any other path remounts
+  // this view): the buy flow starts over at the search step, where an open
+  // lock brings up its resume prompt. A send on its way, or a swap order that
+  // can still fill, keeps the screen, so its outcome and controls are not lost.
+  onBeforeRouteUpdate((to, from) => {
+    if (to.fullPath !== from.fullPath) return;
+    if (sendInProgress() || swapLive.value) return false;
+    // The QR step's lock is offered as held: the subgraph may not list it yet.
+    // Elsewhere `lockID` can be one already released, so the check decides.
+    const lockOnScreen = flowStep.value === Step.Buy;
+    flowStep.value = Step.Search;
+    if (lockOnScreen) showModal.value = true;
+    else if (walletAddress.value) void recheckLocks();
+  });
+
+  onMounted(() => {
+    if (walletAddress.value) void recheckLocks();
+  });
+}
 </script>
 
 <template>
@@ -438,6 +460,7 @@ onMounted(async () => {
           :new-limit="newLimit"
           :swap="swapResult"
           embedded
+          @swap-live="swapLive = $event"
           @make-another-transaction="flowStep = Step.Search"
         />
         <LoadingComponent
