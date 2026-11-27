@@ -1,44 +1,35 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import { useOnboard } from '@web3-onboard/vue';
+import { useConnection, useSwitchChain } from '@wagmi/vue';
 import { useUser } from '@/composables/useUser';
 
-const { connectedWallet } = useOnboard();
 const user = useUser();
-const { network } = user;
+const { network, toast } = user;
+const connection = useConnection();
+const switchChain = useSwitchChain();
 
 const isWrongNetwork = ref(false);
 const targetNetworkName = computed(() => network.value.name);
 
 const checkNetwork = () => {
-  if (connectedWallet.value) {
-    const chainId = connectedWallet.value.chains[0].id;
-    isWrongNetwork.value = Number(chainId) !== network.value.id;
-  } else {
-    isWrongNetwork.value = false; // No wallet connected yet
-  }
+  const chainId = connection.chainId.value;
+  isWrongNetwork.value =
+    connection.isConnected.value &&
+    chainId !== undefined &&
+    chainId !== network.value.id;
 };
 
 const switchNetwork = async () => {
   try {
-    if (connectedWallet.value && connectedWallet.value.provider) {
-      const chainId = network.value.id.toString(16);
-      await connectedWallet.value.provider.request({
-        method: 'wallet_switchEthereumChain',
-        params: [
-          {
-            chainId: `0x${chainId}`,
-          },
-        ],
-      });
-    }
+    await switchChain.mutateAsync({ chainId: network.value.id });
   } catch (error) {
     console.error('Failed to switch network:', error);
   }
 };
 
 onMounted(checkNetwork);
-watch(connectedWallet, checkNetwork);
+watch(connection.chainId, checkNetwork);
+watch(connection.isConnected, checkNetwork);
 watch(network, checkNetwork, { immediate: true });
 </script>
 
@@ -49,20 +40,30 @@ watch(network, checkNetwork, { immediate: true });
       class="fixed bottom-0 left-0 right-0 bg-red-500 text-white p-4 flex justify-between items-center z-50"
     >
       <div>
-        <span class="font-bold">Wrong network!</span>
-        <span> Please switch to {{ targetNetworkName }}.</span>
+        <span class="font-bold">Rede incorreta!</span>
+        <span> Troque para {{ targetNetworkName }}.</span>
       </div>
       <button
         @click="switchNetwork"
         class="bg-white text-red-500 px-4 py-2 rounded font-bold hover:bg-gray-100 transition-colors"
       >
-        Switch Network
+        Trocar rede
       </button>
     </div>
   </transition>
+
+  <p
+    v-if="toast"
+    :role="toast.type === 'error' ? 'alert' : 'status'"
+    class="pointer-events-none fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-lg px-4 py-2 text-center text-sm font-medium text-white shadow-lg"
+    :class="toast.type === 'success' ? 'bg-emerald-600' : 'bg-red-600'"
+  >
+    {{ toast.message }}
+  </p>
 </template>
 
 <style scoped>
+@reference "tailwindcss";
 .slide-up-enter-active,
 .slide-up-leave-active {
   transition:

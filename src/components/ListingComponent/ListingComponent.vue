@@ -10,15 +10,19 @@ import TransactionCard from './TransactionCard.vue';
 const user = useUser();
 
 // props
-const props = defineProps<{
-  validDeposits: ValidDeposit[];
-  walletTransactions: WalletTransaction[];
-  activeLockAmount: number;
-}>();
+const props = withDefaults(
+  defineProps<{
+    validDeposits: ValidDeposit[];
+    walletTransactions: WalletTransaction[];
+    activeLockAmount: number;
+    loading: boolean;
+    expiredLocksCount?: number;
+    sweeping?: boolean;
+  }>(),
+  { expiredLocksCount: 0, sweeping: false },
+);
 
-const emit = defineEmits(['depositWithdrawn']);
-
-const { loadingWalletTransactions } = user;
+const emit = defineEmits(['depositWithdrawn', 'sweepExpired']);
 
 const itemsToShow = ref<WalletTransaction[]>([]);
 
@@ -30,10 +34,11 @@ const showInitialItems = (): void => {
   itemsToShow.value = props.walletTransactions.slice(0, 3);
 };
 
-const openEtherscanUrl = (transactionHash: string): void => {
+const openExplorerUrl = (transactionHash: string): void => {
   const networkUrl = user.network.value.blockExplorers?.default.url;
-  const url = `https://${networkUrl}/tx/${transactionHash}`;
-  window.open(url, '_blank');
+  if (!networkUrl) return;
+  const url = `${networkUrl}/tx/${transactionHash}`;
+  window.open(url, '_blank', 'noopener');
 };
 
 const loadMore = (): void => {
@@ -61,7 +66,7 @@ showInitialItems();
 <template>
   <div
     class="main-container max-w-md flex justify-center items-center min-h-[200px] w-16 h-16"
-    v-if="loadingWalletTransactions"
+    v-if="props.loading"
   >
     Carregando ofertas...
     <SpinnerComponent width="8" height="8"></SpinnerComponent>
@@ -72,16 +77,19 @@ showInitialItems();
       :valid-deposits="props.validDeposits"
       :active-lock-amount="activeLockAmount"
       :selected-token="user.selectedToken.value"
+      :expired-locks-count="props.expiredLocksCount"
+      :sweeping="props.sweeping"
       @withdraw="callWithdraw"
+      @sweep-expired="emit('sweepExpired')"
     />
 
     <TransactionCard
       v-for="item in itemsToShow"
-      :key="item.blockNumber"
+      :key="item.id"
       :selected-token="user.selectedToken.value"
       :transaction="item"
       :network="user.network.value"
-      @open-explorer="openEtherscanUrl"
+      @open-explorer="openExplorerUrl"
     />
 
     <div

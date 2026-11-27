@@ -1,17 +1,22 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { useUser } from '@/composables/useUser';
 import { onClickOutside } from '@vueuse/core';
 import { getNetworkImage } from '@/utils/imagesPath';
 import { Networks, DEFAULT_NETWORK } from '@/config/networks';
-import { useOnboard } from '@web3-onboard/vue';
+import { useConnection, useDisconnect, useSwitchChain } from '@wagmi/vue';
+import { useConnectModal } from '@/wallet/useConnectModal';
 
 import ChevronDown from '@/assets/chevronDown.svg';
 import TwitterIcon from '@/assets/twitterIcon.svg';
 import LinkedinIcon from '@/assets/linkedinIcon.svg';
 import GithubIcon from '@/assets/githubIcon.svg';
-import { connectProvider } from '@/blockchain/provider';
 import type { NetworkConfig } from '@/model/NetworkEnum';
+import { resetAaAccountCache } from '@/blockchain/aa/operations';
+import { useWalletAddress } from '@/queries/wallet';
+import { shortAddress } from '@/utils/shortAddress';
+import { walletErrorMessage } from '@/utils/walletPrompts';
 
 interface MenuOption {
   label: string;
@@ -19,62 +24,49 @@ interface MenuOption {
   action?: () => void;
   showInDesktop?: boolean;
   showInMobile?: boolean;
-  isDynamic?: boolean;
-  dynamicLabel?: () => string;
-  dynamicRoute?: () => string;
-  showVersion?: boolean;
 }
 
-// Use the new composable
+const route = useRoute();
 const user = useUser();
-const { walletAddress, sellerView, network } = user;
+const { network } = user;
 
 const menuOpenToggle = ref<boolean>(false);
 const infoMenuOpenToggle = ref<boolean>(false);
 const currencyMenuOpenToggle = ref<boolean>(false);
-const infoMenuRef = ref<any>(null);
-const walletAddressRef = ref<any>(null);
-const currencyRef = ref<any>(null);
+const infoMenuRef = ref(null);
+const walletAddressRef = ref(null);
+const currencyRef = ref(null);
 
-const { connectedWallet, connectedChain, setChain, disconnectWallet } =
-  useOnboard();
+const { open: connectWallet } = useConnectModal();
+const connection = useConnection();
+const switchChain = useSwitchChain();
+const disconnect = useDisconnect();
+const walletAddress = useWalletAddress();
 
-const connnectWallet = async (): Promise<void> => {
-  const { connectWallet } = useOnboard();
-  await connectWallet();
-};
+watch(connection.chainId, (newChainId) => {
+  // The AA cache and the displayed address are bound to the previous chain's
+  // runtime; mirror the supported branch so a switch to an unsupported chain
+  // doesn't leave stale Kernel context or a misleading address on screen.
+  resetAaAccountCache();
 
-watch(connectedWallet, async (newVal: any) => {
-  connectProvider(newVal.provider);
-  const addresses = await newVal.provider.request({ method: 'eth_accounts' });
-  user.setWalletAddress(addresses.shift());
-});
-
-watch(connectedChain, (newVal: any) => {
-  if (newVal && Networks.some((n) => n.id === Number(newVal.id))) {
-    user.setNetworkById(Number(newVal.id));
-  } else {
-    console.log(
-      'Invalid or unsupported network detected, defaulting to Sepolia',
-    );
+  if (newChainId === undefined || !Networks.some((n) => n.id === newChainId)) {
     user.setNetwork(DEFAULT_NETWORK);
+    return;
   }
+  user.setNetworkById(newChainId);
 });
 
 const formatWalletAddress = (): string => {
-  if (!walletAddress.value) throw new Error('Wallet not connected');
-  const walletAddressLength = walletAddress.value.length;
-  const initialText = walletAddress.value.substring(0, 5);
-  const finalText = walletAddress.value.substring(
-    walletAddressLength - 4,
-    walletAddressLength,
-  );
-  return `${initialText}...${finalText}`;
+  const value = walletAddress.value;
+  if (!value) throw new Error('Carteira não conectada');
+  return shortAddress(value, 5, '...');
 };
 
 const disconnectUser = async (): Promise<void> => {
-  user.setWalletAddress(null);
-  await disconnectWallet({ label: connectedWallet.value?.label || '' });
+  resetAaAccountCache();
+  if (connection.isConnected.value) {
+    await disconnect.mutateAsync();
+  }
   closeMenu();
 };
 
@@ -82,24 +74,25 @@ const closeMenu = (): void => {
   menuOpenToggle.value = false;
 };
 
-const networkChange = async (network: NetworkConfig): Promise<void> => {
+const networkChange = async (targetNetwork: NetworkConfig): Promise<void> => {
   currencyMenuOpenToggle.value = false;
 
-  // If wallet is connected, try to change chain in wallet
-  if (connectedWallet.value) {
-    const chainId = network.id.toString(16);
+  if (connection.isConnected.value) {
     try {
-      await setChain({
-        chainId: `0x${chainId}`,
-        wallet: connectedWallet.value.label,
-      });
-      user.setNetwork(network);
+      await switchChain.mutateAsync({ chainId: targetNetwork.id });
+      user.setNetwork(targetNetwork);
     } catch (error) {
-      console.log('Error changing network', error);
+      // Passkey switchChain rejects chains without AA support, so the app
+      // network stays put; chains with AA succeed and the chainId watcher
+      // resets the AA cache.
+      console.error('Error changing network', error);
+      user.showToast(
+        'error',
+        walletErrorMessage(error, 'Não foi possível trocar de rede.'),
+      );
     }
   } else {
-    // If no wallet connected, just update the network state
-    user.setNetwork(network);
+    user.setNetwork(targetNetwork);
   }
 };
 
@@ -138,14 +131,6 @@ const infoMenuOptions: MenuOption[] = [
 
 const walletMenuOptions: MenuOption[] = [
   {
-    label: 'Quero vender',
-    isDynamic: true,
-    dynamicLabel: () => (sellerView.value ? 'Quero comprar' : 'Quero vender'),
-    dynamicRoute: () => (sellerView.value ? '/' : '/seller'),
-    showInDesktop: false,
-    showInMobile: true,
-  },
-  {
     label: 'Explorar Transações',
     route: '/explore',
     showInDesktop: false,
@@ -154,6 +139,12 @@ const walletMenuOptions: MenuOption[] = [
   {
     label: 'Gerenciar Ofertas',
     route: '/manage_bids',
+    showInDesktop: true,
+    showInMobile: true,
+  },
+  {
+    label: 'Compradores confiáveis',
+    route: '/allowlist',
     showInDesktop: true,
     showInMobile: true,
   },
@@ -178,6 +169,8 @@ const walletMenuOptions: MenuOption[] = [
   },
 ];
 
+const mobileMenuOptions = walletMenuOptions.filter((opt) => opt.showInMobile);
+
 const handleMenuOptionClick = (option: MenuOption): void => {
   if (!option.action) {
     closeMenu();
@@ -187,19 +180,22 @@ const handleMenuOptionClick = (option: MenuOption): void => {
 
 <template>
   <header class="z-20">
+    <!-- Forced, so that on `/` it still reaches HomeView, which restarts the
+         buy flow; there it replaces the entry, as a browser does for a link
+         to the open page. -->
     <RouterLink
-      :to="'/'"
+      :to="{ name: 'home', force: true, replace: route.name === 'home' }"
       class="default-button flex items-center md:h-auto md:py-2 h-10 py-0"
     >
       <img
-        alt="P2Pix logo"
+        alt="Logotipo do P2Pix"
         class="logo hidden md:inline-block"
         width="200"
         height="75"
         src="@/assets/logo.svg?url"
       />
       <img
-        alt="P2Pix logo"
+        alt="Logotipo do P2Pix"
         class="logo inline-block md:hidden h-10"
         width="40"
         height="40"
@@ -320,14 +316,6 @@ const handleMenuOptionClick = (option: MenuOption): void => {
           </div>
         </transition>
       </div>
-      <RouterLink
-        :to="sellerView ? '/' : '/seller'"
-        class="default-button whitespace-nowrap w-40 sm:w-44 md:w-36 hidden md:inline-block"
-      >
-        <div class="topbar-text topbar-link text-center mx-auto inline-block">
-          {{ sellerView ? 'Quero comprar' : 'Quero vender' }}
-        </div>
-      </RouterLink>
       <div class="flex flex-col relative">
         <div
           ref="currencyRef"
@@ -340,7 +328,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
           ]"
         >
           <img
-            alt="Choosed network image"
+            alt="Rede selecionada"
             :src="getNetworkImage(network.name)"
             height="24"
             width="24"
@@ -349,7 +337,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
             class="default-text hidden sm:inline-block text-gray-50 group-hover:text-gray-900 transition-all duration-500 ease-in-out whitespace-nowrap text-ellipsis overflow-hidden"
             :class="{ '!text-gray-900': currencyMenuOpenToggle }"
           >
-            {{ user.network.value.name || 'Invalid Chain' }}
+            {{ user.network.value.name || 'Rede inválida' }}
           </span>
           <div
             class="transition-all duration-500 ease-in-out mt-1"
@@ -377,7 +365,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
                 @click="networkChange(network)"
               >
                 <img
-                  :alt="network.name + ' image'"
+                  :alt="network.name + ' logo'"
                   width="20"
                   height="20"
                   :src="getNetworkImage(network.name)"
@@ -398,17 +386,17 @@ const handleMenuOptionClick = (option: MenuOption): void => {
         type="button"
         v-if="!walletAddress"
         class="border-amber-500 border-2 sm:rounded !rounded-lg default-button hidden md:inline-block"
-        @click="connnectWallet()"
+        @click="connectWallet()"
       >
-        Conectar carteira
+        Entrar
       </button>
       <button
         type="button"
         v-if="!walletAddress"
         class="border-amber-500 border-2 sm:rounded !rounded-lg default-button inline-block md:hidden h-10"
-        @click="connnectWallet()"
+        @click="connectWallet()"
       >
-        Conectar
+        Entrar
       </button>
       <div v-if="walletAddress" class="account-info">
         <div class="flex flex-col relative">
@@ -422,7 +410,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
               (infoMenuOpenToggle = false),
             ]"
           >
-            <img alt="Account image" src="@/assets/account.svg?url" />
+            <img alt="Carteira conectada" src="@/assets/account.svg?url" />
             <span
               class="default-text text-gray-50 group-hover:text-gray-900 transition-all duration-500 ease-in-out truncate text-ellipsis"
               :class="{ '!text-gray-900': menuOpenToggle }"
@@ -443,11 +431,11 @@ const handleMenuOptionClick = (option: MenuOption): void => {
           <transition name="dropdown">
             <div
               v-show="menuOpenToggle"
-              class="mt-10 absolute w-full text-gray-900 hidden md:inline-block"
+              class="mt-10 absolute right-0 min-w-[17rem] text-gray-900 hidden md:inline-block"
             >
-              <div class="pl-4 mt-2">
+              <div class="mt-2">
                 <div
-                  class="bg-white rounded-md z-10 border border-gray-300 drop-shadow-md shadow-md overflow-clip"
+                  class="bg-white rounded-lg z-10 border border-gray-300 drop-shadow-md shadow-md overflow-clip py-1"
                 >
                   <template
                     v-for="(option, index) in walletMenuOptions.filter(
@@ -473,14 +461,14 @@ const handleMenuOptionClick = (option: MenuOption): void => {
                     </RouterLink>
                     <div
                       v-if="
-                        index <
+                        index ===
                         walletMenuOptions.filter((opt) => opt.showInDesktop)
                           .length -
-                          1
+                          2
                       "
                       class="w-full flex justify-center"
                     >
-                      <hr class="w-4/5" />
+                      <hr class="w-4/5 border-gray-200" />
                     </div>
                   </template>
                 </div>
@@ -496,23 +484,10 @@ const handleMenuOptionClick = (option: MenuOption): void => {
     >
       <div class="pl-4 h-full">
         <div class="bg-white rounded-md z-10 h-full">
-          <template
-            v-for="(option, index) in walletMenuOptions.filter(
-              (opt) => opt.showInMobile,
-            )"
-            :key="index"
-          >
+          <template v-for="(option, index) in mobileMenuOptions" :key="index">
             <div class="menu-button" @click="handleMenuOptionClick(option)">
               <RouterLink
-                v-if="option.isDynamic"
-                :to="option.dynamicRoute ? option.dynamicRoute() : '/'"
-                class="redirect_button"
-                :class="{ 'mt-2': index === 0 }"
-              >
-                {{ option.dynamicLabel ? option.dynamicLabel() : option.label }}
-              </RouterLink>
-              <RouterLink
-                v-else-if="option.route && !option.action"
+                v-if="option.route && !option.action"
                 :to="option.route"
                 class="redirect_button"
               >
@@ -528,10 +503,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
               </RouterLink>
             </div>
             <div
-              v-if="
-                index <
-                walletMenuOptions.filter((opt) => opt.showInMobile).length - 1
-              "
+              v-if="index < mobileMenuOptions.length - 1"
               class="w-full flex justify-center"
             >
               <hr class="w-4/5" />
@@ -579,7 +551,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
             @click="networkChange(network)"
           >
             <img
-              :alt="network.name + 'image'"
+              :alt="network.name + ' logo'"
               width="20"
               height="20"
               :src="getNetworkImage(network.name)"
@@ -624,11 +596,11 @@ header {
 }
 
 .redirect_button {
-  @apply py-5 px-4 text-gray-900 flex sm:font-semibold font-bold sm:text-xs text-sm justify-between;
+  @apply py-4 px-4 text-gray-900 flex sm:font-semibold font-bold sm:text-base text-sm justify-between;
 }
 
 .menu-button {
-  @apply flex sm:text-center sm:justify-center hover:bg-gray-200 hover:rounded-lg w-full;
+  @apply flex sm:text-center sm:justify-center hover:bg-gray-100 rounded-lg w-full;
 }
 
 a:hover {

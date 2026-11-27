@@ -1,7 +1,8 @@
 {
   "name": "p2pix-front-end",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "type": "module",
+  "packageManager": "bun@1.4.2",
   "scripts": {
     "start": "vite --host=0.0.0.0 --port 3000",
     "build": "bun run type-check && bun run build-only",
@@ -18,12 +19,19 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@doiim/passkeys": "0.6.0-alpha.1",
+    "@magic-ext/oauth2": "15.14.0",
+    "@tanstack/vue-query": "^5.100.8",
     "@vueuse/core": "^14.3.0",
-    "@web3-onboard/injected-wallets": "^2.11.3",
-    "@web3-onboard/vue": "^2.10.0",
+    "@wagmi/core": "^3.4.8",
+    "@wagmi/vue": "^0.5.11",
+    "@walletconnect/universal-provider": "2.21.8",
+    "dompurify": "3.4.17",
+    "magic-sdk": "33.13.0",
     "marked": "^18.0.3",
+    "permissionless": "^0.3.6",
     "qrcode": "^1.5.4",
-    "viem": "^2.48.8",
+    "viem": "^2.49.3",
     "vite-svg-loader": "^5.1.1",
     "vue": "^3.5.33",
     "vue-router": "^5.0.6"
@@ -48,9 +56,12 @@
     "prettier": "^3.5.3",
     "tailwindcss": "^4.2.4",
     "typescript": "^6.0.3",
-    "vite": "^8.0.10",
+    "vite": "8.0.16",
     "vitest": "^4.1.5",
     "vue-tsc": "^3.2.7"
+  },
+  "overrides": {
+    "viem": "2.49.3"
   },
   "trustedDependencies": [
     "esbuild",

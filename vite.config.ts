@@ -1,5 +1,6 @@
 import { fileURLToPath, URL } from 'node:url';
 import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
@@ -18,13 +19,42 @@ function sh(cmd: string): string {
 }
 
 function getAppVersion(): string {
-  const tag = sh('git tag --sort=-version:refname').split('\n')[0] || '';
+  const version = JSON.parse(
+    readFileSync(new URL('./package.json', import.meta.url), 'utf-8'),
+  ).version as string;
+  const tag = sh('git describe --exact-match --tags HEAD');
+  if (tag === version) return version;
   const shortSha = sh('git rev-parse --short HEAD');
-  const tagSha = tag ? sh(`git rev-list -n 1 ${tag}`) : '';
-  const headSha = sh('git rev-parse HEAD');
-  if (tag && tagSha === headSha) return tag;
-  if (tag && shortSha) return `${tag}+${shortSha}`;
-  return shortSha || 'dev';
+  return shortSha ? `${version}+${shortSha}` : version;
+}
+
+function getReleases(): {
+  tag: string;
+  title?: string;
+  releaseDate: string;
+  cid?: string;
+  notes?: string;
+}[] {
+  return sh('git tag --sort=-version:refname')
+    .split('\n')
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .map((tag) => {
+      const releaseDate = sh(`git log -1 --format=%cs ${tag}`);
+      const cid = sh(`git notes --ref=ipfs show ${tag}`).trim();
+      const notes = sh(`git notes show ${tag}`).trim();
+      const isAnnotated = sh(`git cat-file -t refs/tags/${tag}`) === 'tag';
+      const title = isAnnotated
+        ? sh(`git for-each-ref --format='%(contents:subject)' refs/tags/${tag}`)
+        : '';
+      return {
+        tag,
+        ...(title ? { title } : {}),
+        releaseDate,
+        ...(cid ? { cid } : {}),
+        ...(notes ? { notes } : {}),
+      };
+    });
 }
 
 // https://vitejs.dev/config/
@@ -34,7 +64,8 @@ export default defineConfig({
     target: 'esnext',
   },
   define: {
-    __APP_VERSION__: JSON.stringify(getAppVersion()),
+    'import.meta.env.APP_VERSION': JSON.stringify(getAppVersion()),
+    'import.meta.env.APP_RELEASES': JSON.stringify(getReleases()),
   },
   optimizeDeps: {
     esbuildOptions: {
@@ -46,6 +77,7 @@ export default defineConfig({
         bigint: true,
       },
     },
+    entries: ['index.html', 'src/**/*.{vue,ts,tsx,js,jsx}'],
   },
   plugins: [vue(), vueJsx(), tailwindcss(), svgLoader()],
   resolve: {

@@ -1,36 +1,27 @@
-import { ref } from 'vue';
-import type { ValidDeposit } from '@/model/ValidDeposit';
+import { computed, ref } from 'vue';
 import type { Participant } from '../utils/bbPay';
-import type { Address } from 'viem';
 import { DEFAULT_NETWORK, Networks } from '@/config/networks';
-import { TokenEnum, NetworkConfig } from '@/model/NetworkEnum';
+import { configuredToken, type NetworkConfig } from '@/model/NetworkEnum';
 
-const walletAddress = ref<Address | null>(null);
-const balance = ref('');
+export type Toast = { type: 'success' | 'error'; message: string };
+
+/** How long a toast stays on screen — shared by every toast in the app. */
+const TOAST_MS = 3_000;
+
 const network = ref(DEFAULT_NETWORK);
-const selectedToken = ref<TokenEnum>(TokenEnum.BRZ);
-const loadingLock = ref(false);
-const sellerView = ref(false);
-const depositsValidList = ref<ValidDeposit[]>([]);
-const loadingWalletTransactions = ref(false);
-const loadingNetworkLiquidity = ref(false);
+// The escrow token belongs to the network, so a switch changes it in the same tick.
+const selectedToken = computed(() => configuredToken(network.value).symbol);
 const seller = ref<Participant>({} as Participant);
 const sellerId = ref('');
+const toast = ref<Toast | null>(null);
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
+/**
+ * Client-only state: the chain/token the UI is pointed
+ * at, and the in-progress seller registration. Anything fetched from a
+ * subgraph, RPC or the BB Pay API lives in the vue-query cache instead.
+ */
 export function useUser() {
-  // Actions become regular functions
-  const setWalletAddress = (address: Address | null) => {
-    walletAddress.value = address;
-  };
-
-  const setBalance = (newBalance: string) => {
-    balance.value = newBalance;
-  };
-
-  const setSelectedToken = (token: TokenEnum) => {
-    selectedToken.value = token;
-  };
-
   const setNetwork = (chain: NetworkConfig) => {
     network.value = chain;
   };
@@ -42,26 +33,6 @@ export function useUser() {
     }
   };
 
-  const setLoadingLock = (isLoading: boolean) => {
-    loadingLock.value = isLoading;
-  };
-
-  const setSellerView = (view: boolean) => {
-    sellerView.value = view;
-  };
-
-  const setDepositsValidList = (deposits: ValidDeposit[]) => {
-    depositsValidList.value = deposits;
-  };
-
-  const setLoadingWalletTransactions = (isLoading: boolean) => {
-    loadingWalletTransactions.value = isLoading;
-  };
-
-  const setLoadingNetworkLiquidity = (isLoading: boolean) => {
-    loadingNetworkLiquidity.value = isLoading;
-  };
-
   const setSeller = (newSeller: Participant) => {
     seller.value = newSeller;
   };
@@ -70,32 +41,29 @@ export function useUser() {
     sellerId.value = id;
   };
 
+  const showToast = (
+    type: Toast['type'],
+    message: string,
+    ms = TOAST_MS,
+  ): void => {
+    toast.value = { type, message };
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (toast.value = null), ms);
+  };
+
   return {
     // State
-    walletAddress,
-    balance,
     network,
     selectedToken,
-    loadingLock,
-    sellerView,
-    depositsValidList,
-    loadingWalletTransactions,
-    loadingNetworkLiquidity,
     seller,
     sellerId,
+    toast,
 
     // Actions
-    setWalletAddress,
-    setBalance,
-    setSelectedToken,
     setNetwork,
     setNetworkById,
-    setLoadingLock,
-    setSellerView,
-    setDepositsValidList,
-    setLoadingWalletTransactions,
-    setLoadingNetworkLiquidity,
     setSeller,
     setSellerId,
+    showToast,
   };
 }
