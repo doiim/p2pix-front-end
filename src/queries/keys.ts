@@ -22,6 +22,7 @@ export const queryKeyRoots = {
   backupPasskey: ['backup-passkey'],
   solicitation: ['solicitation'],
   pixProof: ['pix-proof'],
+  sellerApproval: ['seller-approval'],
 } as const;
 
 export const lockKey = (chainId: number, lockId: string) =>

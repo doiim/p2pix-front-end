@@ -8,7 +8,7 @@ import {
 } from '@/blockchain/buyerMethods';
 import type { PixProof } from '@/utils/pixProof';
 import { getSender } from '@/blockchain/send';
-import { addDeposit } from '@/blockchain/sellerMethods';
+import { addDeposit, approveTokens } from '@/blockchain/sellerMethods';
 import { getExpiredLockIds, sweepExpiredLocks } from '@/blockchain/wallet';
 import type { NetworkConfig } from '@/model/NetworkEnum';
 import { queryClient } from './client';
@@ -33,6 +33,8 @@ const invalidateDeposits = () => {
     queryKeyRoots.networkDeposits,
     queryKeyRoots.walletTransactions,
     queryKeyRoots.sellerLockState,
+    // The deposit spends the allowance the approve granted.
+    queryKeyRoots.sellerApproval,
   );
 };
 
@@ -50,6 +52,14 @@ export const invalidateLocks = (): Promise<unknown> => {
     queryKeyRoots.networkDeposits,
   );
   return invalidate(queryKeyRoots.lock, queryKeyRoots.passkeyBalances);
+};
+
+/** The regular wallet's approve; the sell button reads the new allowance. */
+export const useApproveTokensMutation = () => {
+  return useMutation({
+    mutationFn: approveTokens,
+    onSettled: () => invalidate(queryKeyRoots.sellerApproval),
+  });
 };
 
 /** Reserve a deposit: the counterpart of the buyer's `addLock`. */

@@ -73,7 +73,7 @@ export const getSender = async (): Promise<Sender> => {
 
 // Calls carry the addresses of the network they were built on; the rail
 // resolved at send time follows the live network selection.
-const assertSender = (
+export const assertSender = (
   from: Sender,
   address: Address,
   ...chainIds: (number | undefined)[]

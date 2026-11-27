@@ -9,8 +9,6 @@ import OfferTabs from '@/components/SmartAccount/OfferTabs.vue';
 import SwapOrderStatus from '@/components/Swap/SwapOrderStatus.vue';
 import LoadingComponent from '@/components/ui/LoadingComponent.vue';
 import { useUser } from '@/composables/useUser';
-import { useMutation } from '@tanstack/vue-query';
-import { approveTokens } from '@/blockchain/sellerMethods';
 import {
   buyBrz,
   cancelSwap,
@@ -21,7 +19,10 @@ import {
   separatePrompts,
 } from '@/blockchain/swap';
 import { useWalletAddress } from '@/queries/wallet';
-import { useAddDepositMutation } from '@/queries/mutations';
+import {
+  useAddDepositMutation,
+  useApproveTokensMutation,
+} from '@/queries/mutations';
 import CustomButton from '@/components/ui/CustomButton.vue';
 import CustomAlert from '@/components/ui/CustomAlert.vue';
 import { findSwapToken } from '@/model/BuyToken';
@@ -45,6 +46,10 @@ const loadingMessage = ref<string>(
   'A transação está sendo enviada para a rede.',
 );
 const showAlert = ref<boolean>(false);
+// The form stays mounted while the offer is sent and through the swap step, so
+// a failed approve, deposit or swap order keeps what the seller typed; only a
+// created offer starts a new one.
+const formKey = ref(0);
 // The offer waiting on its CoW order: the seller pays `token` for the BRZ.
 const swap = ref<{
   participant: Participant;
@@ -87,7 +92,7 @@ const brzAddress = computed(
   () => user.network.value.tokens[TokenEnum.BRZ].address,
 );
 
-const approveMutation = useMutation({ mutationFn: approveTokens });
+const approveMutation = useApproveTokensMutation();
 const addDepositMutation = useAddDepositMutation();
 // Covers the gap between the approve and deposit mutations.
 const sending = ref<boolean>(false);
@@ -123,13 +128,14 @@ const approveOffer = async (
 const sendOffer = async (args: Participant) => {
   sending.value = true;
   try {
-    loadingMessage.value = 'Aprovando tokens…';
+    loadingMessage.value = 'Registrando a oferta…';
     await approveMutation.mutateAsync(args);
     loadingMessage.value = 'Enviando oferta para a rede…';
     await addDepositMutation.mutateAsync();
     if (swap.value) forgetSwap();
     brzReady.value = false;
     showAlert.value = true;
+    formKey.value += 1;
   } catch (err) {
     console.error(err);
     user.showToast(
@@ -272,7 +278,7 @@ watch(
 
 <template>
   <div>
-    <div v-if="flowStep == Step.Sell">
+    <div v-show="flowStep == Step.Sell">
       <AccountLayout selling>
         <template #banner>
           <CustomAlert
@@ -291,11 +297,15 @@ watch(
             </button>
           </div>
         </template>
-        <SellerComponent v-if="!loading" @approve-tokens="approveOffer">
+        <SellerComponent
+          v-show="!loading"
+          :key="formKey"
+          @approve-tokens="approveOffer"
+        >
           <OfferTabs />
           <template #footer><ActivityTab /></template>
         </SellerComponent>
-        <LoadingComponent v-else embedded :message="loadingMessage" />
+        <LoadingComponent v-if="loading" embedded :message="loadingMessage" />
       </AccountLayout>
     </div>
     <div v-if="flowStep == Step.Swap && swap" class="page">

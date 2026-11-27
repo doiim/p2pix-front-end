@@ -1,10 +1,17 @@
-import { getContract, getPublicClient } from './provider';
+import { getContract } from './provider';
+import { p2pixOn } from './events';
 import { parseEther, toHex, ChainContract, erc20Abi } from 'viem';
 import { useUser } from '@/composables/useUser';
+import type { NetworkConfig } from '@/model/NetworkEnum';
 import { createParticipant } from '@/utils/bbPay';
 import type { Participant } from '@/utils/bbPay';
 import type { Address } from 'viem';
-import { getSender, sendContractCalls, type ContractCall } from './send';
+import {
+  getSender,
+  sendContractCalls,
+  type ContractCall,
+  type Sender,
+} from './send';
 import { UserFacingError } from '@/utils/walletPrompts';
 
 const getP2PixAddress = (): Address => {
@@ -17,12 +24,19 @@ const getSellerToken = (): Address => {
   return user.network.value.tokens[user.selectedToken.value].address;
 };
 
-const readAllowance = async (owner: Address): Promise<bigint> => {
-  return getPublicClient().readContract({
-    address: getSellerToken(),
+// Reads `network` itself, not the selected one: a query keyed on these
+// arguments caches the allowance they name.
+const readAllowance = async (
+  owner: Address,
+  token: Address,
+  network: NetworkConfig,
+): Promise<bigint> => {
+  const p2pix = p2pixOn(network);
+  return p2pix.client.readContract({
+    address: token,
     abi: erc20Abi,
     functionName: 'allowance',
-    args: [owner, getP2PixAddress()],
+    args: [owner, p2pix.address],
   });
 };
 
@@ -32,6 +46,26 @@ const approveCall = (amount: bigint): ContractCall => ({
   functionName: 'approve',
   args: [getP2PixAddress(), amount],
 });
+
+type SellerApproval = { isSmartAccount: boolean; allowance: bigint };
+
+/** What `needsApproval` weighs: the sending rail and its allowance on `network`. */
+const readApproval = async (
+  sender: Sender,
+  token: Address,
+  network: NetworkConfig,
+): Promise<SellerApproval> => ({
+  isSmartAccount: sender.isSmartAccount,
+  allowance: await readAllowance(sender.address, token, network),
+});
+
+/**
+ * Whether selling `offer` takes an approve transaction of its own: only a
+ * regular wallet whose allowance falls short. The smart account batches the
+ * approval into the deposit's UserOperation.
+ */
+const needsApproval = (approval: SellerApproval, offer: bigint): boolean =>
+  !approval.isSmartAccount && approval.allowance < offer;
 
 /**
  * Records the offer. On the smart-account rail the approval is batched into
@@ -44,17 +78,18 @@ const approveTokens = async (participant: Participant): Promise<void> => {
 
   const offer = parseEther(participant.offer.toString());
   const sender = await getSender();
-  if (sender.isSmartAccount) return;
+  const approval = await readApproval(
+    sender,
+    getSellerToken(),
+    user.network.value,
+  );
+  if (!needsApproval(approval, offer)) return;
 
-  if ((await readAllowance(sender.address)) < offer) {
-    const { success, receipt } = await sendContractCalls(sender, [
-      approveCall(offer),
-    ]);
-    if (!success) {
-      throw new UserFacingError(
-        `Falha na aprovação: ${receipt.transactionHash}`,
-      );
-    }
+  const { success, receipt } = await sendContractCalls(sender, [
+    approveCall(offer),
+  ]);
+  if (!success) {
+    throw new UserFacingError(`Falha na aprovação: ${receipt.transactionHash}`);
   }
 };
 
@@ -92,7 +127,8 @@ const addDeposit = async (): Promise<unknown> => {
   // the allowance were granted in a separate operation that lands later. A
   // regular wallet already approved in its own step (approveTokens).
   const calls =
-    sender.isSmartAccount && (await readAllowance(sender.address)) < offer
+    sender.isSmartAccount &&
+    (await readAllowance(sender.address, token, user.network.value)) < offer
       ? [approveCall(offer), depositCall]
       : [depositCall];
 
@@ -106,4 +142,4 @@ const addDeposit = async (): Promise<unknown> => {
   return receipt;
 };
 
-export { approveTokens, addDeposit };
+export { approveTokens, addDeposit, needsApproval, readApproval };

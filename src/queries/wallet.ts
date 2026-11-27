@@ -14,11 +14,45 @@ import {
   p2pixOn,
 } from '@/blockchain/events';
 import { secondsToExpiry } from '@/utils/lockExpiry';
+import { assertSender, getSender } from '@/blockchain/send';
+import { readApproval } from '@/blockchain/sellerMethods';
 import { getEffectiveWalletAddress } from '@/blockchain/aa/operations';
 import { useConnection } from '@wagmi/vue';
 import { useUser } from '@/composables/useUser';
 import { Networks } from '@/config/networks';
 import { lockKey, participantIdKey, queryKeyRoots } from './keys';
+
+/**
+ * What decides whether selling starts with an approve (`needsApproval`): the
+ * sending rail and its allowance. Keyed on the account, not on the offer, so
+ * typing an amount reads nothing.
+ */
+export function useSellerApprovalQuery() {
+  const user = useUser();
+  const walletAddress = useWalletAddress();
+  return useQuery({
+    queryKey: computed(
+      () =>
+        [
+          ...queryKeyRoots.sellerApproval,
+          user.network.value.id,
+          user.network.value.tokens[user.selectedToken.value].address,
+          walletAddress.value ?? zeroAddress,
+        ] as const,
+    ),
+    // Only the key's values: a switch mid-read cannot store another account's allowance under this key.
+    queryFn: async ({ queryKey: [, chainId, token, address] }) => {
+      const network = Networks.find((n) => n.id === chainId);
+      if (!network) throw new Error('Rede não configurada');
+      const sender = await getSender();
+      assertSender(sender, address, chainId);
+      return readApproval(sender, token, network);
+    },
+    enabled: computed(() => Boolean(walletAddress.value)),
+    // An allowance changed outside the app is re-read when the seller comes back.
+    refetchOnWindowFocus: true,
+  });
+}
 
 /** Deposits a seller still has on the selected network. */
 export function useWalletDepositsQuery(

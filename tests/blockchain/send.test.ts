@@ -1,19 +1,38 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { erc20Abi, type Address } from 'viem';
+import {
+  encodeFunctionData,
+  erc20Abi,
+  parseEther,
+  type Address,
+  type ChainContract,
+} from 'viem';
 
-const { getActiveAaContext, sendAaOperation, getContract } = vi.hoisted(() => ({
+const {
+  getActiveAaContext,
+  sendAaOperation,
+  getContract,
+  getPublicClient,
+  createParticipant,
+} = vi.hoisted(() => ({
   getActiveAaContext: vi.fn(),
   sendAaOperation: vi.fn(),
   getContract: vi.fn(),
+  getPublicClient: vi.fn(),
+  createParticipant: vi.fn(),
 }));
 
 vi.mock('@/blockchain/aa/operations', () => ({
   getActiveAaContext,
   sendAaOperation,
 }));
-vi.mock('@/blockchain/provider', () => ({ getContract }));
+vi.mock('@/blockchain/provider', () => ({ getContract, getPublicClient }));
+// The seller's registration is an HTTP call to the API.
+vi.mock('@/utils/bbPay', () => ({ createParticipant }));
 
 import { sendContractCalls, type Sender } from '@/blockchain/send';
+import { addDeposit, approveTokens } from '@/blockchain/sellerMethods';
+import { p2PixAbi } from '@/blockchain/abi';
+import { useUser } from '@/composables/useUser';
 
 const ACCOUNT: Address = '0x1111111111111111111111111111111111111111';
 const OTHER: Address = '0x2222222222222222222222222222222222222222';
@@ -27,6 +46,24 @@ const calls = [
     args: [OTHER, 1n],
   },
 ];
+
+// A sale of 20 on the selected network, whose token and P2Pix contract it approves.
+const offer = parseEther('20');
+const sale = {
+  offer: '20',
+  chainID: 1,
+  identification: '12345678901',
+  accountType: '1',
+  account: '1',
+  branch: '1',
+};
+const network = useUser().network.value;
+const p2pix = (network.contracts?.p2pix as ChainContract).address;
+const token = network.tokens[useUser().selectedToken.value].address;
+const allowanceIs = (allowance: bigint) =>
+  getPublicClient.mockReturnValue({
+    readContract: vi.fn().mockResolvedValue(allowance),
+  });
 
 const from = (overrides: Partial<Sender> = {}): Sender => ({
   address: ACCOUNT,
@@ -73,6 +110,31 @@ describe('sendContractCalls on the smart-account rail', () => {
     );
     expect(sendAaOperation).not.toHaveBeenCalled();
   });
+
+  it('selling sends no approve of its own and batches one for exactly the offer into the deposit', async () => {
+    aaOn(1);
+    allowanceIs(0n);
+    sendAaOperation.mockResolvedValue({ success: true, receipt: {}, logs: [] });
+    getContract.mockResolvedValue({ address: p2pix, abi: p2PixAbi });
+    createParticipant.mockResolvedValue({ id: '42' });
+
+    await approveTokens(sale);
+    expect(sendAaOperation).not.toHaveBeenCalled();
+
+    await addDeposit();
+    expect(sendAaOperation).toHaveBeenCalledOnce();
+    const batch = sendAaOperation.mock.calls[0][1];
+    expect(batch).toHaveLength(2);
+    expect(batch[0]).toEqual({
+      to: token,
+      value: 0n,
+      data: encodeFunctionData({
+        abi: erc20Abi,
+        functionName: 'approve',
+        args: [p2pix, offer],
+      }),
+    });
+  });
 });
 
 describe('sendContractCalls on the regular-wallet rail', () => {
@@ -92,7 +154,8 @@ describe('sendContractCalls on the regular-wallet rail', () => {
       account: ACCOUNT,
       client: {
         chain: { id: clientChain },
-        simulateContract: vi.fn().mockResolvedValue({ request: {} }),
+        // As viem does: the simulated call is the request the wallet writes.
+        simulateContract: vi.fn(async (call: object) => ({ request: call })),
         waitForTransactionReceipt: vi.fn(
           async (args: { onReplaced: (r: { reason: string }) => void }) => {
             if (replacement) args.onReplaced({ reason: replacement });
@@ -154,6 +217,37 @@ describe('sendContractCalls on the regular-wallet rail', () => {
     expect(result.success).toBe(false);
     expect(wallet.writeContract).toHaveBeenCalledOnce();
   });
+
+  it('selling with an allowance short of the offer approves exactly the offer', async () => {
+    const wallet = walletOn(1, 1);
+    allowanceIs(offer - 1n);
+
+    await approveTokens(sale);
+
+    expect(wallet.writeContract).toHaveBeenCalledOnce();
+    expect(wallet.writeContract).toHaveBeenCalledWith(
+      expect.objectContaining({
+        address: token,
+        functionName: 'approve',
+        args: [p2pix, offer],
+      }),
+    );
+  });
+
+  it.each([
+    ['equal to', offer],
+    ['above', offer + 1n],
+  ])(
+    'selling with an allowance %s the offer sends no approve',
+    async (_, allowance) => {
+      const wallet = walletOn(1, 1);
+      allowanceIs(allowance);
+
+      await approveTokens(sale);
+
+      expect(wallet.writeContract).not.toHaveBeenCalled();
+    },
+  );
 
   it('names a cancel in the wallet as one', async () => {
     walletOn(1, 1, 'cancelled');

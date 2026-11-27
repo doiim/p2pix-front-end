@@ -7,7 +7,8 @@ import { readAllowlistRoot } from '@/blockchain/allowlist';
 import InfoIcon from '@/assets/infoCircle.svg';
 import PencilIcon from '@/assets/pencil.svg';
 import { useUser } from '@/composables/useUser';
-import { useWalletAddress } from '@/queries/wallet';
+import { useSellerApprovalQuery, useWalletAddress } from '@/queries/wallet';
+import { needsApproval } from '@/blockchain/sellerMethods';
 import CustomButton from '@/components/ui/CustomButton.vue';
 import TokenSelector from '@/components/Swap/TokenSelector.vue';
 import SwapFailureBanner from '@/components/Swap/SwapFailureBanner.vue';
@@ -38,7 +39,8 @@ const formRef = ref<HTMLFormElement | null>(null);
 const user = useUser();
 const walletAddress = useWalletAddress();
 
-const offer = ref<string>('');
+// `type="number"`: the v-model stores a number once the seller types.
+const offer = ref<string | number>('');
 const identification = ref<string>('');
 const account = ref<string>('');
 const branch = ref<string>('');
@@ -51,6 +53,21 @@ const payToken = ref<string>(defaultUiToken(user.network.value));
 const swapToken = computed(() =>
   findSwapToken(user.network.value, payToken.value),
 );
+// "Aprovar tokens" only when this click sends an approve: a regular wallet
+// short of allowance. A smart account batches it into the deposit, and the
+// swap path approves the BRZ only after its order fills. Until the allowance
+// is read the click's first step is unknown, so the button waits for it.
+const approval = useSellerApprovalQuery();
+const submitText = computed(() => {
+  const amount = String(offer.value);
+  if (swapToken.value) return 'Enviar para a rede';
+  if (!approval.data.value) return 'Verificando…';
+  // An amount `parseEther` cannot read (empty, `1e-7`) is refused by the form.
+  return /^\d+(\.\d+)?$/.test(amount) &&
+    needsApproval(approval.data.value, parseEther(amount))
+    ? 'Aprovar tokens'
+    : 'Enviar para a rede';
+});
 const cost = useSwapQuote<{
   cost: bigint;
   decimals: number;
@@ -217,7 +234,7 @@ const handleSubmit = (e: Event): void => {
   const processedIdentification = postProcessKey(identification.value);
 
   const data: Participant = {
-    offer: offer.value,
+    offer: String(offer.value),
     chainID: user.network.value.id,
     identification: processedIdentification,
     bankIspb: selectedBank.value.ISPB,
@@ -472,12 +489,30 @@ const handleSubmit = (e: Event): void => {
         />
       </button>
     </div>
+    <p
+      v-if="!swapToken && approval.isError.value && !approval.isFetching.value"
+      role="alert"
+      class="flex flex-wrap items-center gap-2 w-full px-4 py-3 rounded-lg bg-white text-gray-900 text-sm"
+    >
+      Não foi possível verificar a aprovação do token.
+      <button
+        type="button"
+        class="font-semibold underline cursor-pointer"
+        @click="approval.refetch()"
+      >
+        Tentar de novo
+      </button>
+    </p>
     <!-- Action buttons -->
     <CustomButton
       v-if="walletAddress"
       type="submit"
-      text="Enviar para a rede"
-      :isDisabled="!!swapToken && (cost.quoting.value || !cost.result.value)"
+      :text="submitText"
+      :isDisabled="
+        swapToken
+          ? cost.quoting.value || !cost.result.value
+          : !approval.data.value
+      "
     />
     <CustomButton
       v-else
