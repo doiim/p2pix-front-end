@@ -48,19 +48,24 @@ const handleSweep = async () => {
     ou Google, sem o login original.
   </p>
 
-  <button
-    v-if="!recovery.isLoggedIn.value"
-    type="button"
-    class="account-button"
-    :disabled="recovery.busy.value"
-    @click="handleLogin"
-  >
-    {{
-      recovery.busy.value
-        ? 'Aguardando a passkey…'
-        : 'Entrar com passkey de backup'
-    }}
-  </button>
+  <template v-if="!recovery.isLoggedIn.value">
+    <button
+      type="button"
+      class="account-button"
+      :disabled="recovery.busy.value"
+      @click="handleLogin"
+    >
+      {{
+        recovery.busy.value
+          ? 'Aguardando a passkey…'
+          : 'Entrar com passkey de backup'
+      }}
+    </button>
+    <!-- Stays after the toast fades: a refusal here can mean the backup is gone. -->
+    <p v-if="recovery.error.value" role="alert" class="text-sm text-red-700">
+      {{ recovery.error.value }}
+    </p>
+  </template>
 
   <template v-else>
     <div class="flex flex-col gap-1">

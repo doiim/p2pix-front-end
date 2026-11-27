@@ -1,5 +1,15 @@
-import { concat, parseAbi, type Address, type PublicClient } from 'viem';
-import { authenticatePasskey } from '@doiim/passkeys';
+import {
+  concat,
+  parseAbi,
+  type Address,
+  type Hex,
+  type PublicClient,
+} from 'viem';
+import {
+  authenticatePasskey,
+  recoverCandidates,
+  splitPublicKey,
+} from '@doiim/passkeys';
 import {
   KERNEL_WEBAUTHN_VALIDATOR,
   parseBackupUserHandle,
@@ -14,6 +24,9 @@ import { UserFacingError } from '@/utils/walletPrompts';
 
 const kernelAbi = parseAbi([
   'function isAllowedSelector(bytes21 vId, bytes4 selector) view returns (bool)',
+]);
+const validatorAbi = parseAbi([
+  'function webAuthnValidatorStorage(address kernel) view returns (uint256 pubKeyX, uint256 pubKeyY)',
 ]);
 // `execute(bytes32,bytes)`: the selector the backup validator is granted.
 const EXECUTE_SELECTOR = '0xe9ae5c53';
@@ -45,6 +58,8 @@ export const readBackupPasskeyInstalled = async (
 export type BackupLogin = {
   address: Address;
   credentialId: string;
+  /** The two P-256 keys the login signature can come from. */
+  publicKeys: Hex[];
   /** Set when the passkey was registered for one specific chain. */
   chainId?: number;
 };
@@ -62,7 +77,11 @@ export const loginWithBackupPasskey = async (): Promise<BackupLogin> => {
       'Esta passkey não é uma passkey de backup do P2Pix',
     );
   }
-  return { ...handle, credentialId: assertion.credentialId };
+  return {
+    ...handle,
+    credentialId: assertion.credentialId,
+    publicKeys: recoverCandidates(assertion),
+  };
 };
 
 /** Sending rail for the account behind `login`, signing with its backup passkey. */
@@ -85,11 +104,38 @@ export const createRecoveryContext = async (
       'Esta conta não tem passkey de backup instalada nesta rede',
     );
   }
+  const publicKey = await findInstalledBackupKey(publicClient, login);
+  if (!publicKey) {
+    throw new UserFacingError('Esta passkey não é o backup atual desta conta');
+  }
   const account = await toKernelBackupPasskeyAccount({
     client: publicClient,
     address: login.address,
     credentialId: login.credentialId,
     rpId: requireRpId(),
+    ...splitPublicKey(publicKey),
   });
   return createAaContext({ network, publicClient }, account);
+};
+
+/**
+ * The login's candidate key that is the backup installed now, if any. The
+ * validator keeps one key per account, so a replaced, orphaned or foreign
+ * passkey would otherwise pass the login and fail only at the bundler, on the
+ * sweep.
+ */
+const findInstalledBackupKey = async (
+  client: PublicClient,
+  login: BackupLogin,
+): Promise<Hex | undefined> => {
+  const [x, y] = await client.readContract({
+    address: KERNEL_WEBAUTHN_VALIDATOR,
+    abi: validatorAbi,
+    functionName: 'webAuthnValidatorStorage',
+    args: [login.address],
+  });
+  return login.publicKeys.find((key) => {
+    const point = splitPublicKey(key);
+    return BigInt(point.publicKeyX) === x && BigInt(point.publicKeyY) === y;
+  });
 };
