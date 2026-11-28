@@ -5,7 +5,7 @@
     "": {
       "name": "p2pix-front-end",
       "dependencies": {
-        "@doiim/passkeys": "0.6.0-alpha.1",
+        "@doiim/passkeys": "0.6.0-alpha.2",
         "@magic-ext/oauth2": "15.14.0",
         "@tanstack/vue-query": "^5.100.8",
         "@vueuse/core": "^14.3.0",
@@ -112,7 +112,7 @@
 
     "@bcoe/v8-coverage": ["@bcoe/v8-coverage@1.0.2", "", {}, "sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA=="],
 
-    "@doiim/passkeys": ["@doiim/passkeys@0.6.0-alpha.1", "", { "dependencies": { "ox": "^0.14.20", "permissionless": "^0.3.6" }, "peerDependencies": { "@wagmi/core": ">=2.17.0", "@walletconnect/sign-client": ">=2.0.0", "viem": ">=2.45.0" }, "optionalPeers": ["@walletconnect/sign-client"] }, "sha512-UNTU5X7ZTw2bjOhvdRPTCbB5gRpwgvWMtnz2sZTPhL2PGkA091/iDOrj/ls7FlzLC1RZ3sDtTtL6jdDXfI5P2g=="],
+    "@doiim/passkeys": ["@doiim/passkeys@0.6.0-alpha.2", "", { "dependencies": { "ox": "^0.14.20", "permissionless": "^0.3.6" }, "peerDependencies": { "@wagmi/core": ">=2.17.0", "@walletconnect/sign-client": ">=2.0.0", "viem": ">=2.45.0" }, "optionalPeers": ["@walletconnect/sign-client"] }, "sha512-mJUz7H0m4GMIzJG+UVkrT9ZcBExCGsnEPgfsjQjCfYue6l5WVCBDqXcbRFZ72DoljeEE46TiVtQgDOjwx/vXXA=="],
 
     "@emnapi/core": ["@emnapi/core@1.10.0", "", { "dependencies": { "@emnapi/wasi-threads": "1.2.1", "tslib": "^2.4.0" } }, "sha512-yq6OkJ4p82CAfPl0u9mQebQHKPJkY7WrIuk205cTYnYe+k2Z8YBh11FrbRG/H6ihirqcacOgl2BIO8oyMQLeXw=="],
 

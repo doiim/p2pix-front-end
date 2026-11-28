@@ -69,9 +69,8 @@ let currentRun: object | null = null;
 let stopWc: (() => void) | null = null;
 
 const byId = (id: string) => connectors.value.find((c) => c.id === id);
-// Offered only while the selected chain has an AA rail: the connector is built
-// for the default chain, so connecting here on another one would land the user
-// on a chain they did not select.
+// Offered only while the selected chain has an AA rail; the connector refuses
+// the others anyway.
 const passkey = computed(() =>
   isPasskeyAvailable() ? byId(PASSKEY_CONNECTOR_ID) : undefined,
 );

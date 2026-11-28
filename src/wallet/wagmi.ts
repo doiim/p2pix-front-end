@@ -1,13 +1,7 @@
 import type { Chain } from 'viem';
-import {
-  createConfig,
-  connect,
-  http,
-  injected,
-  type Connector,
-} from '@wagmi/core';
+import { createConfig, connect, http, injected } from '@wagmi/core';
 
-import { PASSKEY_CONNECTOR_ID, passkeyConnector } from '@doiim/passkeys/wagmi';
+import { passkeyConnector } from '@doiim/passkeys/wagmi';
 
 import { env, PASSKEY_SHARED_SUFFIXES, rpId } from '@/config/aa';
 import { DEFAULT_NETWORK, Networks } from '@/config/networks';
@@ -74,71 +68,12 @@ const buildWalletConnect = () => {
 const passkeyConfig = buildPasskeyConfig();
 
 /**
- * Passkey login is a Kernel-account rail, so it is offered only while the
- * app-selected chain has an AA rail. The connector is built once, for
- * `DEFAULT_NETWORK`, and keeps serving that chain whatever the app selects, so
- * the selection has to be read from the app state — one definition serves both
- * gates: the connect modal hides the CTA with it, the guard below refuses
- * `connect()`.
+ * Passkey login is a Kernel-account rail, so the connect modal offers it only
+ * while the app-selected chain has an AA rail; the connector enforces the same
+ * rule through `isChainSupported`.
  */
 export const isPasskeyAvailable = (): boolean =>
   isAaAvailable(useUser().network.value);
-
-/**
- * Mutable view of a wagmi connector for instance patching: wagmi declares
- * `connect` readonly, and the signature is generic over capabilities, neither
- * of which matters once we only forward the call.
- */
-type MutableConnector = {
-  connect: (...args: unknown[]) => Promise<unknown>;
-};
-
-/**
- * Hard gate: refuse a passkey connection while the selected chain has no AA
- * rail. Hiding the CTA is not enough — the connector stays registered, and
- * `isAuthorized()` keeps returning true while the stored session exists, so a
- * programmatic `connect()`, or wagmi's own reconnect on mount, would still
- * bring up a Kernel account on a chain where the app can display it but never
- * transact with it.
- *
- * `connectors` is `wagmiConfig.connectors`: the instances `useConnect()` and
- * `reconnect()` reach, so one patch covers the modal CTA, the mount-time
- * reconnect and app code alike. Call it only when the passkey rail is
- * configured; a missing connector then means the library renamed it, and the
- * gate must not disappear silently.
- */
-export const guardPasskeyConnector = (
-  connectors: readonly Connector[],
-): void => {
-  const connector = connectors.find((c) => c.id === PASSKEY_CONNECTOR_ID);
-  if (!connector) {
-    throw new Error(
-      `[passkey] no connector "${PASSKEY_CONNECTOR_ID}" registered; the passkey rail would be unguarded`,
-    );
-  }
-
-  // `connect` is readonly and generic on wagmi's Connector, while the runtime
-  // object is a plain literal: this hand-checked view is the only way to wrap
-  // it. `original` keeps the real function to forward the call to.
-  const patchable = connector as unknown as MutableConnector;
-  const original = patchable.connect;
-  patchable.connect = async (...args: unknown[]): Promise<unknown> => {
-    if (!isPasskeyAvailable()) {
-      throw new Error(
-        `[passkey] chain ${useUser().network.value.id} has no AA rail; refusing to connect`,
-      );
-    }
-    const selected = useUser().network.value.id;
-    const result = (await original.apply(connector, args)) as {
-      chainId: number;
-    };
-    if (result.chainId === selected) return result;
-    // The connector is built for DEFAULT_NETWORK; follow the chain the user
-    // picked instead of dragging the app back to the default.
-    await connector.switchChain?.({ chainId: selected });
-    return { ...result, chainId: selected };
-  };
-};
 
 const passkey = passkeyConfig ? passkeyConnector(passkeyConfig) : undefined;
 
@@ -160,10 +95,6 @@ export const wagmiConfig = createConfig({
     ...(isMagicEnabled ? [magicConnector()] : []),
   ],
 });
-
-// Before anything can call `connect()`: the WagmiPlugin reconnects on mount,
-// and a stored passkey session makes the connector authorized.
-if (passkey) guardPasskeyConnector(wagmiConfig.connectors);
 
 const isBusy = (status: string) =>
   status === 'reconnecting' || status === 'connecting';
