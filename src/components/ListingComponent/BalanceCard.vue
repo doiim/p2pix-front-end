@@ -78,20 +78,24 @@ const cancelWithdraw = () => {
           {{ remaining }} {{ selectedToken }}
         </p>
         <div class="flex gap-2 w-32 sm:w-56" v-if="activeLockAmount != 0">
-          <span class="text-xs font-normal text-gray-400" ref="infoText">
+          <span class="text-xs font-normal text-gray-400">
             {{
               `com ${activeLockAmount.toFixed(2)} ${selectedToken} reservados`
             }}
           </span>
-          <div class="absolute mt-[2px] md-view group">
-            <img
-              alt="Mais informações"
-              src="@/assets/info.svg?url"
-              aria-describedby="tooltip"
-            />
+          <div class="relative shrink-0 mt-[2px] md-view group">
+            <button
+              type="button"
+              class="flex"
+              aria-label="Mais informações"
+              aria-describedby="reserved-tip"
+            >
+              <img alt="" src="@/assets/info.svg?url" />
+            </button>
             <div
+              id="reserved-tip"
               role="tooltip"
-              class="w-56 z-50 tooltip md-view hidden group-hover:block"
+              class="absolute w-56 z-50 tooltip pointer-events-none hidden group-hover:block group-focus-within:block"
             >
               Valor "reservado" significa que a quantia está aguardando
               confirmação de compra e só estará disponível para saque caso a
@@ -177,7 +181,7 @@ p {
 }
 
 .tooltip {
-  @apply bg-white text-gray-900 font-medium text-xs md:text-base px-3 py-2 rounded border-2 border-emerald-500 left-5 top-[-3rem];
+  @apply bg-white text-gray-900 font-medium text-xs md:text-base px-3 py-2 rounded border-2 border-emerald-500 left-1/2 -translate-x-1/2 top-full mt-1;
 }
 
 @media screen and (max-width: 640px) {
