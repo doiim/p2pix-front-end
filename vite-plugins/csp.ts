@@ -35,7 +35,7 @@ export const cspPlugin = (): Plugin => ({
     order: 'post',
     handler: (html) => {
       // A meta policy covers only what is parsed after it: right after the
-      // charset, before any <script> or <link>.
+      // charset, before any other tag (CI checks nothing else precedes it).
       const charset = /<meta\s+charset[^>]*>/i.exec(html)?.[0];
       if (!charset) throw new Error('[csp] index.html has no <meta charset>');
       return html.replace(

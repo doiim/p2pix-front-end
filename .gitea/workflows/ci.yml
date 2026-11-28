@@ -65,17 +65,20 @@ jobs:
         run: bun run build-only --mode "$VITE_APP_ENV"
 
       - name: Check CSP
-        # The exact policy vite-plugins/csp.ts exports, ahead of every <script>
-        # and <link>: a <meta> policy governs only what is parsed after it.
+        # The exact policy vite-plugins/csp.ts exports, right after the charset:
+        # a <meta> policy governs only what is parsed after it, and is ignored
+        # outside <head>. Any other tag ahead of it either escapes the policy
+        # (<base>, <style>, <script>, <link>) or ends <head> (<img>, text).
         run: |
           bun -e '
             import { readFileSync } from "node:fs";
             import { POLICY } from "./vite-plugins/csp.ts";
             const html = readFileSync("dist/index.html", "utf8");
             const at = html.indexOf(`<meta http-equiv="Content-Security-Policy" content="${POLICY}">`);
-            const before = (tag) => !html.includes(tag) || at < html.indexOf(tag);
-            if (at < 0 || !before("<script") || !before("<link")) {
-              console.error("dist/index.html: CSP missing, changed, or after a <script>/<link>");
+            const ahead = html.slice(0, Math.max(at, 0)).replace(/<!--[\s\S]*?-->/g, "");
+            const onlyCharset = /^\s*<!doctype html>\s*<html[^>]*>\s*<head[^>]*>\s*<meta charset[^>]*>\s*$/i;
+            if (at < 0 || !onlyCharset.test(ahead)) {
+              console.error("dist/index.html: CSP missing, changed, or not right after <meta charset> in <head>");
               process.exit(1);
             }
           '
