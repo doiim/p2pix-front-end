@@ -2,7 +2,7 @@ import { computed, type Ref } from 'vue';
 import { useQuery } from '@tanstack/vue-query';
 import { zeroAddress, type Address } from 'viem';
 
-import type { NetworkConfig, TokenEnum } from '@/model/NetworkEnum';
+import type { NetworkConfig } from '@/model/NetworkEnum';
 import {
   getSellerLockState,
   getWalletDeposits,
@@ -57,7 +57,7 @@ export function useSellerApprovalQuery() {
 /** Deposits a seller still has on the selected network. */
 export function useWalletDepositsQuery(
   network: Ref<NetworkConfig>,
-  token: Ref<TokenEnum>,
+  token: Ref<string>,
   walletAddress: Ref<Address | null>,
 ) {
   const tokenAddress = computed(

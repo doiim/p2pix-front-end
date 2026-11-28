@@ -20,7 +20,7 @@ import {
 } from '@/blockchain/cowOrder';
 
 const SETTLEMENT: Address = '0x9008D19f58AAbD9eD0D60971565AA8510560ab41';
-const BRZ: Address = '0x3333333333333333333333333333333333333333';
+const TOKEN: Address = '0x3333333333333333333333333333333333333333';
 const USDC: Address = '0x4444444444444444444444444444444444444444';
 const NOW = 1_700_000_000;
 
@@ -28,7 +28,7 @@ describe('orderUid', () => {
   const account = privateKeyToAccount(`0x${'11'.repeat(32)}`);
   const order = buildOrder({
     owner: account.address,
-    sellToken: BRZ,
+    sellToken: TOKEN,
     buyToken: USDC,
     sellAmount: 5n * 10n ** 18n,
     buyAmount: 3n * 10n ** 6n,
@@ -79,20 +79,20 @@ describe('withHeadroom', () => {
 });
 
 describe('lockAmountFor', () => {
-  const brz = 10n ** 18n;
+  const whole = 10n ** 18n;
   const cent = 10n ** 16n;
 
   it('keeps an amount already on a whole cent', () => {
-    expect(lockAmountFor(brz, 0n)).toBe(102n * cent);
+    expect(lockAmountFor(whole, 0n)).toBe(102n * cent);
   });
 
   it('rounds any fraction of a cent up, never down', () => {
-    expect(lockAmountFor(brz + 1n, 0n)).toBe(103n * cent);
+    expect(lockAmountFor(whole + 1n, 0n)).toBe(103n * cent);
   });
 
   it('adds the fee reserve before rounding', () => {
-    expect(lockAmountFor(brz, cent / 2n)).toBe(103n * cent);
-    expect(lockAmountFor(brz, cent)).toBe(103n * cent);
+    expect(lockAmountFor(whole, cent / 2n)).toBe(103n * cent);
+    expect(lockAmountFor(whole, cent)).toBe(103n * cent);
   });
 
   it('locks nothing for nothing', () => {

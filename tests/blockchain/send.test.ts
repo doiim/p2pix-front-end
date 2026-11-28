@@ -38,11 +38,11 @@ import { sendContractCalls, type Sender } from '@/blockchain/send';
 import { addDeposit, approveTokens } from '@/blockchain/sellerMethods';
 import { p2PixAbi } from '@/blockchain/abi';
 import { useUser } from '@/composables/useUser';
-import { TokenEnum } from '@/model/NetworkEnum';
 
 const ACCOUNT: Address = '0x1111111111111111111111111111111111111111';
 const OTHER: Address = '0x2222222222222222222222222222222222222222';
 const TOKEN: Address = '0x3333333333333333333333333333333333333333';
+const ESCROW: Address = '0x4444444444444444444444444444444444444444';
 
 const calls = [
   {
@@ -63,6 +63,11 @@ const sale = {
   account: '1',
   branch: '1',
 };
+// A symbol no real network uses, so copy that hardcodes a real token fails here.
+useUser().setNetwork({
+  ...useUser().network.value,
+  tokens: { TKN: { address: ESCROW, name: 'Test Token' } },
+});
 const network = useUser().network.value;
 const p2pix = (network.contracts?.p2pix as ChainContract).address;
 const token = network.tokens[useUser().selectedToken.value].address;
@@ -288,7 +293,7 @@ const readsBalance = (balance: bigint) => {
 
 const balanceRead = () =>
   expect.objectContaining({
-    address: useUser().network.value.tokens[TokenEnum.BRZ].address,
+    address: token,
     functionName: 'balanceOf',
     args: [ACCOUNT],
   });
@@ -325,21 +330,21 @@ describe('seller offer on the regular-wallet rail', () => {
     return { wallet, client, readContract: readsBalance(balance) };
   };
 
-  it('refuses an offer above the BRZ balance before any prompt', async () => {
+  it('refuses an offer above the token balance before any prompt', async () => {
     const { wallet, client, readContract } = walletWith(
       parseEther('12.5'),
       async () => ({ request: {} }),
     );
 
     await expect(approveTokens(sellerSale)).rejects.toThrow(
-      'Saldo de BRZ insuficiente: você tem 12,50 BRZ.',
+      'Saldo de TKN insuficiente: você tem 12,50 TKN.',
     );
     expect(readContract).toHaveBeenCalledWith(balanceRead());
     expect(client.simulateContract).not.toHaveBeenCalled();
     expect(wallet.writeContract).not.toHaveBeenCalled();
   });
 
-  it('sends the approval for an offer equal to the BRZ balance', async () => {
+  it('sends the approval for an offer equal to the token balance', async () => {
     const { wallet } = walletWith(parseEther('100'), async () => ({
       request: {},
     }));
@@ -363,7 +368,7 @@ describe('seller offer on the regular-wallet rail', () => {
     useUser().setSeller(sellerSale);
 
     await expect(addDeposit()).rejects.toThrow(
-      'O depósito não conseguiu transferir o BRZ (saldo, aprovação ou bloqueio do token).',
+      'O depósito não conseguiu transferir o TKN (saldo, aprovação ou bloqueio do token).',
     );
     expect(wallet.writeContract).not.toHaveBeenCalled();
   });
@@ -378,11 +383,11 @@ describe('seller offer on the smart-account rail', () => {
     getContract.mockResolvedValue({ address: OTHER, abi: p2PixAbi });
   });
 
-  it('refuses an offer above the BRZ balance before the batched approval', async () => {
+  it('refuses an offer above the token balance before the batched approval', async () => {
     const readContract = readsBalance(parseEther('12.5'));
 
     await expect(approveTokens(sellerSale)).rejects.toThrow(
-      'Saldo de BRZ insuficiente: você tem 12,50 BRZ.',
+      'Saldo de TKN insuficiente: você tem 12,50 TKN.',
     );
     expect(readContract).toHaveBeenCalledWith(balanceRead());
   });
@@ -420,7 +425,7 @@ describe('seller offer on the smart-account rail', () => {
     useUser().setSeller(sellerSale);
 
     await expect(addDeposit()).rejects.toThrow(
-      'O depósito não conseguiu transferir o BRZ (saldo, aprovação ou bloqueio do token).',
+      'O depósito não conseguiu transferir o TKN (saldo, aprovação ou bloqueio do token).',
     );
   });
 });

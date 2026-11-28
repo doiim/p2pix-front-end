@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { WalletTransaction } from '@/model/WalletTransaction';
-import { TokenEnum } from '@/model/NetworkEnum';
 import { computed } from 'vue';
 import StatusBadge, { type StatusType } from '../ui/StatusBadge.vue';
 import type { NetworkConfig } from '@/model/NetworkEnum';
@@ -8,7 +7,7 @@ import type { NetworkConfig } from '@/model/NetworkEnum';
 const props = defineProps<{
   transaction: WalletTransaction;
   network: NetworkConfig;
-  selectedToken: TokenEnum;
+  selectedToken: string;
 }>();
 
 const emit = defineEmits<{

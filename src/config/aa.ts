@@ -8,8 +8,6 @@
 
 import { resolveRpId } from '@doiim/passkeys';
 
-import type { TokenEnum } from '@/model/NetworkEnum';
-
 /**
  * Per-chain AA settings. All fields are optional.
  */
@@ -35,7 +33,7 @@ export type AaConfig = {
    * sponsors. Test it against a paymaster that accepts the token before
    * setting this on any network.
    */
-  feeToken?: TokenEnum;
+  feeToken?: string;
   /**
    * P2Pix pays the gas of the recovery sweep (`sweepAccount`) through the Pimlico sponsorship
    * policy. Unset: the account pays its own gas in native ETH, no paymaster.

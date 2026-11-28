@@ -1,11 +1,10 @@
 import type { Address, Hex } from 'viem';
-import { TokenEnum } from '@/model/NetworkEnum';
 
 export type UserOpHistoryEntry = {
   /** userOpHash — unique per operation. */
   id: Hex;
   /** ERC-20 sent; absent means the chain's native coin. */
-  token?: TokenEnum;
+  token?: string;
   /** Raw amount in wei as a decimal string (bigint is not JSON-safe). */
   amount: string;
   to: Address;
@@ -27,7 +26,7 @@ const isEntry = (value: unknown): value is UserOpHistoryEntry => {
     typeof e?.id === 'string' &&
     typeof e.timestamp === 'number' &&
     typeof e.amount === 'string' &&
-    (e.token === undefined || Object.values(TokenEnum).includes(e.token))
+    (e.token === undefined || typeof e.token === 'string')
   );
 };
 

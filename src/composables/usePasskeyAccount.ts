@@ -26,7 +26,7 @@ import { appendHistory } from '@/composables/account/userOpHistory';
 import { useUser } from '@/composables/useUser';
 import { UserFacingError, walletErrorMessage } from '@/utils/walletPrompts';
 import { Networks } from '@/config/networks';
-import { TokenEnum, type NetworkConfig } from '@/model/NetworkEnum';
+import type { NetworkConfig } from '@/model/NetworkEnum';
 import { queryKeyRoots } from '@/queries/keys';
 import { useWalletAddress } from '@/queries/wallet';
 import { getNetworkImage, getTokenImage } from '@/utils/imagesPath';
@@ -266,9 +266,11 @@ export function usePasskeyAccount() {
         call,
         token ? { token, amount: params.amount } : undefined,
       );
-      // ponytail: history only knows TokenEnum; a swap-token send is not logged
-      // (it would read as native coin); widen the entry type when Activity shows swap tokens.
-      const logged = Object.values(TokenEnum).find((t) => t === params.token);
+      // shortcut: only configured-token sends are logged; a swap-token send would
+      // read as native coin. Widen the entry type when Activity shows swap tokens.
+      const logged = Object.keys(funds.network.tokens).find(
+        (t) => t === params.token,
+      );
       if (params.token === undefined || logged) {
         appendHistory({
           id: sent.userOpHash,

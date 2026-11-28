@@ -104,7 +104,7 @@ export const quoteBrzCost = async (
     ctx,
     { sellToken: token.address, buyToken: escrow(ctx.network), from },
     brzAmount,
-    SELL_REFERENCE_BRZ,
+    SELL_REFERENCE,
   );
   return {
     // The order may spend this much; the screen shows it as the ceiling.
@@ -373,7 +373,7 @@ export const requoteSwap = async (
   });
   const spendable = balance - feeReserve(ctx.network);
   const sellAmount = spendable < brzAmount ? spendable : brzAmount;
-  if (sellAmount <= 0n) throw new Error('No BRZ left to swap');
+  if (sellAmount <= 0n) throw new Error('No escrow token left to swap');
 
   const q = await quote(ctx.swap, {
     sellToken,
@@ -606,8 +606,8 @@ const feeReserve = (network: NetworkConfig) =>
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
-/** About one stablecoin's worth of BRZ: the sell side's reference trade. */
-const SELL_REFERENCE_BRZ = 5n * 10n ** 18n;
+/** About one stablecoin's worth of the escrow token: the sell side's reference trade. */
+const SELL_REFERENCE = 5n * 10n ** 18n;
 
 /**
  * A live buy quote for `amount` and a small `referenceAmount` one, compared
@@ -888,6 +888,6 @@ const assertWalletChain = async (network: NetworkConfig) => {
  * log it and fall back to delivering BRZ, which the UI then offers to re-quote.
  */
 const deliverBrzOnly = (step: string) => (cause: unknown) => {
-  console.error(`[swap] ${step} failed; delivering BRZ only`, cause);
+  console.error(`[swap] ${step} failed; delivering the escrow token only`, cause);
   return null;
 };

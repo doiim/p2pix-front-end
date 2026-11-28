@@ -3,10 +3,10 @@ import { sepolia } from 'viem/chains';
 import { reservationLabel } from '@/utils/reservation';
 import type { NetworkConfig } from '@/model/NetworkEnum';
 
-const BRZ = '0xC40356e14842e951A2A1F156d5be28cC6E4C2697';
+const TOKEN = '0x3333333333333333333333333333333333333333';
 const network = {
   ...sepolia,
-  tokens: { BRZ: { address: BRZ } },
+  tokens: { TKN: { address: TOKEN } },
   subgraphUrls: [],
 } as NetworkConfig;
 
@@ -15,8 +15,8 @@ describe('reservationLabel', () => {
     const label = reservationLabel(network, {
       lockID: '4',
       amount: 5,
-      token: BRZ,
+      token: TOKEN,
     }).replace(/ /g, ' ');
-    expect(label).toBe('R$ 5,00 · 5,00 BRZ · Sepolia · Reserva #4');
+    expect(label).toBe('R$ 5,00 · 5,00 TKN · Sepolia · Reserva #4');
   });
 });
