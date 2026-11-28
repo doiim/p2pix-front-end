@@ -237,3 +237,31 @@ export const getSolicitation = async (
     throw new Error('Unexpected /release answer');
   return { status: 'ready', proof: toPixProof(numero, proof) };
 };
+
+/** The prover's reads, as the payment-check notice weighs them. */
+export interface FailedReads {
+  /** Failed reads not yet offset by usable ones, from 0 to 2. */
+  count: number;
+  notice: boolean;
+}
+
+export const NO_FAILED_READS: FailedReads = { count: 0, notice: false };
+
+/**
+ * One more settled read: its `status`, or `undefined` for a read that threw.
+ * The notice shows when the count reaches 2 and hides only when it is back to
+ * 0, so a prover alternating 502 and 402 never brings it up and, once up,
+ * never drops it between reads. A proof or an expired charge ends the poll:
+ * nothing is left to retry.
+ */
+export const nextFailedReads = (
+  { count, notice }: FailedReads,
+  status: ReleaseStatus['status'] | undefined,
+): FailedReads => {
+  if (status === 'ready' || status === 'expired') return NO_FAILED_READS;
+  const next =
+    status === undefined || status === 'unreachable'
+      ? Math.min(count + 1, 2)
+      : Math.max(count - 1, 0);
+  return { count: next, notice: next === 2 || (notice && next > 0) };
+};
