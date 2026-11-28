@@ -35,7 +35,7 @@ import { posts } from '@/blog/posts';
 <style scoped>
 @reference "tailwindcss";
 .page {
-  @apply flex flex-col items-center w-full mt-8 sm:mt-16 px-4;
+  @apply flex flex-col items-center mt-8 sm:mt-16 px-4;
 }
 
 .text-container {
@@ -59,7 +59,7 @@ import { posts } from '@/blog/posts';
 }
 
 .title {
-  @apply text-[22px] sm:text-[28px] leading-tight font-extrabold tracking-[-0.4px] text-gray-900 text-balance hover:bg-amber-100;
+  @apply text-[22px] sm:text-[28px] leading-tight font-extrabold tracking-[-0.4px] text-gray-900 hover:bg-amber-100;
 }
 
 .byline {

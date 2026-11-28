@@ -22,10 +22,13 @@ export const posts = [
 ].map((post) => ({
   ...post,
   minutes: Math.round(post.markdown.split(/\s+/).length / 240),
-  html: marked.parse(post.markdown, {
-    async: false,
-    walkTokens: (token) => {
-      if (token.type === 'image') token.href = images[`./${token.href}`];
-    },
-  }),
+  html: marked
+    .parse(post.markdown, {
+      async: false,
+      walkTokens: (token) => {
+        if (token.type === 'image') token.href = images[`./${token.href}`];
+      },
+    })
+    // Post links cite outside sources: new tab and no Referer, like the app's other external links.
+    .replaceAll('<a href=', '<a target="_blank" rel="noreferrer" href='),
 }));

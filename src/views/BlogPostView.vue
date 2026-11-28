@@ -19,7 +19,7 @@ const post = posts.find((item) => item.slug === props.slug);
           </div>
           <h1 class="title">{{ post.title }}</h1>
           <div>
-            <p class="sm:text-base text-[15px] font-medium text-gray-600">
+            <p class="sm:text-base font-medium text-gray-600">
               {{ post.authors }}
             </p>
             <p class="text-sm text-gray-500">{{ post.date }}</p>
@@ -35,7 +35,7 @@ const post = posts.find((item) => item.slug === props.slug);
 <style scoped>
 @reference "tailwindcss";
 .page {
-  @apply flex flex-col items-center w-full mt-8 sm:mt-10;
+  @apply flex flex-col items-center mt-8 sm:mt-10;
 }
 
 .glass {
@@ -47,7 +47,7 @@ const post = posts.find((item) => item.slug === props.slug);
 }
 
 .back {
-  @apply self-start text-[15px] font-semibold text-gray-900 hover:bg-transparent hover:underline;
+  @apply self-start font-semibold text-gray-900 hover:bg-transparent hover:underline;
 }
 
 .tag {
@@ -59,7 +59,7 @@ const post = posts.find((item) => item.slug === props.slug);
 }
 
 .prose {
-  @apply flex flex-col gap-5 sm:gap-[22px] text-[15px] sm:text-[17px] leading-relaxed;
+  @apply flex flex-col gap-5 sm:gap-[22px] sm:text-[17px] leading-relaxed;
 }
 
 .prose :deep(h2) {
@@ -75,7 +75,7 @@ const post = posts.find((item) => item.slug === props.slug);
 }
 
 .prose :deep(img) {
-  @apply w-full p-3 sm:p-4 rounded-lg border border-gray-200;
+  @apply p-3 sm:p-4 rounded-lg border border-gray-200;
 }
 
 .prose :deep(math) {
@@ -96,9 +96,5 @@ const post = posts.find((item) => item.slug === props.slug);
 
 .prose :deep(ol) {
   @apply list-decimal pl-6 space-y-2;
-}
-
-.prose :deep(ul) {
-  @apply list-disc pl-6 space-y-2;
 }
 </style>
