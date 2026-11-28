@@ -28,11 +28,11 @@ p2pix was built as a joint venture between doiim and Futarchy and started at the
 
 The rest of this paper describes the rail, the escrow, the proof and the organization that governs them, in that order.
 
-## 2. Pix as public infrastructure, and the proof it does not issue
+## 2. Pix as public infrastructure, and the central bank proof  that will the oracle of the transaction
 
 ![Pix message flow · payer to payee through the SPI, and who can query](white-paper/figure-2.png)
 
-***Figure 2.* Pix settles in seconds on infrastructure the central bank operates, and still does not issues no proof a third party can check, but it intends to do so.**
+***Figure 2.* Pix settles in seconds on infrastructure the central bank operates, and still does not issues a proof a third party can check, but it intends to do so.**
 
 Pix is an instant-payment arrangement created, owned, operated and regulated by the Banco Central do Brasil. It is free for individuals by rule, available every hour of every day, and settles interbank transfers in seconds through the central bank's own settlement system, the SPI. In 2025 it carried [79.8 billion transactions worth R$35.36 trillion](https://www.gazetadopovo.com.br/economia/pix-bate-recorde-historico-e-movimenta-r-35-trilhoes/) (about US$6.3 trillion at [2025's average rate of R$5.58 per dollar](https://www.numerando.com.br/cambio/dolar-americano/2025)); 148 million individuals and 12.8 million companies sent or received at least one Pix that year. Registered keys passed [one billion on 30 September 2026](https://agenciabrasil.ebc.com.br/economia/noticia/2026-10/pix-ultrapassa-1-bilhao-de-chaves-cadastradas-no-brasil). The SPI's [2025 annual report](https://www.bcb.gov.br/content/estabilidadefinanceira/relatorios_SPI/relatorio_anual_spi_2025.pdf) records 907 participants, 99.98% availability against a 99.90% minimum, and 99% of interbank Pix settled in under 4.6 seconds. Merchants pay 0.89% to 1.45% at the large banks, against 2.5% to 5% for credit cards; in 2025 Pix took 45% of retail payment volume.
 
@@ -76,22 +76,24 @@ Banco do Brasil is Brazil's largest state-controlled bank by total assets, with 
 
 The release path is this statement, checked on chain. The contract reconstructs the URL of the bank's payment-request endpoint from its own parameters, and requires five values resolved from the bank's JSON response: the requested amount, the amount actually settled, the receiving key, the bank's transaction identifier, and the reconciliation code. It then checks that the requested amount equals the lock amount, that the settled amount is at least the lock amount, that the receiving key is the seller's, that the reconciliation code names this chain and this lock, that the attestation is no older than one hour and not from the future, that the mode is one of the two above, that the attestation was issued to the protocol's prover, and that the signer is in the set of attestors governance accepts. The bank's transaction identifier is the replay key. The zkTLS signature format is ported from Primus's own [network contracts](https://github.com/primus-labs/network-contracts).
 
-| Proof field | What the contract checks |
-| --- | --- |
-| Request URL | Rebuilt from the contract's own parameters |
-| Requested and settled amounts | Requested equals the lock amount; settled is at least it |
-| Receiving key | The seller's |
-| Reconciliation code | This chain and this lock |
-| Bank's transaction identifier | Not used before; it is the replay key |
-| Attestation | At most one hour old and not from the future; MPC or proxy mode; issued to the protocol's prover; signed by an accepted attestor |
+**The proof record. The contract checks each field against the lock.**
 
-Two honest limits. First, the attested request is made with p2pix's own credentials at the bank, so the proof is of p2pix's authenticated view of the bank's record, not of the buyer's bank session. Banco do Brasil was chosen first for that reason: a stable, documented, sandboxed machine API over mutual TLS, which avoids the certificate pinning and anti-automation defences that break attestations of consumer banking apps. The design removes it by moving the fiat leg to payment initiation: an initiator under Brazil's Open Finance rules starts the buyer's Pix straight to the seller's key with the buyer's consent and receives the initiation result without ever holding funds, and that result is what the attestation would cover. Banco do Brasil's API is the first attested source; other initiators' APIs follow, and p2pix intends to become one through a Brazilian subsidiary (section 9).
+| Field | Role |
+| --- | --- |
+| Commitment *com* | Binds the payment to the chain, lock, seller, amount, and target. |
+| Amount | Equals the lock amount. |
+| Payee | The seller's Pix target. |
+| EndToEndId | The payment identifier; the replay key. |
+| Timestamp | The freshness window. |
+| Signer | The central bank in the target; the attestor set in the bridge. |
+
+Two honest limits. First, the attested request is made with p2pix's own credentials at the bank, so the proof is of p2pix's authenticated view of the bank's record, not of the buyer's bank session. Banco do Brasil was chosen first for that reason: a stable, documented, sandboxed machine API over mutual TLS, which avoids the certificate pinning and anti-automation defences that break attestations of consumer banking apps. Banco do Brasil's API is the first attested source; other initiators' APIs follow, and p2pix intends to become one through a Brazilian subsidiary (section 9).
 
 ### Stage 2: the Banco Central as the oracle
 
 The same contract accepts a second kind of release: an attestation issued by the operator of the settlement system itself, bound to the EndToEndId. That is what [bacen/pix-api #61](https://github.com/bacen/pix-api/issues/61) asks for: an identifier or authenticity code that lets a payee or any third party confirm a Pix happened, as a blockchain transaction hash does. In conversations with the team, the people responsible for Pix at the Banco Central have recognised that a verifiable payment identifier, usable by parties without access to the receiving account, is needed independently of p2pix, and have said they intend to provide it. No such feature exists yet and none is on the published agenda ([Fórum Pix, March 2026](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Forum_Pix_Plenaria/20260326-Forum_Pix.pdf)); the contract keeps a signer slot open for it, and the day it exists the attestor leaves the trust base. This adds no new trusted party: whoever holds reais already trusts the Banco Central as issuer of the currency and operator of Pix.
 
-***Table 1.* The trust base per stage.**
+**The trust base per stage.**
 
 | Stage | What the on-chain check proves | Who must be honest | Status |
 | --- | --- | --- | --- |
@@ -181,7 +183,7 @@ That is the direction of p2pix: a self-custodial bank in which entry and exit ru
 
 ![the organization · the company, the developer, the subsidiary and the contracts](white-paper/figure-7.png)
 
-***Figure 7.* The entity governs the protocol's parameters until it is ossified and made as an immutable contact, it also owns the future payment-initiation subsidiary; it never holds a user's tokens or reais.**
+***Figure 7.* The entity governs the protocol's parameters until it is ossified and made as an immutable contract, it also owns the future payment-initiation subsidiary; it never holds a user's tokens or reais.**
 
 The protocol is governed by p2pix DAO LLC, a non-profit decentralized autonomous organization limited liability company formed in the Republic of the Marshall Islands under its DAO Act of 2022, with the purpose of developing p2pix as a trustless peer-to-peer means of exchanging fiat for tokens, without the aim of profit. Membership in the company confers rights of voting and participation only. Under Marshall Islands law a membership interest in a non-profit DAO LLC is a voting or governance right and not an ownership or financial right, and the company's operating agreement provides that no part of its income or assets may inure to any member.
 
@@ -297,6 +299,16 @@ The units are offered only outside the United States to persons who are not U.S.
 
 Once doiim falls below the 20% line of the CLARITY test, and if the law or a similar one is in force by then, p2pix could qualify as a mature blockchain system. The head of the SEC's Division of Corporation Finance took a similar view of Ether in [2018](https://www.sec.gov/newsroom/speeches-statements/speech-hinman-061418): its network was sufficiently decentralized that current sales of Ether were not securities transactions. The SEC's chair [agreed](https://www.coincenter.org/app/uploads/2020/05/clayton-token-response.pdf) with that reasoning in 2019. The holders could then vote to dissolve the LLC and decide what becomes of the DAO's assets. The intent is to run the project as an endowment: the DAO stakes the ETH it holds and spends only the staking yield, so its net asset value (NAV) per token keeps growing over the long term. [TheDAO Security Fund](https://decrypt.co/356404/ethereum-crisis-reborn-220-million-security-fund) is run the same way with the ETH left from The DAO of 2016: it stakes that ETH and funds Ethereum security from the rewards. Like p2pix, it is a [Marshall Islands DAO LLC](https://docs.midao.org/rmi-dao-llc-case-studies-and-examples).
 
+### Negative maker fee
+
+![fee sharing · the DAO's fee split in thirds](white-paper/figure-10.png)
+
+***Figure 10.* Every fee goes to the DAO; once a later vote activates the negative maker fee, the DAO keeps a third and pays a third each to liquidity providers and payment initiators.**
+
+Every transaction on p2pix pays the protocol fee, 10% of its gas, and the DAO receives all of it. A later vote activates the negative maker fee. From then on, the DAO keeps one third of what it receives and pays one third to the liquidity providers, the sellers whose tokens are traded through the escrow. The last third goes to the payment initiators that start the buyers' Pix. Makers thus earn a share of the fees their liquidity generates.
+
+Each share is paid in ETH, pro rata to the fees generated by each maker's deposits and by the trades each initiator starts. These are payments for providing liquidity and initiating payments, not distributions to ⟨TICKER⟩ holders, and the mint stays tied to the whole fee.
+
 ## 11. Risks and limitations
 
 Each risk below is one the design accepts today, with what bounds it and what removes it.
@@ -324,9 +336,9 @@ Brazilian residents are responsible for their own tax compliance. An individual 
 
 ## 13. Roadmap
 
-![roadmap · seven gates and the condition that opens each](white-paper/figure-10.png)
+![roadmap · seven gates and the condition that opens each](white-paper/figure-11.png)
 
-***Figure 10.* Each step opens on a condition the reader can check, not on a date.**
+***Figure 11.* Each step opens on a condition the reader can check, not on a date.**
 
 The roadmap is a sequence of gates, not dates. Each gate names the condition that opens it.
 
