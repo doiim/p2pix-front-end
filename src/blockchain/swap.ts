@@ -888,6 +888,9 @@ const assertWalletChain = async (network: NetworkConfig) => {
  * log it and fall back to delivering BRZ, which the UI then offers to re-quote.
  */
 const deliverBrzOnly = (step: string) => (cause: unknown) => {
-  console.error(`[swap] ${step} failed; delivering the escrow token only`, cause);
+  console.error(
+    `[swap] ${step} failed; delivering the escrow token only`,
+    cause,
+  );
   return null;
 };
