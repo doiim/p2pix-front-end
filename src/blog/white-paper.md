@@ -10,11 +10,11 @@ The oracle of the transaction is meant to be the central bank itself. Every Pix 
 
 By disintermediating CEXs with Pix, p2pix lets payments settle in seconds on infrastructure the central bank operates. Our smart contract is an escrow in which a seller deposits tokens against a Pix key (an alias for a bank account), a buyer locks part of that deposit for a fixed number of blocks and pays the seller over Pix, and a proof that the payment settled releases the tokens to the buyer.
 
-That proof is a zkTLS attestation of the responsfe of Banco do Brasil's payment API, so no operator key sits in the release path; a central-bank-issued attestation would remove the attestor as well, and the contract accepts one.
+That proof is a zkTLS attestation of the response of Banco do Brasil's payment API, so no operator key sits in the release path; a central-bank-issued attestation would remove the attestor as well, and the contract accepts one.
 
 ## 1. Introduction
 
-![routes from reais to tokens · 4 routes, the party on the fiat leg marked](white-paper/figure-1.png)
+![routes from reais to tokens · 4 routes, the party on the fiat leg marked](white-paper/figure-1.svg)
 
 ***Figure 1.* Every existing route has a party that can freeze or lie about the fiat leg; p2pix replaces that party with an escrow and a proof.**
 
@@ -30,7 +30,7 @@ The rest of this paper describes the rail, the escrow, the proof and the organiz
 
 ## 2. Pix as public infrastructure, and the central bank proof  that will the oracle of the transaction
 
-![Pix message flow · payer to payee through the SPI, and who can query](white-paper/figure-2.png)
+![Pix message flow · payer to payee through the SPI, and who can query](white-paper/figure-2.svg)
 
 ***Figure 2.* Pix settles in seconds on infrastructure the central bank operates, and still does not issues a proof a third party can check, but it intends to do so.**
 
@@ -42,7 +42,7 @@ The contrast with private rails matters for what follows. The applications that 
 
 ## 3. The escrow protocol
 
-![trade sequence · 8 messages across seller, contract, buyer, bank, attestor and CoW Swap](white-paper/figure-3.png)
+![trade sequence · 8 messages across seller, contract, buyer, bank, attestor and CoW Swap](white-paper/figure-3.svg)
 
 ***Figure 3.* The contract holds tokens and never money; the reais go straight from the buyer to the seller, and only an attestation of the bank's record releases the lock.**
 
@@ -54,7 +54,7 @@ The proof is bound to the lock, not only to an amount. The payment request the b
 
 Deposits are filled in the order they were made. A lock goes to the oldest deposit that can cover the whole amount requested, so a deposit too small for a request is passed over and keeps its place. This order will be decided at the smart-contract level.
 
-![lock states · deposit, active, released, expired](white-paper/figure-4.png)
+![lock states · deposit, active, released, expired](white-paper/figure-4.svg)
 
 ***Figure 4.* A lock ends in a release or an expiry; there is no state in which a person decides.**
 
@@ -64,7 +64,7 @@ The contract charges no fee at launch. A protocol fee, and the token issuance ti
 
 ## 4. Proof of Pix: two stages
 
-![trust base per stage · oracle, attestor, contract](white-paper/figure-5.png)
+![trust base per stage · oracle, attestor, contract](white-paper/figure-5.svg)
 
 ***Figure 5.* In stage 1 the bank is the oracle and an attestor signs what its API returned; in stage 2 the central bank signs its own record and the attestor leaves the trust base.**
 
@@ -169,7 +169,7 @@ The systems sort by one question, who can lie about the fiat leg:
 
 ## 8. The same proof, beyond exchange
 
-![the attestation pipeline · three sources, one instrument, three uses](white-paper/figure-6.png)
+![the attestation pipeline · three sources, one instrument, three uses](white-paper/figure-6.svg)
 
 ***Figure 6.* The instrument that releases an escrow is the same one that lets a user prove a credit history or an identity attribute from the institution that holds it.**
 
@@ -181,7 +181,7 @@ That is the direction of p2pix: a self-custodial bank in which entry and exit ru
 
 ## 9. Governance: P2PIX DAO LLC
 
-![the organization · the company, the developer, the subsidiary and the contracts](white-paper/figure-7.png)
+![the organization · the company, the developer, the subsidiary and the contracts](white-paper/figure-7.svg)
 
 ***Figure 7.* The entity governs the protocol's parameters until it is ossified and made as an immutable contract, it also owns the future payment-initiation subsidiary; it never holds a user's tokens or reais.**
 
@@ -197,7 +197,7 @@ The company's long-term path is stated as a commitment and not a promise. Revenu
 
 ## 10. Token design
 
-![gas mining · fee, DAO, mint and the four shares](white-paper/figure-8.png)
+![gas mining · fee, DAO, mint and the four shares](white-paper/figure-8.svg)
 
 ***Figure 8.* The fee is a fixed 10% of gas, paid in ETH, and all of it goes to the DAO; tokens worth a tenth of it, priced in ETH at US$5,000, are minted on top and split four ways.**
 
@@ -271,7 +271,7 @@ The amount per round is fixed, not a percentage of the supply at the time, so ea
 
 ### Dilution over time
 
-![dilution by cumulative fees · 1,000 rounds of 1,000 ETH, in steps of 25](white-paper/figure-9.png)
+![dilution by cumulative fees · 1,000 rounds of 1,000 ETH, in steps of 25](white-paper/figure-9.svg)
 
 ***Figure 9.* Fees dilute the founders: doiim falls below 20% of the tokens outside the DAO after 700,000 ETH of fees if it takes none of the developers' quarter, and never if it takes all of it.**
 
@@ -301,7 +301,7 @@ Once doiim falls below the 20% line of the CLARITY test, and if the law or a sim
 
 ### Negative maker fee
 
-![fee sharing · the DAO's fee split in thirds](white-paper/figure-10.png)
+![fee sharing · the DAO's fee split in thirds](white-paper/figure-10.svg)
 
 ***Figure 10.* Every fee goes to the DAO; once a later vote activates the negative maker fee, the DAO keeps a third and pays a third each to liquidity providers and payment initiators.**
 
@@ -336,7 +336,7 @@ Brazilian residents are responsible for their own tax compliance. An individual 
 
 ## 13. Roadmap
 
-![roadmap · seven gates and the condition that opens each](white-paper/figure-11.png)
+![roadmap · seven gates and the condition that opens each](white-paper/figure-11.svg)
 
 ***Figure 11.* Each step opens on a condition the reader can check, not on a date.**
 

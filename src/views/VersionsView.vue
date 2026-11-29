@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { marked } from 'marked';
+import { renderMarkdown } from '@/utils/markdown';
 
 const currentVersion = import.meta.env.APP_VERSION as string;
 const versions = (import.meta.env.APP_RELEASES ?? []) as {
@@ -23,9 +23,6 @@ const formatDate = (dateString: string): string => {
     day: 'numeric',
   });
 };
-
-const releaseNotes = (md?: string): string =>
-  md ? (marked.parse(md, { breaks: true, gfm: true }) as string) : '';
 </script>
 
 <template>
@@ -76,7 +73,7 @@ const releaseNotes = (md?: string): string =>
           <div
             v-if="version.notes"
             class="version-notes"
-            v-html="releaseNotes(version.notes)"
+            v-html="renderMarkdown(version.notes)"
           ></div>
           <div class="version-actions">
             <a

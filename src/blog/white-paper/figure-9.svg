@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 353" role="img" aria-labelledby="f9-title" font-family="inherit">
+  <title id="f9-title">dilution by cumulative fees · 1,000 rounds of 1,000 ETH, in steps of 25</title>
+  <defs>
+    <marker id="f9-dot-amber600" viewBox="0 0 4 4" refX="2" refY="2" markerWidth="4" markerHeight="4" markerUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="2" fill="#d97706"/>
+    </marker>
+    <marker id="f9-dot-amber400" viewBox="0 0 3 3" refX="1.5" refY="1.5" markerWidth="3" markerHeight="3" markerUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.5" fill="#fbbf24"/>
+    </marker>
+    <marker id="f9-dot-gray400" viewBox="0 0 3 3" refX="1.5" refY="1.5" markerWidth="3" markerHeight="3" markerUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.5" fill="#9ca3af"/>
+    </marker>
+    <marker id="f9-dot-gray300" viewBox="0 0 3 3" refX="1.5" refY="1.5" markerWidth="3" markerHeight="3" markerUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.5" fill="#d1d5db"/>
+    </marker>
+  </defs>
+
+  <text x="21" y="24" fill="#111827" font-size="15" font-weight="600">
+    <tspan x="21">doiim passes below 20% after US$3.5 billion of fees, </tspan>
+    <tspan x="21" dy="19">if it does not take the developer quarter</tspan>
+  </text>
+  <text x="21" y="62" fill="#4b5563" font-size="12">
+    <tspan x="21">Share of the tokens outside the DAO by cumulative protocol fees; </tspan>
+    <tspan x="21" dy="15">10 million tokens minted per 1,000 ETH, split four ways</tspan>
+  </text>
+
+  <!-- grid: y = 298 - 2.8 * percent; x = 49 + 88.6 * US$ billions -->
+  <g stroke="#e5e7eb" stroke-width="1">
+    <line x1="49" y1="130" x2="492" y2="130"/>
+    <line x1="49" y1="186" x2="492" y2="186"/>
+    <line x1="49" y1="242" x2="492" y2="242"/>
+  </g>
+  <line x1="49" y1="298" x2="492" y2="298" stroke="#9ca3af" stroke-width="1.25"/>
+  <g fill="#6b7280" font-size="11" text-anchor="end">
+    <text x="42" y="134">60%</text>
+    <text x="42" y="190">40%</text>
+    <text x="42" y="246">20%</text>
+    <text x="42" y="302">0%</text>
+  </g>
+  <g fill="#6b7280" font-size="11" text-anchor="middle">
+    <text x="49" y="316">0.0</text>
+    <text x="93.5" y="316">0.5</text>
+    <text x="137.5" y="316">1.0</text>
+    <text x="182" y="316">1.5</text>
+    <text x="226" y="316">2.0</text>
+    <text x="270.5" y="316">2.5</text>
+    <text x="315" y="316">3.0</text>
+    <text x="359" y="316">3.5</text>
+    <text x="403.5" y="316">4.0</text>
+    <text x="447.5" y="316">4.5</text>
+    <text x="492" y="316">5.0</text>
+  </g>
+  <text x="270.5" y="335" fill="#6b7280" font-size="12" text-anchor="middle">Cumulative protocol fees, US$ billions at US$5,000 per ETH</text>
+
+  <!-- 20% reference line -->
+  <line x1="49" y1="242" x2="492" y2="242" stroke="#6b7280" stroke-width="1.25" stroke-dasharray="5 4"/>
+  <text x="486" y="233" fill="#4b5563" font-size="12" text-anchor="end">20% line (CLARITY test)</text>
+
+  <!-- series: computed per round (1,000 rounds of 1,000 ETH), one point every 25 rounds -->
+  <!-- public round -->
+  <polyline fill="none" stroke="#d1d5db" stroke-width="1.5" stroke-linejoin="round" marker-start="url(#f9-dot-gray300)" marker-mid="url(#f9-dot-gray300)" marker-end="url(#f9-dot-gray300)"
+    points="49,270 60,273 71,275.5 82,277 93.5,278.5 104.5,280 115.5,281 126.5,282 137.5,283 148.5,283.5 160,284.5 171,285 182,285.5 193,286 204,286.5 215,286.5 226,287 237.5,287.5 248.5,287.5 259.5,288 270.5,288.5 281.5,288.5 292.5,289 303.5,289 315,289.5 326,289.5 337,289.5 348,290 359,290 370,290 381,290.5 392.5,290.5 403.5,290.5 414.5,291 425.5,291 436.5,291 447.5,291 459,291.5 470,291.5 481,291.5 492,291.5"/>
+  <!-- Futarchy -->
+  <polyline fill="none" stroke="#9ca3af" stroke-width="1.5" stroke-linejoin="round" marker-start="url(#f9-dot-gray400)" marker-mid="url(#f9-dot-gray400)" marker-end="url(#f9-dot-gray400)"
+    points="49,242 60,248 71,252.5 82,256.5 93.5,259.5 104.5,262 115.5,264 126.5,266 137.5,268 148.5,269 160,270.5 171,271.5 182,272.5 193,273.5 204,274.5 215,275.5 226,276 237.5,277 248.5,277.5 259.5,278 270.5,278.5 281.5,279 292.5,279.5 303.5,280 315,280.5 326,281 337,281.5 348,281.5 359,282 370,282.5 381,282.5 392.5,283 403.5,283 414.5,283.5 425.5,284 436.5,284 447.5,284.5 459,284.5 470,284.5 481,285 492,285"/>
+  <!-- payers, developers -->
+  <polyline fill="none" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="1.5 3" stroke-linejoin="round" marker-start="url(#f9-dot-gray400)" marker-mid="url(#f9-dot-gray400)" marker-end="url(#f9-dot-gray400)"
+    points="49,298 60,283 71,271 82,262 93.5,254.5 104.5,248 115.5,242.5 126.5,237.5 137.5,233.5 148.5,230 160,226.5 171,224 182,221 193,218.5 204,216.5 215,214.5 226,212.5 237.5,211 248.5,209.5 259.5,208 270.5,206.5 281.5,205 292.5,204 303.5,203 315,201.5 326,200.5 337,200 348,199 359,198 370,197 381,196.5 392.5,195.5 403.5,195 414.5,194 425.5,193.5 436.5,193 447.5,192.5 459,191.5 470,191 481,190.5 492,190"/>
+  <!-- doiim + developer quarter -->
+  <polyline fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 3" stroke-linejoin="round" marker-start="url(#f9-dot-amber400)" marker-mid="url(#f9-dot-amber400)" marker-end="url(#f9-dot-amber400)"
+    points="49,102 60,108 71,112.5 82,116.5 93.5,119.5 104.5,122 115.5,124 126.5,126 137.5,128 148.5,129 160,130.5 171,131.5 182,132.5 193,133.5 204,134.5 215,135.5 226,136 237.5,137 248.5,137.5 259.5,138 270.5,138.5 281.5,139 292.5,139.5 303.5,140 315,140.5 326,141 337,141.5 348,141.5 359,142 370,142.5 381,142.5 392.5,143 403.5,143 414.5,143.5 425.5,144 436.5,144 447.5,144.5 459,144.5 470,144.5 481,145 492,145"/>
+  <!-- doiim -->
+  <polyline fill="none" stroke="#d97706" stroke-width="2.5" stroke-linejoin="round" marker-start="url(#f9-dot-amber600)" marker-mid="url(#f9-dot-amber600)" marker-end="url(#f9-dot-amber600)"
+    points="49,102 60,123 71,139.5 82,152.5 93.5,163 104.5,172 115.5,180 126.5,186.5 137.5,192 148.5,197.5 160,202 171,206 182,209.5 193,213 204,216 215,219 226,221.5 237.5,224 248.5,226 259.5,228 270.5,230 281.5,232 292.5,233.5 303.5,235 315,237 326,238 337,239.5 348,241 359,242 370,243 381,244.5 392.5,245.5 403.5,246.5 414.5,247.5 425.5,248 436.5,249 447.5,250 459,251 470,251.5 481,252.5 492,253"/>
+  <!-- first round with doiim below 20%: round 700, 19.99% -->
+  <circle cx="359" cy="242" r="4.5" fill="none" stroke="#d97706" stroke-width="1.75"/>
+  <text x="359" y="261" fill="#111827" font-size="12" font-weight="600" text-anchor="middle">US$3.5 billion</text>
+
+  <!-- series labels at the right end -->
+  <g fill="#4b5563" font-size="12">
+    <text x="503" y="149">doiim + developer quarter</text>
+    <text x="503" y="194">payers, developers</text>
+    <text x="503" y="257" fill="#111827" font-weight="600">doiim</text>
+    <text x="503" y="289">Futarchy</text>
+    <text x="503" y="304">public round</text>
+  </g>
+</svg>

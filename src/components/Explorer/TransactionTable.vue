@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { shortAddress } from '@/utils/shortAddress';
 
 interface Transaction {
   id: string;
@@ -8,7 +9,7 @@ interface Transaction {
   seller?: string;
   buyer?: string | null;
   amount: string;
-  token: string;
+  token?: string;
   blockNumber: string;
   transactionHash: string;
 }
@@ -16,6 +17,7 @@ interface Transaction {
 interface Props {
   transactions: Transaction[];
   networkExplorerUrl: string;
+  tokenSymbol: string;
 }
 
 const props = defineProps<Props>();
@@ -46,10 +48,6 @@ const getTransactionTypeColor = (type: string) => {
     return: 'text-gray-600',
   };
   return colorMap[type as keyof typeof colorMap] || 'text-gray-600';
-};
-
-const formatAddress = (address: string) => {
-  return `${address.slice(0, 6)}...${address.slice(-4)}`;
 };
 
 const formatAmount = (amount: string, decimals: number = 18): string => {
@@ -136,7 +134,7 @@ const copyToClipboard = async (address: string, key: string) => {
                       "
                       title="Copiar"
                     >
-                      {{ formatAddress(transaction.seller) }}
+                      {{ shortAddress(transaction.seller, 6, '...') }}
                     </span>
                     <transition name="fade">
                       <span
@@ -161,7 +159,7 @@ const copyToClipboard = async (address: string, key: string) => {
                       "
                       title="Copiar"
                     >
-                      {{ formatAddress(transaction.buyer) }}
+                      {{ shortAddress(transaction.buyer, 6, '...') }}
                     </span>
                     <transition name="fade">
                       <span
@@ -177,7 +175,8 @@ const copyToClipboard = async (address: string, key: string) => {
             </td>
             <td class="py-4 px-4">
               <div class="text-sm font-semibold text-emerald-600">
-                {{ formatAmount(transaction.amount, 18) }} BRZ
+                {{ formatAmount(transaction.amount, 18) }}
+                {{ props.tokenSymbol }}
               </div>
             </td>
             <td class="py-4 px-4">
@@ -231,7 +230,7 @@ const copyToClipboard = async (address: string, key: string) => {
                 "
                 title="Copiar"
               >
-                {{ formatAddress(transaction.seller) }}
+                {{ shortAddress(transaction.seller, 6, '...') }}
               </span>
               <transition name="fade">
                 <span
@@ -253,7 +252,7 @@ const copyToClipboard = async (address: string, key: string) => {
                 "
                 title="Copiar"
               >
-                {{ formatAddress(transaction.buyer) }}
+                {{ shortAddress(transaction.buyer, 6, '...') }}
               </span>
               <transition name="fade">
                 <span
@@ -268,7 +267,8 @@ const copyToClipboard = async (address: string, key: string) => {
           <div class="text-sm">
             <span class="text-gray-600">Valor: </span>
             <span class="font-semibold text-emerald-600"
-              >{{ formatAmount(transaction.amount, 18) }} BRZ</span
+              >{{ formatAmount(transaction.amount, 18) }}
+              {{ props.tokenSymbol }}</span
             >
           </div>
           <div class="text-sm">

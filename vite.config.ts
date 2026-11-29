@@ -43,7 +43,10 @@ function getReleases(): {
       const releaseDate = sh(`git log -1 --format=%cs ${tag}`);
       const cid = sh(`git notes --ref=ipfs show ${tag}`).trim();
       const notes = sh(`git notes show ${tag}`).trim();
-      const title = sh(`git for-each-ref --format='%(contents:subject)' refs/tags/${tag}`);
+      const isAnnotated = sh(`git cat-file -t refs/tags/${tag}`) === 'tag';
+      const title = isAnnotated
+        ? sh(`git for-each-ref --format='%(contents:subject)' refs/tags/${tag}`)
+        : '';
       return {
         tag,
         ...(title ? { title } : {}),
@@ -76,7 +79,22 @@ export default defineConfig({
     },
     entries: ['index.html', 'src/**/*.{vue,ts,tsx,js,jsx}'],
   },
-  plugins: [vue(), vueJsx(), tailwindcss(), svgLoader()],
+  plugins: [
+    vue(),
+    vueJsx(),
+    tailwindcss(),
+    svgLoader(),
+    // Link previewers need an absolute image URL on the origin that serves this build;
+    // CI sets SITE_URL for PR previews, everything else points at production.
+    {
+      name: 'site-url',
+      transformIndexHtml: (html) =>
+        html.replaceAll(
+          '%SITE_URL%',
+          process.env.SITE_URL || 'https://p2pix.co/',
+        ),
+    },
+  ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { posts } from '@/blog/posts';
+import { computed } from 'vue';
+import { posts, renderPost } from '@/blog/posts';
 
 const props = defineProps<{ slug: string }>();
-const post = posts.find((item) => item.slug === props.slug);
+const post = computed(() => {
+  const found = posts.find((item) => item.slug === props.slug);
+  return found && { ...found, html: renderPost(found.markdown) };
+});
 </script>
 
 <template>
@@ -27,6 +31,7 @@ const post = posts.find((item) => item.slug === props.slug);
           <div class="h-0.5 bg-amber-400"></div>
           <div class="prose" v-html="post.html"></div>
         </template>
+        <p v-else class="text-gray-600">Post not found.</p>
       </article>
     </div>
   </div>
@@ -74,24 +79,36 @@ const post = posts.find((item) => item.slug === props.slug);
   @apply text-gray-900 underline decoration-amber-400 decoration-2 underline-offset-[3px] hover:bg-amber-100;
 }
 
-.prose :deep(img) {
-  @apply p-3 sm:p-4 rounded-lg border border-gray-200;
+/* Phones bleed a figure into the column padding: whole, at the largest size that fits. */
+.prose :deep(.figure) {
+  @apply block -mx-[18px] sm:mx-0;
 }
 
+.prose :deep(.figure svg) {
+  @apply w-full h-auto;
+}
+
+/* base.css resets font-weight on every element, which beats SVG presentation attributes. */
+.prose :deep(.figure [font-weight='600']),
+.prose :deep(.figure [font-weight='600'] *) {
+  @apply font-semibold;
+}
+
+/* Formulas and tables fit a phone too: smaller type there, formulas use the card's full width. */
 .prose :deep(math) {
-  @apply px-4 py-5 rounded-lg bg-gray-100 text-base sm:text-xl overflow-x-auto;
+  @apply -mx-[18px] sm:mx-0 px-2 sm:px-4 py-5 rounded-lg bg-gray-100 text-[3.4vw] sm:text-xl overflow-x-auto;
 }
 
 .prose :deep(table) {
-  @apply block overflow-x-auto text-sm;
+  @apply block overflow-x-auto text-xs sm:text-sm;
 }
 
 .prose :deep(th) {
-  @apply py-2.5 pr-3 text-left align-bottom font-semibold border-b-2 border-amber-400;
+  @apply py-2.5 pr-2 sm:pr-3 text-left align-bottom font-semibold border-b-2 border-amber-400 [overflow-wrap:anywhere] sm:[overflow-wrap:normal];
 }
 
 .prose :deep(td) {
-  @apply py-2.5 pr-3 align-top border-b border-gray-200;
+  @apply py-2.5 pr-2 sm:pr-3 align-top border-b border-gray-200 [overflow-wrap:anywhere] sm:[overflow-wrap:normal];
 }
 
 .prose :deep(ol) {

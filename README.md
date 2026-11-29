@@ -7,7 +7,7 @@ This application aims to create a democratic and secure solution for the purchas
 
 # Design, security & trust
 
-P2Pix is a **self-custody** dApp: for injected-EOA and WebAuthn passkey wallets, keys and signing stay on your device. Email/social login (Reown AUTH) is the exception — it uses a Reown-managed signer, not self-custody (see Trusted parties below). Because releasing an escrow still relies on several **trusted third parties**, each one is listed plainly in [Trusted parties & attestation](#trusted-parties--attestation) and in [`SECURITY.md`](./SECURITY.md); a trust-minimized version is in active development — see [Roadmap: trust minimization](#roadmap-trust-minimization).
+P2Pix is a **self-custody** dApp: for injected-EOA and WebAuthn passkey wallets, keys and signing stay on your device. Email/Google login (Magic) is the exception — Magic holds that login key, not self-custody (see Trusted parties below). Because releasing an escrow still relies on several **trusted third parties**, each one is listed plainly in [Trusted parties & attestation](#trusted-parties--attestation) and in [`SECURITY.md`](./SECURITY.md); a trust-minimized version is in active development — see [Roadmap: trust minimization](#roadmap-trust-minimization).
 
 # Table of Contents
 
@@ -41,15 +41,18 @@ See [Vite Configuration Reference](https://vitejs.dev/config/).
 
 ### Environment variables
 
-Create a `.env` file with the three variables the build reads:
+Create a `.env` file with these variables the build reads:
 
 | Var | Purpose |
 | --- | --- |
-| `VITE_APP_ENV` | `production` selects Ethereum mainnet + Arbitrum One and the production oracle (`api.p2pix.co`); any other value selects Sepolia + Rootstock Testnet and the demo hosts |
-| `VITE_REOWN_PROJECT_ID` | Reown AppKit project id (required; the app throws at startup without it) |
+| `VITE_APP_ENV` | `production` selects mainnet and the production prover (`api.p2pix.co`); any other value selects testnet and the demo hosts |
+| `VITE_PIX_API_URL` | Prover URL |
+| `VITE_WALLETCONNECT_PROJECT_ID` | WalletConnect project id |
+| `VITE_MAGIC_PUBLISHABLE_KEY` | Magic publishable key; enables email and social login. Optional |
+| `VITE_PASSKEY_RP_ID` | Optional WebAuthn RP id override. |
 | `VITE_PIMLICO_SPONSORSHIP_POLICY_ID` | Pimlico sponsorship policy; enables the smart-account rail and therefore passkey login |
 
-RPC, bundler and subgraph URLs and token addresses are set in `src/config/networks.ts` (see [`ARCHITECTURE.md`](./ARCHITECTURE.md)); contract addresses are read from the smart-contracts submodule's deployments.
+RPC, bundler and subgraph URLs and token addresses are set in `src/config/networks.ts` (see [`ARCHITECTURE.md`](./ARCHITECTURE.md)); contract addresses — and which networks are listed at all — come from the smart-contracts submodule's `deploys/*.json`, so an un-deployed network is not offered.
 
 ## Build Setup
 
@@ -85,26 +88,24 @@ bun run lint
 Release flow:
 
 ```sh
-git tag -a 0.x.y -m "Release version x.y.z"      # tag the release commit
+git tag -a x.y.z -m "Release version x.y.z"      # tag the release commit
 bun run build                                      # build dist/
 ipfs add -r dist                                   # pin build, get CID
 git notes --ref=ipfs add -m "<cid>" x.y.z         # record CID as deploy metadata (no tag rewrite)
-git push origin 0.x.y refs/notes/ipfs:refs/notes/ipfs
+git notes add -m "<release notes>" x.y.z          # optional changelog shown on the Versions page
+git push origin x.y.z refs/notes/ipfs:refs/notes/ipfs refs/notes/commits:refs/notes/commits
 ```
 
-The CID is recorded per tag: anyone can check that the build they loaded matches the note. CIDs live in `git notes --ref=ipfs` — never in the repo or the tag message — so history stays clean and a wrong CID is fixed with `git notes --ref=ipfs add -f` (no force-push of tags). The Versions page derives its list from `git tag` and links each release to IPFS.
+The CID is recorded per tag: anyone can check that the build they loaded matches the note. CIDs live in `git notes --ref=ipfs` and release notes in the default `refs/notes/commits` — never in the repo or the tag message — so history stays clean and a wrong CID is fixed with `git notes --ref=ipfs add -f` (no force-push of tags). The Versions page derives its list from `git tag` and links each release to IPFS. Tag with `-a`: a lightweight tag has no message, so the Versions page would show the commit subject as the release title.
 
 ## Trusted parties & attestation
 
-P2Pix is self-custodial for signing on injected-EOA and WebAuthn passkey wallets, but releasing an escrow still depends on infrastructure run by third parties (Reown AUTH email/social login is a Reown-managed signer, not you). We disclose every one of these plainly, with no silent trust:
+P2Pix is self-custodial for signing on injected-EOA and WebAuthn passkey wallets, but releasing an escrow still depends on infrastructure run by third parties (Magic email/Google login holds the login key, not you; WalletConnect uses Reown's relay, contacted only when you use it). We disclose every one of these plainly, with no silent trust:
 
 - **What we rely on, and your escape paths** — [`SECURITY.md`](./SECURITY.md).
 - **The design principles behind these tradeoffs** — [`DESIGN.md`](./DESIGN.md).
-- **How the oracle, zkPix, and the rest of the stack actually work** — [`ARCHITECTURE.md`](./ARCHITECTURE.md).
+- **How the prover, zkPix, and the rest of the stack actually work** — [`ARCHITECTURE.md`](./ARCHITECTURE.md).
 
 ## Roadmap: trust minimization
 
-PIX is **fiat** settlement, so _some_ trust is structurally unavoidable. Two routes end release's dependence on the P2Pix oracle:
-
-- **Bacen-issued attestation** — the primary plan: Banco Central signs the Pix confirmation itself. This is an open upstream request, [bacen/pix-api#61](https://github.com/bacen/pix-api/issues/61), and the deployed contracts already accept it once Bacen's signer is added on-chain.
-- **zkPix (zkTLS)** — the fallback: a cryptographic proof of the bank's own confirmation, rather than blind trust in a P2Pix key.
+PIX is **fiat** settlement, so _some_ trust is structurally unavoidable. `zkPix` (zkTLS) shrinks that trust to a cryptographic proof of the bank's own confirmation rather than blind trust in a P2Pix key. The prover walkaway requirements and the rest of the trust-minimization work are tracked openly in [`SECURITY.md`](./SECURITY.md).

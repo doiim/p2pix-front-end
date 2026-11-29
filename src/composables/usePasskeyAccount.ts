@@ -1,32 +1,65 @@
 import { computed, ref } from 'vue';
+import { useQuery } from '@tanstack/vue-query';
 import {
   getTokenBalances,
   type TokenBalance,
 } from '@doiim/passkeys/smart-account';
-import { encodeFunctionData, erc20Abi, type Address, type Hex } from 'viem';
-
-import { isAaAvailable } from '@/blockchain/aa/aaContext';
-import { getActiveAaContext } from '@/blockchain/aa/operations';
-import { getAaOwnerKind, readPasskeySession } from '@/blockchain/aa/session';
-import type { AaCall } from '@/blockchain/aa/types';
 import {
-  prepareErc20PaymasterQuote,
-  sendPreparedErc20UserOperation,
-} from '@/blockchain/aa/paymasters/erc20';
-import { getCurrentAccount, getPublicClient } from '@/blockchain/provider';
-import { useUser } from '@/composables/useUser';
-import { TokenEnum } from '@/model/NetworkEnum';
+  encodeFunctionData,
+  erc20Abi,
+  isAddressEqual,
+  type Address,
+  type Hex,
+} from 'viem';
 
-type SweepResult = {
-  userOpHash: Hex;
-  swept: {
-    eth: bigint;
-    tokens: TokenBalance[];
-  };
+import { getAaOwnerKind, isAaAvailable } from '@/blockchain/aa/aaContext';
+import type { AaOutflow } from '@/blockchain/aa/operations';
+import { getSender, sendContractCalls } from '@/blockchain/send';
+import {
+  discoverBalances,
+  watchedTokens,
+  type DiscoveredBalances,
+} from '@/blockchain/balanceDiscovery';
+import type { AaCall } from '@/blockchain/aa/types';
+import { getCurrentAccount, getPublicClient } from '@/blockchain/provider';
+import { appendHistory } from '@/composables/account/userOpHistory';
+import { useUser } from '@/composables/useUser';
+import { UserFacingError, walletErrorMessage } from '@/utils/walletPrompts';
+import { Networks } from '@/config/networks';
+import { TokenEnum, type NetworkConfig } from '@/model/NetworkEnum';
+import { queryKeyRoots } from '@/queries/keys';
+import { useWalletAddress } from '@/queries/wallet';
+import { getNetworkImage, getTokenImage } from '@/utils/imagesPath';
+
+export type SendParams = {
+  /** Symbol of the ERC-20 to move (the configured token or a swap token); absent means the native coin. */
+  token?: string;
+  amount: bigint;
+  to: Address;
 };
 
-const FEE_HEADROOM_BPS = 2_000n;
-const BPS_DENOMINATOR = 10_000n;
+export type SendResult = { userOpHash: Hex; txHash?: Hex };
+
+type Balances = {
+  owner: Address;
+  network: NetworkConfig;
+  result: { eth: bigint; tokens: TokenBalance[] };
+};
+
+/** The read entry for a token, matched by address rather than by list position. */
+const balanceAt = (tokens: TokenBalance[], address: Address) => {
+  const needle = address.toLowerCase();
+  return tokens.find((token) => token.address.toLowerCase() === needle);
+};
+
+const findAddress = (network: NetworkConfig, symbol: string) =>
+  watchedTokens(network).find((token) => token.symbol === symbol)?.address;
+
+const addressOf = (network: NetworkConfig, symbol: string): Address => {
+  const address = findAddress(network, symbol);
+  if (!address) throw new Error(`Token desconhecido: ${symbol}`);
+  return address;
+};
 
 const tokenTransfer = (
   token: Address,
@@ -42,141 +75,255 @@ const tokenTransfer = (
   }),
 });
 
+/** `funds` carries the whole read: the sent token and the native coin differ. */
+const assertSendFunds = (params: SendParams, funds: Balances): void => {
+  const held =
+    params.token === undefined
+      ? funds.result.eth
+      : (balanceAt(funds.result.tokens, addressOf(funds.network, params.token))
+          ?.balance ?? 0n);
+  if (held < params.amount) {
+    throw new UserFacingError(
+      params.token === undefined
+        ? 'Saldo insuficiente'
+        : `Saldo de ${params.token} insuficiente`,
+    );
+  }
+};
+
+// Module-level state: the account page and every screen inside it share one
+// instance (same pattern as useUser). Balances live in the vue-query cache.
+const busy = ref(false);
+/** A send submitted (UserOperation or transaction) and waiting for its receipt. */
+const sending = ref(false);
+const error = ref<string | null>(null);
+let discoveryToken = 0;
+const discoveries = ref(0);
+const discovering = computed(() => discoveries.value > 0);
+// Every network, not just the selected one: funds left on another chain.
+const discovered = ref<DiscoveredBalances | null>(null);
+
+/** One send on whichever rail the connection has (see `sendContractCalls`), from the funds it was checked against. */
+const sendCall = async (
+  funds: Balances,
+  call: AaCall,
+  outflow?: AaOutflow,
+): Promise<SendResult> => {
+  const sender = await getSender();
+  if (
+    sender.chainId !== funds.network.id ||
+    !isAddressEqual(sender.address, funds.owner)
+  ) {
+    throw new UserFacingError('A conta ou a rede mudou; tente novamente');
+  }
+  const result = await sendContractCalls(sender, [call], {
+    outflow,
+    onSent: () => (sending.value = true),
+  });
+  if (!result.success) {
+    // The send reached the chain and failed there: the hash is how the user finds it.
+    throw new UserFacingError(`Envio não concluído na rede: ${result.hash}`);
+  }
+  // On the wallet rail there is no UserOperation: the transaction hash names the send.
+  return { userOpHash: result.hash, txHash: result.receipt.transactionHash };
+};
+
 export function usePasskeyAccount() {
   const user = useUser();
-  const busy = ref(false);
-  const error = ref<string | null>(null);
-  const lastUserOpHash = ref<string | null>(null);
-  const balances = ref<TokenBalance[]>([]);
-  const ethBalance = ref<bigint>(0n);
-  const smartAccountAddress = ref<Address | null>(
-    user.walletAddress.value ??
-      readPasskeySession()?.smartAccountAddress ??
-      null,
+  const walletAddress = useWalletAddress();
+
+  // Every connected account has the panel: its own address, or its Kernel.
+  const isReady = computed(() => Boolean(walletAddress.value));
+  // Passkey and Magic sessions on a network with the smart-account rail.
+  // Reading walletAddress keeps this reactive to connector switches.
+  const isSmartAccount = computed(
+    () =>
+      Boolean(walletAddress.value) &&
+      isAaAvailable(user.network.value) &&
+      Boolean(getAaOwnerKind(getCurrentAccount().connector?.id)),
   );
 
-  const isReady = computed(() => {
-    if (!isAaAvailable(user.network.value)) return false;
-    // The wallet address is part of the readiness check on purpose: a null
-    // address means the AA smart account never resolved, so the account is
-    // not actually usable even when an owner kind exists. Including it here
-    // also keeps the reactive dependency live — the read determines the
-    // result, so no minifier can legally drop it.
-    return (
-      Boolean(user.walletAddress.value) &&
-      Boolean(getAaOwnerKind(getCurrentAccount().connector?.id))
+  // `chainId` and `owner` are the query key's values: a read keyed on one
+  // network or account never stores another one's balances under its key.
+  const readBalances = async (
+    chainId: number = user.network.value.id,
+    owner: Address | null = walletAddress.value,
+  ): Promise<Balances> => {
+    const network = Networks.find((n) => n.id === chainId);
+    if (!owner || !network) throw new Error('Carteira não conectada');
+    const result = await getTokenBalances(
+      getPublicClient(network.id),
+      owner,
+      watchedTokens(network).map((token) => token.address),
     );
+    return { owner, network, result };
+  };
+
+  // The key carries the chain, so a read that resolves after a network switch
+  // lands under the old key instead of overwriting the current one.
+  const balancesQuery = useQuery({
+    queryKey: computed(
+      () =>
+        [
+          ...queryKeyRoots.passkeyBalances,
+          user.network.value.id,
+          walletAddress.value,
+        ] as const,
+    ),
+    queryFn: async ({ queryKey: [, chainId, owner] }) => {
+      const { result } = await readBalances(chainId, owner);
+      return { eth: result.eth, tokens: result.tokens };
+    },
+    enabled: isReady,
+    retry: false,
   });
 
-  const getAaClient = async () => {
-    const context = await getActiveAaContext();
-    if (!context) throw new Error('Contexto da conta inteligente indisponível');
-    smartAccountAddress.value = context.account.address;
-    return context;
-  };
+  const balances = computed(() => balancesQuery.data.value?.tokens ?? []);
+  const ethBalance = computed(() => balancesQuery.data.value?.eth ?? 0n);
+  // Stays false on a failed read on purpose: consumers must show the failure
+  // (`balanceError`), never the loading state, when a read fails.
+  const balancesLoaded = computed(() => Boolean(balancesQuery.data.value));
 
-  const readBalances = async () => {
-    const context = await getAaClient();
-    const paymasterToken = context.network.tokens[TokenEnum.BRZ].address;
-    const result = await getTokenBalances(
-      getPublicClient(),
-      context.account.address,
-      [paymasterToken],
-    );
-    return { context, paymasterToken, result };
+  // No token means the chain's native coin, which has its own read.
+  const tokenRead = (token: string) => {
+    const address = findAddress(user.network.value, token);
+    return address && balanceAt(balances.value, address);
   };
+  const symbolOf = (token?: string): string =>
+    token ?? user.network.value.nativeCurrency.symbol;
+  const decimalsOf = (token?: string): number =>
+    (token === undefined ? undefined : tokenRead(token)?.decimals) ??
+    user.network.value.nativeCurrency.decimals;
+  const balanceOf = (token?: string): bigint =>
+    token ? (tokenRead(token)?.balance ?? 0n) : ethBalance.value;
+  // The configured token, the swap tokens in config order, then the native coin.
+  const assets = computed(() =>
+    [
+      ...watchedTokens(user.network.value).map(({ symbol }) => symbol),
+      undefined,
+    ].map((token) => ({
+      token,
+      symbol: symbolOf(token),
+      image: token
+        ? getTokenImage(token)
+        : getNetworkImage(user.network.value.name),
+    })),
+  );
+
+  // The read's own failure, per query key: `error` belongs to the send flow, and
+  // a failure of a previous network or account is not this one's.
+  const balanceError = computed(() => balancesQuery.isError.value);
+  // The poll skips a tick while a read is in flight.
+  const reading = computed(() => balancesQuery.isFetching.value);
 
   const refreshBalances = async (): Promise<void> => {
+    const result = await balancesQuery.refetch();
+    if (result.error)
+      console.error('[account] balance read failed', result.error);
+  };
+
+  // Reads every network, so it runs on demand, never on each balance poll.
+  const refreshDiscovered = async (): Promise<void> => {
+    const owner = walletAddress.value;
+    if (!owner) return;
+    discoveryToken += 1;
+    const token = discoveryToken;
+    discoveries.value += 1;
     try {
-      const { result } = await readBalances();
-      ethBalance.value = result.eth;
-      balances.value = result.tokens;
-    } catch (cause) {
-      error.value =
-        cause instanceof Error ? cause.message : 'Falha ao buscar os saldos';
+      const found = await discoverBalances(owner);
+      // Only the latest request may land, and only for the same session.
+      if (token === discoveryToken && walletAddress.value === owner)
+        discovered.value = found;
+    } finally {
+      discoveries.value -= 1;
     }
   };
 
-  const sweep = async (recipient: Address): Promise<SweepResult | null> => {
+  const explorerTxUrl = (
+    hash: Hex,
+    network = user.network.value,
+  ): string | null => {
+    const base = network.blockExplorers?.default.url;
+    return base ? `${base.replace(/\/$/, '')}/tx/${hash}` : null;
+  };
+
+  const send = async (params: SendParams): Promise<SendResult | null> => {
+    if (busy.value) return null;
     busy.value = true;
     error.value = null;
-    lastUserOpHash.value = null;
     try {
-      const { context, paymasterToken, result } = await readBalances();
-      const tokenBalance = result.tokens[0];
-      if (!tokenBalance || tokenBalance.balance === 0n) {
-        throw new Error(
-          'É necessário saldo em BRZ para pagar o gás da varredura',
-        );
+      const funds = await readBalances();
+      assertSendFunds(params, funds);
+      const token =
+        params.token === undefined
+          ? undefined
+          : addressOf(funds.network, params.token);
+      const call: AaCall = token
+        ? tokenTransfer(token, params.to, params.amount)
+        : { to: params.to, value: params.amount, data: '0x' };
+      const sent = await sendCall(
+        funds,
+        call,
+        token ? { token, amount: params.amount } : undefined,
+      );
+      // ponytail: history only knows TokenEnum; a swap-token send is not logged
+      // (it would read as native coin); widen the entry type when Activity shows swap tokens.
+      const logged = Object.values(TokenEnum).find((t) => t === params.token);
+      if (params.token === undefined || logged) {
+        appendHistory({
+          id: sent.userOpHash,
+          token: logged,
+          amount: params.amount.toString(),
+          to: params.to,
+          from: funds.owner,
+          chainId: funds.network.id,
+          timestamp: Date.now(),
+          txHash: sent.txHash,
+        });
       }
-
-      const nativeCall: AaCall[] =
-        result.eth > 0n
-          ? [{ to: recipient, value: result.eth, data: '0x' }]
-          : [];
-
-      // Probe with a non-zero amount so the transfer has the same gas shape as
-      // the real call: only zero-vs-non-zero changes the recipient's SSTORE
-      // cost, not the amount itself. It cannot be the whole balance, though —
-      // the probe is simulated, and an account that just sent everything has
-      // nothing left to pay the paymaster's postOp charge with. Sending most
-      // of it keeps the shape and leaves the simulation solvent. The exact
-      // operation is prepared again once the real reserve is known.
-      const probeAmount = (tokenBalance.balance * 9n) / 10n;
-      const probe = await prepareErc20PaymasterQuote(context, [
-        tokenTransfer(paymasterToken, recipient, probeAmount),
-        ...nativeCall,
-      ]);
-      const feeReserve =
-        probe.costInToken +
-        (probe.costInToken * FEE_HEADROOM_BPS) / BPS_DENOMINATOR;
-      if (tokenBalance.balance <= feeReserve) {
-        throw new Error('O saldo em BRZ não cobre o gás da varredura');
-      }
-
-      const transferAmount = tokenBalance.balance - feeReserve;
-      const quote = await prepareErc20PaymasterQuote(context, [
-        tokenTransfer(paymasterToken, recipient, transferAmount),
-        ...nativeCall,
-      ]);
-      if (quote.costInToken > feeReserve) {
-        throw new Error(
-          'O gás da varredura mudou; atualize os saldos e tente novamente',
-        );
-      }
-
-      const userOpHash = await sendPreparedErc20UserOperation(context, quote);
-      const receipt = await context.erc20Client.waitForUserOperationReceipt({
-        hash: userOpHash,
-      });
-      if (!receipt.success)
-        throw new Error(`Falha na varredura: ${userOpHash}`);
-
-      lastUserOpHash.value = userOpHash;
-      return {
-        userOpHash,
-        swept: {
-          eth: result.eth,
-          tokens: [{ ...tokenBalance, balance: transferAmount }],
-        },
-      };
+      await refreshBalances();
+      void refreshDiscovered();
+      return sent;
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Falha ao varrer';
+      console.error('[account] send failed', cause);
+      error.value = walletErrorMessage(cause, 'Não foi possível enviar.');
       return null;
     } finally {
       busy.value = false;
+      sending.value = false;
     }
+  };
+
+  /** Forget the error of the previous chain/session; the balances are keyed
+   * by both, so they need no clearing. */
+  const reset = (): void => {
+    discovered.value = null;
+    error.value = null;
   };
 
   return {
     busy,
+    sending,
     error,
-    lastUserOpHash,
+    balanceError,
+    balancesLoaded,
     balances,
     ethBalance,
-    smartAccountAddress,
+    discovered,
+    // The connected address (the Kernel on smart-account sessions): one source.
+    smartAccountAddress: walletAddress,
+    reading,
+    discovering,
     isReady,
-    sweep,
+    isSmartAccount,
+    symbolOf,
+    decimalsOf,
+    balanceOf,
+    assets,
+    send,
     refreshBalances,
+    refreshDiscovered,
+    explorerTxUrl,
+    reset,
   };
 }

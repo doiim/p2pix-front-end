@@ -1,15 +1,18 @@
-import { getContract } from './provider';
+import { getContract, getPublicClient } from './provider';
 import { p2PixAbi } from './abi';
-import { getActiveAaContext, sendAaOperation } from './aa/operations';
 import type { AaCall } from './aa/types';
+import { findAllowlistProof } from './allowlist';
+import { getSender, sendContractCalls, type Sender } from './send';
+import { causeChain } from './reputation';
+import { NotLockBuyerError, type PixProof } from '@/utils/pixProof';
 import {
   type Abi,
   type ContractFunctionReturnType,
+  ContractFunctionRevertedError,
   decodeEventLog,
   encodeFunctionData,
   parseEther,
   type Address,
-  type Hex,
   type Log,
   type TransactionReceipt,
 } from 'viem';
@@ -97,162 +100,153 @@ export const toLock = (
 export const addLock = async (
   sellerAddress: Address,
   tokenAddress: Address,
-  amount: number,
+  amount: bigint,
+  skipAllowlist = false,
 ): Promise<bigint> => {
-  const { address, abi, wallet, client, account } = await getContract();
-  const parsedAmount = parseEther(amount.toString());
-  const aa = await getActiveAaContext();
-
-  if (aa) {
-    const call: AaCall = {
-      to: address,
-      data: encodeFunctionData({
-        abi: abi as Abi,
-        functionName: 'lock',
-        args: [sellerAddress, tokenAddress, parsedAmount, [], []],
-      }),
-      value: 0n,
-    };
-    const aaReceipt = await sendAaOperation(aa, [call], tokenAddress);
-    if (!aaReceipt.success) {
-      throw new Error(`AA lock failed: ${aaReceipt.receipt.transactionHash}`);
-    }
-
-    return getLockIdFromLogs(
-      abi,
-      aaReceipt.logs,
-      aa.account.address,
-      sellerAddress,
-      parsedAmount,
-      address,
-    );
-  }
-
-  if (!wallet) throw new Error('Wallet not connected');
-  if (!account) throw new Error('Account not available');
-
-  const { request } = await client.simulateContract({
-    address,
-    abi,
-    functionName: 'lock',
-    args: [sellerAddress, tokenAddress, parsedAmount, [], []],
-    account,
-  });
-  const hash = await wallet.writeContract(request);
-  const receipt = await client.waitForTransactionReceipt({ hash });
-  if (receipt.status !== 'success') {
-    throw new Error(`Transaction failed: ${receipt.transactionHash}`);
-  }
+  const from = await getSender();
+  const { address, abi } = await getContract();
+  // The proof only lifts a limit: when the lookup fails, the lock goes without
+  // it and the contract applies the reputation limit.
+  const proof = skipAllowlist
+    ? []
+    : await findAllowlistProof(sellerAddress, from.address).catch(
+        (cause: unknown) => {
+          console.error('[allowlist] proof lookup failed; no proof', cause);
+          return [];
+        },
+      );
 
   // `lockID = ++lockCounter` is global, so a simulated return value belongs to
   // whichever lock lands first. Read the id our own tx actually wrote.
-  return getLockIdFromLogs(
-    abi,
-    receipt.logs,
-    account,
-    sellerAddress,
-    parsedAmount,
-    address,
-  );
-};
-
-export const withdrawDeposit = async (
-  amount: string,
-  token: Address,
-): Promise<boolean> => {
-  const { address, abi, wallet, client, account } = await getContract();
-  const parsedAmount = parseEther(amount);
-  const aa = await getActiveAaContext();
-
-  if (aa) {
-    const call: AaCall = {
-      to: address,
-      data: encodeFunctionData({
-        abi: abi as Abi,
-        functionName: 'withdraw',
-        args: [token, parsedAmount, []],
-      }),
-      value: 0n,
-    };
-    const aaReceipt = await sendAaOperation(aa, [call], token);
-    return aaReceipt.success;
+  const { sender, success, receipt, logs } = await sendContractCalls(from, [
+    {
+      address,
+      abi,
+      functionName: 'lock',
+      args: [sellerAddress, tokenAddress, amount, proof, []],
+    },
+  ]);
+  if (!success) {
+    throw new Error(`Falha na reserva: ${receipt.transactionHash}`);
   }
 
-  if (!wallet) throw new Error('Wallet not connected');
-  if (!account) throw new Error('Account not available');
-
-  const { request } = await client.simulateContract({
-    address,
-    abi,
-    functionName: 'withdraw',
-    args: [token, parsedAmount, []],
-    account,
-  });
-  const hash = await wallet.writeContract(request);
-  const receipt = await client.waitForTransactionReceipt({ hash });
-  return receipt.status === 'success';
+  return getLockIdFromLogs(abi, logs, sender, sellerAddress, amount, address);
 };
 
-export const releaseLock = async (
-  lockID: bigint,
-  pixTimestamp: Hex,
-  signature: Hex,
-): Promise<TransactionReceipt> => {
-  const { address, abi, wallet, client, account } = await getContract();
-  const aa = await getActiveAaContext();
+/** `sender` is resolved by the caller, before it reads anything for the call. */
+export const withdrawDeposit = async (
+  sender: Sender,
+  amount: string,
+  token: Address,
+  expiredLocks: bigint[] = [],
+): Promise<boolean> => {
+  const { address, abi } = await getContract();
+  const { success } = await sendContractCalls(sender, [
+    {
+      address,
+      abi,
+      functionName: 'withdraw',
+      args: [token, parseEther(amount), expiredLocks],
+    },
+  ]);
+  return success;
+};
 
-  if (aa) {
-    const lock = await client.readContract({
+/**
+ * `release` always pays the lock's buyer, whoever submits it; only the buyer's
+ * own account should spend gas on it.
+ */
+export const getBuyerLock = async (lockID: bigint, buyer: Address) => {
+  const { address, abi, client } = await getContract(true);
+  const lock = toLock(
+    await client.readContract({
       address,
       abi,
       functionName: 'mapLocks',
       args: [lockID],
-    });
-    const { token: lockToken, buyerAddress } = toLock(lock);
-    if (buyerAddress.toLowerCase() !== aa.account.address.toLowerCase()) {
-      throw new Error('Active smart account is not the buyer of this lock');
-    }
-
-    const call: AaCall = {
-      to: address,
-      data: encodeFunctionData({
-        abi: abi as Abi,
-        functionName: 'release',
-        args: [lockID, pixTimestamp, signature],
-      }),
-      value: 0n,
-    };
-    const aaReceipt = await sendAaOperation(aa, [call], lockToken);
-    if (!aaReceipt.success) {
-      throw new Error(
-        `AA release failed: ${aaReceipt.receipt.transactionHash}`,
-      );
-    }
-    return aaReceipt.receipt;
+    }),
+  );
+  if (lock.buyerAddress.toLowerCase() !== buyer.toLowerCase()) {
+    throw new NotLockBuyerError();
   }
+  return lock;
+};
 
-  if (!wallet) throw new Error('Wallet not connected');
-  if (!account) throw new Error('Account not available');
+/** The `release` call itself, for batching with the calls that follow it. */
+export const releaseCall = async (
+  lockID: bigint,
+  proof: PixProof,
+): Promise<AaCall> => {
+  const { address, abi } = await getContract(true);
+  return {
+    to: address,
+    data: encodeFunctionData({
+      abi: abi as Abi,
+      functionName: 'release',
+      args: [lockID, proof],
+    }),
+    value: 0n,
+  };
+};
 
-  // The released signature covers only pixTarget/amount/timestamp, so it also
-  // validates against someone else's lock and would pay out to their buyer.
-  const lock = await client.readContract({
-    address,
-    abi,
-    functionName: 'mapLocks',
-    args: [lockID],
+/**
+ * A UserOperation that failed carries no revert reason; simulating `release`
+ * from the same smart account names it. If the simulation passes (the state
+ * changed since), `failure` stays the generic one.
+ */
+const explainReleaseFailure = async (
+  sender: Sender,
+  release: { address: Address; abi: Abi; args: readonly [bigint, PixProof] },
+  failure: Error,
+): Promise<Error> => {
+  const simulated = await getPublicClient(sender.chainId)
+    .simulateContract({
+      account: sender.address,
+      address: release.address,
+      abi: release.abi,
+      functionName: 'release',
+      args: release.args,
+    })
+    .then(
+      () => null,
+      (cause: unknown) => cause,
+    );
+  const reverted = causeChain(simulated, 10).some(
+    (e) => e instanceof ContractFunctionRevertedError,
+  );
+  return reverted ? new Error(failure.message, { cause: simulated }) : failure;
+};
+
+/**
+ * Releases the lock with the prover's proof of Pix payment. `afterRelease`
+ * calls ride in the same UserOperation as the release (the
+ * smart-account rail only), e.g. the swap's approve + pre-signature.
+ */
+export const releaseLock = async (
+  lockID: bigint,
+  proof: PixProof,
+  afterRelease: readonly AaCall[] = [],
+): Promise<TransactionReceipt> => {
+  const sender = await getSender();
+  const { address, abi } = await getContract();
+  await getBuyerLock(lockID, sender.address);
+
+  // The swap's approve + pre-signature ride the release UserOperation: smart account only.
+  const release = { address, abi, args: [lockID, proof] } as const;
+  const { success, receipt } = await sendContractCalls(
+    sender,
+    [{ ...release, functionName: 'release' }, ...afterRelease],
+    { aaOnly: afterRelease.length > 0 },
+  ).catch(async (cause) => {
+    throw sender.isSmartAccount
+      ? await explainReleaseFailure(sender, release, cause)
+      : cause;
   });
-  if (toLock(lock).buyerAddress.toLowerCase() !== account.toLowerCase()) {
-    throw new Error('Connected account is not the buyer of this lock');
+  if (!success) {
+    const failure = new Error(`Falha na liberação: ${receipt.transactionHash}`);
+    throw sender.isSmartAccount
+      ? await explainReleaseFailure(sender, release, failure)
+      : failure;
   }
-
-  const { request } = await client.simulateContract({
-    address,
-    abi,
-    functionName: 'release',
-    args: [lockID, pixTimestamp, signature],
-    account,
-  });
-  const hash = await wallet.writeContract(request);
-  return client.waitForTransactionReceipt({ hash });
+  return receipt;
 };

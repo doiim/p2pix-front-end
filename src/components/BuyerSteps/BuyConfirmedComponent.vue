@@ -1,88 +1,205 @@
 <script setup lang="ts">
-import { withdrawDeposit } from '@/blockchain/buyerMethods';
 import {
-  getActiveLockAmount,
-  listAllTransactionByWalletAddress,
-  listValidDepositTransactionsByWalletAddress,
-} from '@/blockchain/wallet';
+  getCurrentAccount,
+  getPublicClient,
+  getWalletClient,
+} from '@/blockchain/provider';
+import CustomAlert from '@/components/ui/CustomAlert.vue';
 import CustomButton from '@/components/ui/CustomButton.vue';
-import type { ValidDeposit } from '@/model/ValidDeposit';
-import type { WalletTransaction } from '@/model/WalletTransaction';
 import { useUser } from '@/composables/useUser';
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import ListingComponent from '@/components/ListingComponent/ListingComponent.vue';
+import ReputationNewLimitLine from '@/components/BuyerSteps/Reputation/ReputationNewLimitLine.vue';
+import type { LimitChange } from '@/utils/reputation';
+import SwapOrderStatus from '@/components/Swap/SwapOrderStatus.vue';
+import { cancelSwap, requoteSwap } from '@/blockchain/swap';
+import { findSwapToken } from '@/model/BuyToken';
+import { erc20Abi, type Hex } from 'viem';
+import { isUserRejection } from '@/utils/walletPrompts';
+import {
+  useSellerLockStateQuery,
+  useWalletDepositsQuery,
+  useWalletAddress,
+  useWalletTransactionsQuery,
+} from '@/queries/wallet';
+import { useWithdrawDepositMutation } from '@/queries/mutations';
 
 // props
 const props = defineProps<{
   tokenAmount: number | undefined;
-  isCurrentStep: boolean;
+  newLimit: LimitChange | null;
+  /** Present when the buyer asked for another token after the release; `brzWei` is the configured token it released. */
+  swap?: { uid: Hex | null; token: string; brzWei: bigint; failure?: string };
+  /** Rendered inside the offer column: the layout already shows the hero. */
+  embedded?: boolean;
 }>();
 
 const user = useUser();
-const { walletAddress } = useUser();
+const { network, selectedToken } = user;
+const walletAddress = useWalletAddress();
 
-const lastWalletTransactions = ref<WalletTransaction[]>([]);
-const depositList = ref<ValidDeposit[]>([]);
-const activeLockAmount = ref<number>(0);
+const alertType = ref<'withdraw' | 'withdrawError' | null>(null);
+const isWatchingToken = ref(false);
 
-// methods
+const depositsQuery = useWalletDepositsQuery(
+  network,
+  selectedToken,
+  walletAddress,
+);
+const transactionsQuery = useWalletTransactionsQuery(network, walletAddress);
+const lockStateQuery = useSellerLockStateQuery(network, walletAddress);
+const withdrawMutation = useWithdrawDepositMutation();
 
-const getWalletTransactions = async () => {
-  user.setLoadingWalletTransactions(true);
-  if (walletAddress.value) {
-    const walletDeposits = await listValidDepositTransactionsByWalletAddress(
-      walletAddress.value,
-    );
-
-    const allUserTransactions = await listAllTransactionByWalletAddress(
-      walletAddress.value,
-    );
-
-    activeLockAmount.value = await getActiveLockAmount(walletAddress.value);
-
-    if (walletDeposits) {
-      depositList.value = walletDeposits;
-    }
-    if (allUserTransactions) {
-      lastWalletTransactions.value = allUserTransactions;
-    }
-  }
-  user.setLoadingWalletTransactions(false);
-};
+const depositList = computed(() => depositsQuery.data.value ?? []);
+const lastWalletTransactions = computed(
+  () => transactionsQuery.data.value ?? [],
+);
+const activeLockAmount = computed(
+  () => lockStateQuery.data.value?.activeLockAmount ?? 0,
+);
+const loadingWalletTransactions = computed(
+  () =>
+    depositsQuery.isPending.value ||
+    transactionsQuery.isPending.value ||
+    lockStateQuery.isPending.value,
+);
 
 const callWithdraw = async (amount: string) => {
-  if (amount) {
-    user.setLoadingWalletTransactions(true);
-    const withdraw = await withdrawDeposit(
+  if (!amount || !walletAddress.value) return;
+
+  try {
+    const withdrawn = await withdrawMutation.mutateAsync({
       amount,
-      user.network.value.tokens[user.selectedToken.value].address,
+      seller: walletAddress.value,
+      network: network.value,
+      token: network.value.tokens[selectedToken.value].address,
+    });
+    alertType.value = withdrawn ? 'withdraw' : 'withdrawError';
+  } catch (error) {
+    alertType.value = 'withdrawError';
+    console.error('Não foi possível realizar o saque!', error);
+  }
+};
+
+// EIP-747: `wallet_watchAsset` may resolve before the wallet shows its prompt,
+// so the outcome stays up long enough to be read after the user decides.
+const WATCH_RESULT_MS = 8_000;
+
+const watchToken = async () => {
+  // A retry must not show the previous attempt's outcome under the new prompt.
+  user.toast.value = null;
+  const tokenName = user.selectedToken.value;
+  const token = user.network.value.tokens[tokenName];
+  const chainId = user.network.value.id;
+  const walletClient = await getWalletClient();
+
+  if (!walletClient) {
+    user.showToast(
+      'error',
+      'Carteira não disponível. Conecte uma carteira e tente novamente.',
     );
-    if (withdraw) {
-      console.log('Saque realizado!');
-      await getWalletTransactions();
-    } else {
-      console.log('Não foi possível realizar o saque!');
+    return;
+  }
+
+  isWatchingToken.value = true;
+  try {
+    // `wallet_watchAsset` registers against whatever chain the wallet is
+    // actually on, so make sure it matches the token's chain first — otherwise
+    // the user gets a phantom token for the wrong network.
+    if (getCurrentAccount().chainId !== chainId) {
+      await walletClient.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: `0x${chainId.toString(16)}` }],
+      });
     }
-    user.setLoadingWalletTransactions(false);
+
+    // Read symbol/decimals from the token itself — the chain is the source of
+    // truth, and a wrong decimals in watchAsset renders every wallet balance
+    // scaled wrong, permanently (EIP-747 has no unregister).
+    const client = getPublicClient();
+    const [symbol, decimals] = await Promise.all([
+      client.readContract({
+        address: token.address,
+        abi: erc20Abi,
+        functionName: 'symbol',
+      }),
+      client.readContract({
+        address: token.address,
+        abi: erc20Abi,
+        functionName: 'decimals',
+      }),
+    ]);
+
+    await walletClient.request({
+      method: 'wallet_watchAsset',
+      params: {
+        type: 'ERC20',
+        options: {
+          address: token.address,
+          symbol,
+          decimals,
+        },
+      },
+    });
+    user.showToast(
+      'success',
+      `Token ${tokenName} cadastrado na carteira.`,
+      WATCH_RESULT_MS,
+    );
+  } catch (error) {
+    user.showToast(
+      'error',
+      isUserRejection(error)
+        ? 'Cadastro do token cancelado.'
+        : 'Não foi possível cadastrar o token. Tente novamente.',
+      WATCH_RESULT_MS,
+    );
+  } finally {
+    isWatchingToken.value = false;
   }
 };
 
 // Emits
-const emit = defineEmits(['makeAnotherTransaction']);
+const emit = defineEmits(['makeAnotherTransaction', 'swapLive']);
 
-// observer
-watch(props, async (): Promise<void> => {
-  if (props.isCurrentStep) await getWalletTransactions();
-});
+const swapToken = computed(() =>
+  props.swap ? findSwapToken(user.network.value, props.swap.token) : undefined,
+);
+const escrowAddress = computed(
+  () => network.value.tokens[selectedToken.value].address,
+);
+const requoteBought = async () => {
+  if (!props.swap) throw new Error('No purchase to swap');
+  return requoteSwap(props.swap.token, props.swap.brzWei);
+};
+const keepEscrow = (uid: Hex) => cancelSwap(uid, escrowAddress.value);
 
-onMounted(async () => {
-  await getWalletTransactions();
+// The buy flow re-enters this step after a purchase, so refresh what the
+// wallet shows instead of waiting for staleTime to expire. The component is
+// mounted fresh each time the flow reaches this step, so mounting is the
+// event to hook — a watcher on a prop that is already true at mount never
+// runs. `cancelRefetch: false` lets the initial fetch vue-query already
+// started during setup finish: a cold mount issues exactly one request per
+// query instead of refetch() cancelling and re-issuing it.
+onMounted(() => {
+  void Promise.all([
+    depositsQuery.refetch({ cancelRefetch: false }),
+    transactionsQuery.refetch({ cancelRefetch: false }),
+    lockStateQuery.refetch({ cancelRefetch: false }),
+  ]);
 });
 </script>
 
 <template>
-  <div class="page">
-    <div class="text-container">
+  <CustomAlert
+    v-if="alertType"
+    :key="alertType"
+    class="mt-10"
+    :type="alertType"
+    @close-alert="alertType = null"
+  />
+  <div :class="props.embedded ? 'flex flex-col items-center w-full' : 'page'">
+    <div v-if="!props.embedded" class="text-container">
       <span class="text font-extrabold sm:text-5xl text-xl max-w-[50rem]"
         >Os tokens já foram transferidos <br />
         para a sua carteira!
@@ -91,23 +208,43 @@ onMounted(async () => {
     <div class="main-container">
       <div class="flex flex-col w-full bg-white px-10 py-5 rounded-lg">
         <div>
-          <p>Tokens recebidos</p>
+          <!-- With a swap, the configured token is what the order below trades. -->
+          <p>{{ props.swap ? 'Liberado da oferta' : 'Tokens recebidos' }}</p>
           <p class="text-2xl text-gray-900">
-            {{ props.tokenAmount }} {{ user.selectedToken }}
+            {{ props.tokenAmount }} {{ selectedToken }}
           </p>
+          <ReputationNewLimitLine
+            v-if="props.newLimit"
+            v-bind="props.newLimit"
+          />
         </div>
         <div class="my-5">
           <p class="text-sm">
             <b>Não encontrou os tokens? </b><br />Clique no botão abaixo para
             <br />
-            cadastrar o {{ user.selectedToken }} em sua carteira.
+            cadastrar o {{ selectedToken }} em sua carteira.
           </p>
         </div>
-        <CustomButton :text="'Cadastrar token'" @buttonClicked="() => {}" />
+        <CustomButton
+          :text="'Cadastrar token'"
+          :loading="isWatchingToken"
+          @buttonClicked="watchToken"
+        />
       </div>
+      <SwapOrderStatus
+        v-if="props.swap && swapToken"
+        :order-uid="props.swap.uid"
+        :failure="props.swap.failure"
+        :token="swapToken.symbol"
+        :token-address="swapToken.address"
+        :keep="selectedToken"
+        :requote="requoteBought"
+        :cancel="keepEscrow"
+        @live="emit('swapLive', $event)"
+      />
       <button
         type="button"
-        class="border-amber-500 border-2 rounded default-button text-white p-2 px-50 min-w-[198px]"
+        class="border-amber-500 border-2 rounded default-button text-white p-2 min-w-[198px]"
         @click="emit('makeAnotherTransaction')"
       >
         Fazer nova transação
@@ -123,6 +260,7 @@ onMounted(async () => {
         :valid-deposits="depositList"
         :wallet-transactions="lastWalletTransactions"
         :active-lock-amount="activeLockAmount"
+        :loading="loadingWalletTransactions"
         @deposit-withdrawn="callWithdraw"
       ></ListingComponent>
     </div>
@@ -145,14 +283,5 @@ p {
 
 .text {
   @apply text-white text-center;
-}
-
-.last-release-info {
-  @apply font-medium text-base text-gray-900;
-}
-
-input[type='number']::-webkit-inner-spin-button,
-input[type='number']::-webkit-outer-spin-button {
-  -webkit-appearance: none;
 }
 </style>

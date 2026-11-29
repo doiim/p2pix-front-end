@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 251" role="img" aria-labelledby="f2-title" font-family="inherit">
+  <title id="f2-title">Pix message flow · payer to payee through the SPI, and who can query</title>
+  <defs>
+    <marker id="f2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#9ca3af"/>
+    </marker>
+  </defs>
+
+  <text x="21" y="30" font-size="15" font-weight="600" fill="#111827">Pix settles in seconds, but no third party can verify a payment</text>
+  <text x="336" y="67" font-size="12" fill="#4b5563" text-anchor="middle">the EndToEndId travels in every settlement message</text>
+
+  <g fill="#ffffff" stroke="#d1d5db" stroke-width="1.25">
+    <rect x="21" y="83" width="106" height="42.5" rx="8"/>
+    <rect x="152" y="83" width="106" height="42.5" rx="8"/>
+    <rect x="414" y="83" width="106" height="42.5" rx="8"/>
+    <rect x="545" y="83" width="106" height="42.5" rx="8"/>
+    <rect x="77.5" y="192.5" width="255" height="42.5" rx="8"/>
+    <rect x="339.5" y="192.5" width="255" height="42.5" rx="8"/>
+  </g>
+  <rect x="283" y="83" width="106" height="42.5" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+
+  <g stroke="#9ca3af" stroke-width="1.25" marker-end="url(#f2-arrow)">
+    <line x1="127" y1="104" x2="151" y2="104"/>
+    <line x1="258" y1="104" x2="282" y2="104"/>
+    <line x1="389" y1="104" x2="413" y2="104"/>
+    <line x1="520" y1="104" x2="544" y2="104"/>
+    <line x1="467" y1="192.5" x2="467" y2="126.5"/>
+  </g>
+  <path d="M205 192.5V166H417.5" fill="none" stroke="#ef4444" stroke-width="1.25" stroke-dasharray="3.5 3.5"/>
+
+  <g font-size="13" font-weight="600" fill="#111827" text-anchor="middle">
+    <text x="74" y="109">Payer</text>
+    <text x="205" y="101">Payer’s PSP</text>
+    <text x="336" y="101">SPI</text>
+    <text x="467" y="101">Payee’s PSP</text>
+    <text x="598" y="109">Payee</text>
+    <text x="205" y="210.5">A third party, or a contract</text>
+    <text x="467" y="210.5">The payee, at the receiving PSP</text>
+  </g>
+  <g font-size="12" fill="#4b5563" text-anchor="middle">
+    <text x="205" y="118">bank or fintech</text>
+    <text x="336" y="118">Banco Central</text>
+    <text x="467" y="118">receiving bank</text>
+    <text x="205" y="227.5">receipt images prove nothing</text>
+    <text x="467" y="227.5">can query its own EndToEndId</text>
+    <text x="314" y="143">settles in seconds, every day, free for individuals</text>
+  </g>
+  <text x="410.5" y="160.5" font-size="12" fill="#dc2626" text-anchor="end">no query exists</text>
+  <text x="474.5" y="178.5" font-size="12" fill="#4b5563">query</text>
+</svg>

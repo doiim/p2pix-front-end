@@ -1,10 +1,29 @@
-import { marked } from 'marked';
+import { Marked, Renderer, type Tokens } from 'marked';
+import { renderMarkdown } from '@/utils/markdown';
 import whitePaper from './white-paper.md?raw';
 
-// Markdown images name files beside the .md; Vite turns each into its built URL.
-const images = import.meta.glob<string>('./**/*.png', {
+// Figures are SVG files beside the .md, inlined so their text takes the page font.
+const figures = import.meta.glob<string>('./**/*.svg', {
   eager: true,
+  query: '?raw',
   import: 'default',
+});
+
+const parser = new Marked({
+  gfm: true,
+  renderer: {
+    // Post links cite outside sources: new tab and no Referer, like the app's other external links.
+    link(token: Tokens.Link) {
+      return Renderer.prototype.link
+        .call(this, token)
+        .replace('<a ', '<a target="_blank" rel="noreferrer" ');
+    },
+    image(token: Tokens.Image) {
+      const svg = figures[`./${token.href}`];
+      if (!svg) throw new Error(`[blog] no figure at ${token.href}`);
+      return `<span class="figure">${svg}</span>`;
+    },
+  },
 });
 
 export const posts = [
@@ -21,14 +40,10 @@ export const posts = [
   },
 ].map((post) => ({
   ...post,
-  minutes: Math.round(post.markdown.split(/\s+/).length / 240),
-  html: marked
-    .parse(post.markdown, {
-      async: false,
-      walkTokens: (token) => {
-        if (token.type === 'image') token.href = images[`./${token.href}`];
-      },
-    })
-    // Post links cite outside sources: new tab and no Referer, like the app's other external links.
-    .replaceAll('<a href=', '<a target="_blank" rel="noreferrer" href='),
+  minutes: Math.max(1, Math.round(post.markdown.split(/\s+/).length / 240)),
 }));
+
+/** A post's HTML, rendered only when the post opens. Throws on a missing figure. */
+export const renderPost = (markdown: string): string =>
+  // DOMPurify drops `target` by default; the link renderer always pairs it with rel="noreferrer".
+  renderMarkdown(markdown, parser, { ADD_ATTR: ['target'] });
