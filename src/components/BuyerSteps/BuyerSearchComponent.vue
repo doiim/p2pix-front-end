@@ -42,11 +42,16 @@ import { getAaOwnerKind, isAaAvailable } from '@/blockchain/aa/aaContext';
 import { findAllowlistProof } from '@/blockchain/allowlist';
 
 // Set by HomeView when the contract refused the lock with AmountNotAllowed: the press it refused,
-// read once to seed the form.
-const props = defineProps<{ refusal: BuyPress | null }>();
+// read once to seed the form. `locksCheck`: HomeView's open-purchase check could not answer
+// ('failed') or is answering again ('retrying'); null once it answered.
+const props = defineProps<{
+  refusal: BuyPress | null;
+  locksCheck: 'failed' | 'retrying' | null;
+}>();
 
 const emit = defineEmits<{
   tokenBuy: [deposit: ValidDeposit, press: BuyPress, swapIntent?: SwapIntent];
+  retryLocks: [];
 }>();
 
 // Store reference
@@ -60,14 +65,14 @@ const depositsQuery = useNetworkDepositsQuery(selectedToken);
 const depositsValidList = computed(
   () => depositsQuery.data.value?.deposits ?? [],
 );
-const failedLiquidityNetworks = computed(
-  () => depositsQuery.data.value?.failedNetworks ?? [],
-);
 const loadingNetworkLiquidity = computed(() => depositsQuery.isPending.value);
 
-// A network whose read failed has unknown liquidity, not zero liquidity.
+// A network whose read failed has unknown liquidity, not zero liquidity. Only the selected network
+// is said: no other network's offers reach this card (events.ts logs every failed read).
 const selectedNetworkUnread = computed(() =>
-  failedLiquidityNetworks.value.some((n) => n.id === network.value.id),
+  (depositsQuery.data.value?.failedNetworks ?? []).some(
+    (n) => n.id === network.value.id,
+  ),
 );
 
 // html references
@@ -254,6 +259,26 @@ const accountKind = computed(() =>
   getAaOwnerKind(getCurrentAccount().connector?.id) !== null
     ? 'smartAccount'
     : 'wallet',
+);
+
+// A read the purchase depends on could not answer: a calm line above the button, with its retry.
+// Unread offers keep the button off (no deposit to lock); an unknown open purchase does not, so
+// its line says when not to buy.
+const readNotices = computed(() =>
+  [
+    {
+      show: selectedNetworkUnread.value,
+      text: `Não conseguimos carregar as ofertas na rede ${network.value.name}.`,
+      busy: depositsQuery.isFetching.value,
+      retry: () => void depositsQuery.refetch(),
+    },
+    {
+      show: props.locksCheck !== null && walletAddress.value !== null,
+      text: 'Não conseguimos verificar se você tem uma compra em aberto. Se já pagou um Pix e não recebeu os tokens, verifique antes de comprar de novo.',
+      busy: props.locksCheck === 'retrying',
+      retry: () => emit('retryLocks'),
+    },
+  ].filter((notice) => notice.show),
 );
 
 // No reputation term: the contract enforces the limit, and an over-limit press re-reads instead.
@@ -537,17 +562,26 @@ const announceRow = (variant: LimitRowVariant, limitTokens: bigint): void =>
           >Por favor utilize no máximo 2 casas decimais</span
         >
       </div>
-      <div
-        class="flex justify-center"
-        v-if="failedLiquidityNetworks.length && !loadingNetworkLiquidity"
-      >
-        <span class="text-red-500 font-normal text-sm"
-          >Não foi possível ler a liquidez de:
-          {{ failedLiquidityNetworks.map((n) => n.name).join(', ') }}</span
-        >
-      </div>
       <p class="sr-only" aria-live="polite">{{ announcement }}</p>
     </div>
+
+    <!-- Same card as the seller's failed approval check (SellerComponent). -->
+    <p
+      v-for="notice in readNotices"
+      :key="notice.text"
+      role="status"
+      class="flex flex-wrap items-center gap-2 w-full px-4 py-3 rounded-lg bg-white text-gray-900 text-sm"
+    >
+      {{ notice.text }}
+      <button
+        type="button"
+        class="font-semibold underline cursor-pointer disabled:cursor-wait disabled:no-underline"
+        :disabled="notice.busy"
+        @click="notice.retry"
+      >
+        {{ notice.busy ? 'Tentando…' : 'Tentar de novo' }}
+      </button>
+    </p>
 
     <!-- Action buttons -->
     <CustomButton
