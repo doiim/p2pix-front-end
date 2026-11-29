@@ -62,6 +62,9 @@ export default defineConfig({
   base: './',
   build: {
     target: 'esnext',
+    rolldownOptions: {
+      input: ['index.html', 'blog/index.html', 'blog/white-paper/index.html'],
+    },
   },
   define: {
     'import.meta.env.APP_VERSION': JSON.stringify(getAppVersion()),
