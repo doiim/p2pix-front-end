@@ -47,7 +47,7 @@ P2Pix is self-custodial for signing on injected and WalletConnect EOAs and WebAu
 
 - **What it is:** email and Google login through our own Magic account. The Magic-held login key is an EOA that owns the user's Kernel smart account (smart-account rail, `ARCHITECTURE.md` §2). Enabled only when `VITE_MAGIC_PUBLISHABLE_KEY` is set; the publishable key is public and ships in the bundle.
 - **What it sees or can block:** Magic holds the login key (you do not hold it by default), sees your email or Google identity, IP and the messages it is asked to sign, and can block or lose access to the key. Signing is not on-device for this login, unlike injected and passkey wallets.
-- **Escape path:** everything is in the account panel beside the offer card.
+- **Escape path:** everything is in the account panel beside the offer card. The panel is in view only once the account holds a balance on a wired network: an empty account cannot add a backup passkey or export its key until it is funded.
   - While Magic works: **Enviar** moves your tokens to any address. **Exportar chave** shows your key inside Magic's own screen; the app never sees it (not yet tested against Magic).
   - Before Magic fails: **Adicionar passkey de backup** adds a second key on your device. It is as powerful as the Magic key, so guard it like a password. Each network needs its own. The account has one slot for it and the app has no screen to replace or remove one: it refuses to add a backup where one exists, checking the chain right before it sends. An install sent from another device in those same seconds still replaces the first one, so add it from one device at a time.
   - After Magic fails: **Entrar** → "Recuperar com passkey de backup" sends everything to an address you choose, with no Magic login.
@@ -68,7 +68,7 @@ P2Pix is self-custodial for signing on injected and WalletConnect EOAs and WebAu
 ### Alchemy RPC + The Graph (reads)
 
 - **What it is:** the read layer — RPC and indexed events.
-- **What it sees or can block:** your addresses, read requests and query parameters. With a smart account open, its address goes to the RPC of every wired network (not only the selected one) on opening the panel, on a network or wallet switch and after a send, and again from the 30 s poll only while no result has landed yet and none is in flight; the selected network's RPC is also read every 30 s while the tab is visible.
+- **What it sees or can block:** your addresses, read requests and query parameters. With a smart account open, its address goes to the RPC of every wired network (not only the selected one) when the panel mounts (for every connected account, in view or not), on a network or wallet switch and after a send, and again from the 30 s poll only while no result has landed yet and none is in flight; the selected network's RPC is also read every 30 s while the tab is visible.
 - **Escape path:** point the app at your own RPC and subgraph — a config change and rebuild.
 
 ### Configured escrow token issuers (BRLA on mainnet, BRZ on Arbitrum One / Sepolia)
