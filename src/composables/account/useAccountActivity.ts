@@ -43,6 +43,10 @@ const SUBGRAPH: Record<
 // A withdrawal brings the offer's tokens back to the seller.
 const WITHDRAWN = { title: 'Saque da oferta', direction: 'in' } as const;
 
+// Module scope like the network choice: it holds across Comprar and Vender,
+// and every page load starts on P2Pix only.
+const p2pixOnly = ref(true);
+
 const monthOf = (timestampMs: number): string => {
   const title = new Date(timestampMs).toLocaleDateString('pt-BR', {
     month: 'long',
@@ -163,7 +167,7 @@ export function useAccountActivity() {
   });
 
   // The chain is the source of truth: drop local sends it already reports.
-  const items = computed(() => {
+  const wallet = computed(() => {
     const onChain = new Set(transfers.value.map((t) => t.href));
     const localOnly = local.value.filter(
       (l) => !l.href || !onChain.has(l.href),
@@ -172,6 +176,11 @@ export function useAccountActivity() {
       (a, b) => b.timestamp - a.timestamp,
     );
   });
+  // P2Pix only: the contract's own events from the subgraph (offers,
+  // withdrawals, purchases, returned reservations). The rest is the wallet's
+  // token transfers (sends, the panel's too, receipts, CoW swap fills): a
+  // transfer alone cannot tie itself to a P2Pix order.
+  const items = computed(() => (p2pixOnly.value ? remote.value : wallet.value));
 
   const refresh = async (): Promise<void> => {
     if (!account.smartAccountAddress.value) return;
@@ -180,8 +189,11 @@ export function useAccountActivity() {
   };
 
   return {
+    p2pixOnly,
     groups: computed(() => groupByMonth(items.value)),
-    isEmpty: computed(() => items.value.length === 0),
+    hasHistory: computed(() => wallet.value.length > 0),
+    // Only once the subgraph answered: before that, P2Pix rows may still come.
+    isEmpty: computed(() => query.isSuccess.value && items.value.length === 0),
     error: computed(() => query.error.value?.message ?? null),
     refresh,
   };
