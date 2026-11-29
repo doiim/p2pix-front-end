@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, shallowRef, watchEffect } from 'vue';
+import type { Address } from 'viem';
 import { usePasskeyAccount } from '@/composables/usePasskeyAccount';
 import { useAccountRouter } from '@/composables/account/useAccountRouter';
+import { useUser } from '@/composables/useUser';
 import AccountCard from './AccountCard.vue';
 
 // A step inside the offer card (QR code, loading, receipt) names the hero itself.
@@ -9,8 +11,37 @@ defineProps<{ selling: boolean; title?: string; subtitle?: string }>();
 
 const account = usePasskeyAccount();
 const accountRouter = useAccountRouter();
-const showPanel = computed(
+const user = useUser();
+// Mounted for every connected account: the card owns the balance reads.
+const hasPanel = computed(
   () => account.isReady.value || accountRouter.current.value === 'recovery',
+);
+// Whether the account holds anything, on any network. Set with the first
+// balance found, or once every read came back without one, and kept per
+// account: the answer stands while a network switch re-reads the balances.
+const funds = shallowRef<{ owner: Address | null; any: boolean }>();
+watchEffect(() => {
+  const here = account.assets.value.some(
+    (asset) => account.balanceOf(asset.token) > 0n,
+  );
+  const elsewhere = account.discovered.value?.holdings.some(
+    (holding) => holding.network.id !== user.network.value.id,
+  );
+  if (here || (account.balancesLoaded.value && elsewhere !== undefined))
+    funds.value = {
+      owner: account.smartAccountAddress.value,
+      any: here || Boolean(elsewhere),
+    };
+});
+// An account with nothing in it sees the page a visitor sees: the panel is in
+// view only with a balance, or while one of its screens (deposit, send,
+// recovery) is open.
+const showPanel = computed(
+  () =>
+    hasPanel.value &&
+    (accountRouter.current.value !== 'account' ||
+      (funds.value?.owner === account.smartAccountAddress.value &&
+        funds.value.any)),
 );
 </script>
 
@@ -56,7 +87,7 @@ const showPanel = computed(
       <div class="flex flex-col items-center w-full md:max-w-[30.25rem]">
         <slot />
       </div>
-      <AccountCard v-if="showPanel" />
+      <AccountCard v-if="hasPanel" v-show="showPanel" />
     </div>
   </div>
 </template>
