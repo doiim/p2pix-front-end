@@ -66,6 +66,7 @@ export default defineConfig({
   define: {
     'import.meta.env.APP_VERSION': JSON.stringify(getAppVersion()),
     'import.meta.env.APP_RELEASES': JSON.stringify(getReleases()),
+    'import.meta.env.BRANCH': JSON.stringify(sh('git branch --show-current')),
   },
   optimizeDeps: {
     esbuildOptions: {
