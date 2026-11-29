@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useUser } from '@/composables/useUser';
 import { onClickOutside } from '@vueuse/core';
@@ -113,19 +113,25 @@ const infoMenuOptions: MenuOption[] = [
     label: 'Explorar Transações',
     route: '/explore',
     showInDesktop: true,
-    showInMobile: false,
+    showInMobile: true,
   },
   {
     label: 'Perguntas frequentes',
     route: '/faq',
     showInDesktop: true,
-    showInMobile: false,
+    showInMobile: true,
   },
   {
     label: 'Versões',
     route: '/versions',
     showInDesktop: true,
-    showInMobile: false,
+    showInMobile: true,
+  },
+  {
+    label: 'Blog',
+    route: '/blog',
+    showInDesktop: true,
+    showInMobile: true,
   },
 ];
 
@@ -161,6 +167,12 @@ const walletMenuOptions: MenuOption[] = [
     showInMobile: true,
   },
   {
+    label: 'Blog',
+    route: '/blog',
+    showInDesktop: false,
+    showInMobile: true,
+  },
+  {
     label: 'Desconectar',
     route: '/',
     action: disconnectUser,
@@ -169,7 +181,12 @@ const walletMenuOptions: MenuOption[] = [
   },
 ];
 
-const mobileMenuOptions = walletMenuOptions.filter((opt) => opt.showInMobile);
+// Without a wallet the phone has no wallet menu, so its Menu lists the info options.
+const mobileMenuOptions = computed(() =>
+  (walletAddress.value ? walletMenuOptions : infoMenuOptions).filter(
+    (opt) => opt.showInMobile,
+  ),
+);
 
 const handleMenuOptionClick = (option: MenuOption): void => {
   if (!option.action) {
@@ -207,7 +224,8 @@ const handleMenuOptionClick = (option: MenuOption): void => {
       <div class="flex flex-col">
         <button
           ref="infoMenuRef"
-          class="default-button hidden md:inline-block cursor-pointer"
+          class="default-button md:inline-block cursor-pointer"
+          :class="{ hidden: walletAddress }"
           @click="[
             (infoMenuOpenToggle = !infoMenuOpenToggle),
             (menuOpenToggle = false),
@@ -228,7 +246,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
         <transition name="dropdown">
           <div
             v-show="infoMenuOpenToggle"
-            class="mt-10 absolute w-full text-gray-900 hidden lg:inline-block"
+            class="mt-10 absolute w-full text-gray-900 hidden md:inline-block"
           >
             <div class="mt-2">
               <div class="bg-white rounded-md z-10 -left-36 w-52">
@@ -479,7 +497,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
       </div>
     </div>
     <div
-      v-show="menuOpenToggle"
+      v-show="menuOpenToggle || infoMenuOpenToggle"
       class="mobile-menu fixed w-4/5 text-gray-900 inline-block md:hidden"
     >
       <div class="pl-4 h-full">

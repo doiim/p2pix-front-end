@@ -5,7 +5,10 @@ import {
   createSolicitation,
   getSolicitation,
   loadSolicitation,
+  nextFailedReads,
+  NO_FAILED_READS,
   saveSolicitation,
+  type ReleaseStatus,
 } from '@/utils/bbPay';
 
 const RAW_PROOF = {
@@ -117,6 +120,54 @@ describe('getSolicitation', () => {
     await expect(getSolicitation('1408799')).rejects.toThrow(
       'Unexpected /release answer',
     );
+  });
+});
+
+describe('nextFailedReads', () => {
+  type Read = ReleaseStatus['status'] | undefined;
+  const notices = (reads: Read[]) => {
+    let state = NO_FAILED_READS;
+    return reads.map((read) => (state = nextFailedReads(state, read)).notice);
+  };
+
+  it.each<[string, Read[], boolean[]]>([
+    [
+      'never shows for a prover alternating 502 and 402',
+      ['unreachable', 'waiting', 'unreachable', 'waiting', 'unreachable'],
+      [false, false, false, false, false],
+    ],
+    [
+      'shows at the second failure in a row and holds through alternation',
+      ['unreachable', 'unreachable', 'waiting', 'unreachable', 'waiting'],
+      [false, true, true, true, true],
+    ],
+    [
+      'hides after two usable reads',
+      ['unreachable', 'unreachable', 'waiting', 'proving'],
+      [false, true, true, false],
+    ],
+    [
+      'counts a read that threw as failed',
+      [undefined, undefined],
+      [false, true],
+    ],
+    [
+      'caps the count at 2',
+      [undefined, undefined, undefined, 'waiting', 'waiting'],
+      [false, true, true, true, false],
+    ],
+    [
+      'starts over on a proof',
+      ['unreachable', 'unreachable', 'ready', 'unreachable'],
+      [false, true, false, false],
+    ],
+    [
+      'starts over on an expired charge',
+      ['unreachable', 'unreachable', 'expired', 'unreachable'],
+      [false, true, false, false],
+    ],
+  ])('%s', (_, reads, expected) => {
+    expect(notices(reads)).toEqual(expected);
   });
 });
 

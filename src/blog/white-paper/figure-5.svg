@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 352" role="img" aria-labelledby="f5-title" font-family="inherit">
+  <title id="f5-title">trust base per stage · oracle, attestor, contract</title>
+  <defs>
+    <marker id="f5-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#9ca3af"/>
+    </marker>
+  </defs>
+
+  <text x="16" y="30" font-size="15" font-weight="600" fill="#111827">Stage 2 removes the attestor from the trust base</text>
+
+  <!-- stage panels -->
+  <rect x="16" y="52" width="310" height="284" rx="8" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1.25"/>
+  <rect x="346" y="52" width="310" height="284" rx="8" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1.25"/>
+  <g font-size="13" font-weight="600" fill="#111827">
+    <text x="30" y="75">Stage 1: zkTLS over the bank’s API</text>
+    <text x="360" y="75">Stage 2: the settlement operator attests</text>
+  </g>
+
+  <!-- flow -->
+  <g fill="none" stroke="#9ca3af" stroke-width="1.25">
+    <path d="M171 146V173" marker-end="url(#f5-arrow)"/>
+    <path d="M171 238V265" marker-end="url(#f5-arrow)"/>
+    <path d="M501 146V265" marker-end="url(#f5-arrow)"/>
+  </g>
+  <g font-size="12" fill="#4b5563">
+    <text x="179" y="164">MPC or proxy mode</text>
+    <text x="179" y="256">five values checked</text>
+    <text x="509" y="202.5">no attestor: the SPI</text>
+    <text x="509" y="217.5">operator signs directly</text>
+  </g>
+
+  <!-- stage 1 -->
+  <rect x="30" y="98" width="282" height="48" rx="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.25"/>
+  <rect x="30" y="174" width="282" height="64" rx="8" fill="#fef2f2" stroke="#ef4444" stroke-width="1.25"/>
+  <rect x="30" y="266" width="282" height="48" rx="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.25"/>
+  <!-- stage 2 -->
+  <rect x="360" y="98" width="282" height="48" rx="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.25"/>
+  <rect x="360" y="266" width="282" height="48" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+
+  <g text-anchor="middle">
+    <g font-size="13" font-weight="600" fill="#111827">
+      <text x="171" y="117.5">Oracle: Banco do Brasil’s payment API</text>
+      <text x="171" y="193.5">Attestor set signs the statement</text>
+      <text x="171" y="285.5">Escrow contract releases the lock</text>
+      <text x="501" y="117.5">Oracle: Banco Central, SPI operator</text>
+      <text x="501" y="285.5">Escrow contract releases the lock</text>
+    </g>
+    <g font-size="12" fill="#4b5563">
+      <text x="171" y="134.5">its TLS certificate authenticates the server</text>
+      <text x="171" y="210.5">one member today; <tspan x="171" dy="15">a threshold in TEEs by design</tspan></text>
+      <text x="171" y="302.5">must be honest: attestor set, bank’s API</text>
+      <text x="501" y="134.5">signs its own record of the payment</text>
+      <text x="501" y="302.5">must be honest: the Banco Central</text>
+    </g>
+  </g>
+</svg>

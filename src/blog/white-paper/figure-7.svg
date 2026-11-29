@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 413" role="img" aria-labelledby="f7-title" font-family="inherit">
+  <title id="f7-title">the organization · the company, the developer, the subsidiary and the contracts</title>
+  <defs>
+    <marker id="f7-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#9ca3af"/>
+    </marker>
+  </defs>
+
+  <text x="21" y="30" font-size="15" font-weight="600" fill="#111827">The company governs the parameters and holds no user funds</text>
+
+  <g fill="none" stroke="#9ca3af" stroke-width="1.25">
+    <path d="M121 138V158H551V138"/>
+    <path d="M336 138V186" marker-end="url(#f7-arrow)"/>
+    <path d="M336 256V283"/>
+    <path d="M205 308V283H467V308" marker-start="url(#f7-arrow)" marker-end="url(#f7-arrow)"/>
+  </g>
+
+  <g fill="#ffffff" stroke="#d1d5db" stroke-width="1.25">
+    <rect x="21" y="52" width="200" height="86" rx="8"/>
+    <rect x="236" y="52" width="200" height="86" rx="8"/>
+    <rect x="451" y="52" width="200" height="86" rx="8"/>
+    <rect x="84" y="308" width="242" height="54" rx="8"/>
+    <rect x="346" y="308" width="242" height="54" rx="8"/>
+  </g>
+  <rect x="84" y="186" width="504" height="70" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+
+  <g text-anchor="middle" font-size="13" font-weight="600" fill="#111827">
+    <text x="121" y="74">doiim</text>
+    <text x="336" y="74">Futarchy</text>
+    <text x="551" y="74">Token holders</text>
+    <text x="336" y="208">p2pix DAO LLC, Marshall Islands non-profit</text>
+    <text x="205" y="330">Brazilian subsidiary</text>
+    <text x="467" y="330">Protocol contracts</text>
+  </g>
+
+  <g text-anchor="middle" font-size="12" fill="#4b5563">
+    <text><tspan x="121" y="92">70% of the tokens</tspan><tspan x="121" y="108">built p2pix and develops</tspan><tspan x="121" y="124">the software and contracts</tspan></text>
+    <text><tspan x="336" y="92">20% of the tokens</tspan><tspan x="336" y="108">co-founder who conceived</tspan><tspan x="336" y="124">the idea of p2pix</tspan></text>
+    <text><tspan x="551" y="92">public-round investors</tspan><tspan x="551" y="108">up to 10% at formation,</tspan><tspan x="551" y="124">meant to pass 90% via dilution</tspan></text>
+    <text><tspan x="336" y="226">members vote, one token one vote; no economic rights</tspan><tspan x="336" y="242">nothing distributed until no holder has more than 20% (CLARITY Act test)</tspan></text>
+    <text x="205" y="348">payment initiation, BCB-supervised</text>
+    <text x="467" y="348">attestor set, tokens, lock length, curve</text>
+    <text x="336" y="387">users’ tokens sit in the escrow contract, never with the company</text>
+  </g>
+
+  <g font-size="12" fill="#4b5563">
+    <text x="344" y="176">hold the tokens</text>
+    <text x="213" y="300">owns</text>
+    <text x="475" y="300">governs</text>
+  </g>
+</svg>

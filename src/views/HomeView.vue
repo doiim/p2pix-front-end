@@ -326,6 +326,24 @@ const checkForUnreleasedLocks = async (): Promise<void> => {
   }
 };
 
+// A check that could not answer leaves the flow where it is (the QR step refuses on its own a lock
+// that is not the connected wallet's); the search step says so until one answers. Only the latest
+// check sets it: an older answer is about a wallet or network no longer selected.
+const locksCheck = ref<'failed' | 'retrying' | null>(null);
+let locksCheckRun = 0;
+const recheckLocks = async (): Promise<void> => {
+  const run = ++locksCheckRun;
+  if (locksCheck.value) locksCheck.value = 'retrying';
+  const answered = await checkForUnreleasedLocks().then(
+    () => true,
+    (err: unknown) => {
+      console.error(err);
+      return false;
+    },
+  );
+  if (run === locksCheckRun) locksCheck.value = answered ? null : 'failed';
+};
+
 if (paramLockID) {
   const lockedOn = network.value;
   const lockToRedirect = await queryClient.fetchQuery({
@@ -350,16 +368,6 @@ if (paramLockID) {
   // A wallet or network event moves neither a send nor the purchase-complete
   // screen, and does not swap the lock under them.
   const flowBusy = () => sendInProgress() || flowStep.value === Step.List;
-  // A failed check is said out loud and leaves the flow where it is; the QR
-  // step refuses on its own a lock that is not the connected wallet's.
-  const recheckLocks = () =>
-    checkForUnreleasedLocks().catch((err: unknown) => {
-      console.error(err);
-      user.showToast(
-        'error',
-        'Não foi possível verificar suas reservas em aberto.',
-      );
-    });
 
   watch(walletAddress, async () => {
     // A cleared address means the effective-address resolution either
@@ -435,7 +443,9 @@ if (paramLockID) {
       <SearchComponent
         v-if="flowStep == Step.Search"
         :refusal="searchRefusal"
+        :locks-check="locksCheck"
         @token-buy="confirmBuyClick"
+        @retry-locks="recheckLocks"
       >
         <OfferTabs />
         <template #footer><ActivityTab /></template>

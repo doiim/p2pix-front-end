@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 341" role="img" aria-labelledby="f1-title" font-family="inherit">
+  <title id="f1-title">routes from reais to tokens · 4 routes, the party on the fiat leg marked</title>
+  <defs>
+    <marker id="f1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#9ca3af"/>
+    </marker>
+  </defs>
+
+  <text x="21" y="30" font-size="15" font-weight="600" fill="#111827">Every existing route has a party that can freeze or lie about the fiat leg</text>
+  <text x="336" y="55" font-size="12" fill="#4b5563" text-anchor="middle">who sits on the fiat leg</text>
+
+  <g fill="#ffffff" stroke="#d1d5db" stroke-width="1.25">
+    <rect x="21" y="63.5" width="156" height="49.5" rx="8"/>
+    <rect x="21" y="134" width="156" height="49.5" rx="8"/>
+    <rect x="21" y="204.5" width="156" height="49.5" rx="8"/>
+    <rect x="21" y="275" width="156" height="49.5" rx="8"/>
+    <rect x="495" y="63.5" width="156" height="49.5" rx="8"/>
+    <rect x="495" y="134" width="156" height="49.5" rx="8"/>
+    <rect x="495" y="204.5" width="156" height="49.5" rx="8"/>
+    <rect x="495" y="275" width="156" height="49.5" rx="8"/>
+  </g>
+  <g fill="#fef2f2" stroke="#ef4444" stroke-width="1.25">
+    <rect x="205" y="63.5" width="262" height="49.5" rx="8"/>
+    <rect x="205" y="134" width="262" height="49.5" rx="8"/>
+    <rect x="205" y="204.5" width="262" height="49.5" rx="8"/>
+  </g>
+  <rect x="205" y="275" width="262" height="49.5" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+
+  <g stroke="#9ca3af" stroke-width="1.25" marker-end="url(#f1-arrow)">
+    <line x1="177" y1="88" x2="204" y2="88"/>
+    <line x1="467" y1="88" x2="494" y2="88"/>
+    <line x1="177" y1="158.5" x2="204" y2="158.5"/>
+    <line x1="467" y1="158.5" x2="494" y2="158.5"/>
+    <line x1="177" y1="229" x2="204" y2="229"/>
+    <line x1="467" y1="229" x2="494" y2="229"/>
+    <line x1="177" y1="299.5" x2="204" y2="299.5"/>
+    <line x1="467" y1="299.5" x2="494" y2="299.5"/>
+  </g>
+
+  <g font-size="13" font-weight="600" fill="#111827" text-anchor="middle">
+    <text x="99" y="93">Buyer pays reais</text>
+    <text x="99" y="163.5">Buyer pays reais</text>
+    <text x="99" y="234">Buyer pays reais</text>
+    <text x="99" y="304.5">Buyer pays seller</text>
+    <text x="336" y="84.5">Centralized exchange</text>
+    <text x="336" y="155">Stablecoin issuer on-ramp</text>
+    <text x="336" y="225.5">Marketplace escrow</text>
+    <text x="336" y="296">p2pix escrow + proof of Pix</text>
+    <text x="573" y="93">Tokens to buyer</text>
+    <text x="573" y="163.5">Tokens to buyer</text>
+    <text x="573" y="234">Tokens to buyer</text>
+    <text x="573" y="304.5">Tokens to buyer</text>
+  </g>
+  <g font-size="12" fill="#4b5563" text-anchor="middle">
+    <text x="336" y="102">holds the reais and the tokens</text>
+    <text x="336" y="172.5">holds the reais until it mints</text>
+    <text x="336" y="243">the operator or a dispute desk decides</text>
+    <text x="336" y="313.5">no party can freeze or lie</text>
+  </g>
+</svg>

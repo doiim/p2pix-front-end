@@ -11,7 +11,13 @@ import {
 import { reservationLabel } from '@/utils/reservation';
 import CustomButton from '@/components/ui/CustomButton.vue';
 import SpinnerComponent from '@/components/ui/SpinnerComponent.vue';
-import { chargeRefusal, clearSolicitation, type Offer } from '@/utils/bbPay';
+import {
+  chargeRefusal,
+  clearSolicitation,
+  nextFailedReads,
+  NO_FAILED_READS,
+  type Offer,
+} from '@/utils/bbPay';
 import { p2pixOn } from '@/blockchain/events';
 import type { NetworkConfig } from '@/model/NetworkEnum';
 import type { PixProof } from '@/utils/pixProof';
@@ -142,8 +148,11 @@ const limitPassed = computed(
     now.value.getTime() >= limit.value.getTime() &&
     reached.value === 0,
 );
+const numeroSolicitacao = computed(
+  () => solicitationQuery.data.value?.numeroSolicitacao ?? null,
+);
 const proofQuery = usePixProofQuery(
-  computed(() => solicitationQuery.data.value?.numeroSolicitacao ?? null),
+  numeroSolicitacao,
   computed(() => !expired.value),
 );
 const releaseStatus = computed(() => proofQuery.data.value);
@@ -194,12 +203,34 @@ watch(
   { immediate: true },
 );
 const proving = computed(() => reached.value === 1);
-// The poll goes on after an answer it could not use (bank down, prover down,
-// malformed proof); with a proof in hand there is nothing left to poll.
+// Reads the poll could not use (the prover's 502, or an error the query
+// already retried once) against the ones it could. Counted per settled read,
+// since `isError` clears while a query that never read fine refetches; a read
+// settled before this screen opened, or seen again when its charge comes back
+// after a wallet change, is not a new one. Another charge starts over.
+const failedReads = shallowRef(NO_FAILED_READS);
+let lastRead = Date.now();
+watch(
+  [numeroSolicitacao, proofQuery.dataUpdatedAt, proofQuery.errorUpdatedAt],
+  ([charge, dataAt, errorAt], [previous]) => {
+    if (charge !== previous) failedReads.value = NO_FAILED_READS;
+    const readAt = Math.max(dataAt, errorAt);
+    if (readAt <= lastRead) return;
+    lastRead = readAt;
+    failedReads.value = nextFailedReads(
+      failedReads.value,
+      errorAt > dataAt ? undefined : releaseStatus.value?.status,
+    );
+  },
+);
+// A poll attempted offline is paused, not failed: the notice shows for as long
+// as it waits. An expired reservation is no longer polled. With a proof in hand
+// the poll has stopped, and a failed re-read at submit has its own toast.
 const paymentUnreadable = computed(
   () =>
-    releaseStatus.value?.status === 'unreachable' ||
-    (proofQuery.isError.value && !proof.value),
+    (proofQuery.isPaused.value || failedReads.value.notice) &&
+    !proof.value &&
+    !expired.value,
 );
 // While the proof is made or the release is sent, leaving loses the outcome from view.
 useLeaveGuard(computed(() => proving.value || submitting.value));
