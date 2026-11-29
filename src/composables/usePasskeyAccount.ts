@@ -267,14 +267,15 @@ export function usePasskeyAccount() {
         token ? { token, amount: params.amount } : undefined,
       );
       // shortcut: only configured-token sends are logged; a swap-token send would
-      // read as native coin. Widen the entry type when Activity shows swap tokens.
-      const logged = Object.keys(funds.network.tokens).find(
-        (t) => t === params.token,
-      );
-      if (params.token === undefined || logged) {
+      // read as native coin. Store its symbol and decimals when a swap-token send
+      // must show before its Transfer log is indexed.
+      if (
+        params.token === undefined ||
+        Object.hasOwn(funds.network.tokens, params.token)
+      ) {
         appendHistory({
           id: sent.userOpHash,
-          token: logged,
+          token: params.token,
           amount: params.amount.toString(),
           to: params.to,
           from: funds.owner,
