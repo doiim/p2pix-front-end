@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 289" role="img" aria-labelledby="f11-title" font-family="inherit">
+  <title id="f11-title">roadmap · seven gates and the condition that opens each</title>
+  <defs>
+    <marker id="f11-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#9ca3af"/>
+    </marker>
+  </defs>
+
+  <text x="21" y="29" fill="#111827" font-size="15" font-weight="600">Seven gates, each opened by a condition rather than a date</text>
+
+  <!-- path: row 1, dashed turn back, row 2 ending in an arrow -->
+  <g fill="none" stroke="#9ca3af" stroke-width="1.25">
+    <line x1="21" y1="81" x2="650.5" y2="81"/>
+    <polyline points="650.5,81 650.5,172 21,172 21,211" stroke-dasharray="3.5 3.5"/>
+    <line x1="21" y1="211" x2="605" y2="211" marker-end="url(#f11-arrow)"/>
+  </g>
+
+  <!-- gates: gate 1 highlighted -->
+  <polygon points="100,70 111,81 100,92 89,81" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+  <g fill="#ffffff" stroke="#9ca3af" stroke-width="1.25">
+    <polygon points="252,70 263,81 252,92 241,81"/>
+    <polygon points="404,70 415,81 404,92 393,81"/>
+    <polygon points="556,70 567,81 556,92 545,81"/>
+    <polygon points="100,200 111,211 100,222 89,211"/>
+    <polygon points="313,200 324,211 313,222 302,211"/>
+    <polygon points="526,200 537,211 526,222 515,211"/>
+  </g>
+
+  <g text-anchor="middle">
+    <g fill="#111827" font-size="13" font-weight="600">
+      <text x="100" y="108">1 Mainnet</text>
+      <text x="252" y="108">2 Attestor governance</text>
+      <text x="404" y="108">3 Membership round</text>
+      <text x="556" y="108">4 Payment initiation</text>
+      <text x="100" y="238">5 Gas mining</text>
+      <text x="313" y="238">6 Central-bank attestation</text>
+      <text x="526" y="238">7 Decentralization, legal form</text>
+    </g>
+    <g fill="#4b5563" font-size="12">
+      <text x="100" y="124">
+        <tspan x="100">audit done; </tspan>
+        <tspan x="100" dy="15">attestors above one, </tspan>
+        <tspan x="100" dy="15">MPC mode, a TEE in the set</tspan>
+      </text>
+      <text x="252" y="124">
+        <tspan x="252">attestor set and parameters </tspan>
+        <tspan x="252" dy="15">under on-chain governance</tspan>
+      </text>
+      <text x="404" y="124">
+        <tspan x="404">Regulation S, </tspan>
+        <tspan x="404" dy="15">on Ethereum, </tspan>
+        <tspan x="404" dy="15">through the MetaLeX protocol</tspan>
+      </text>
+      <text x="556" y="124">
+        <tspan x="556">subsidiary authorised; </tspan>
+        <tspan x="556" dy="15">no reais pass through p2pix</tspan>
+      </text>
+      <text x="100" y="254">activated by vote</text>
+      <text x="313" y="254">
+        <tspan x="313">when issue #61 is implemented; </tspan>
+        <tspan x="313" dy="15">the attestor leaves the trust base</tspan>
+      </text>
+      <text x="526" y="254">
+        <tspan x="526">no holder at or above 20%; </tspan>
+        <tspan x="526" dy="15">holders vote on the company's form</tspan>
+      </text>
+    </g>
+  </g>
+</svg>

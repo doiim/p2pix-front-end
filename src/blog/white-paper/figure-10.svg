@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 339" role="img" aria-labelledby="f10-title" font-family="inherit">
+  <title id="f10-title">fee sharing · the DAO's fee split in thirds</title>
+  <defs>
+    <marker id="f10-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#9ca3af"/>
+    </marker>
+  </defs>
+
+  <text x="21" y="30" font-size="15" font-weight="600" fill="#111827">The DAO receives every fee; a later vote shares two thirds of it</text>
+
+  <g fill="none" stroke="#9ca3af" stroke-width="1.25">
+    <path d="M336 112V148" marker-end="url(#f10-arrow)"/>
+    <g stroke-dasharray="3.5 3.5">
+      <path d="M336 202V269" marker-end="url(#f10-arrow)"/>
+      <path d="M124 269V244H548V269" marker-start="url(#f10-arrow)" marker-end="url(#f10-arrow)"/>
+    </g>
+  </g>
+
+  <g fill="#ffffff" stroke="#d1d5db" stroke-width="1.25">
+    <rect x="224" y="58" width="224" height="54" rx="8"/>
+    <rect x="24" y="269" width="200" height="54" rx="8"/>
+    <rect x="236" y="269" width="200" height="54" rx="8"/>
+    <rect x="448" y="269" width="200" height="54" rx="8"/>
+  </g>
+  <rect x="230" y="148" width="212" height="54" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+
+  <g text-anchor="middle" font-size="13" font-weight="600" fill="#111827">
+    <text x="336" y="80">Fee on every p2pix transaction</text>
+    <text x="336" y="170">The DAO</text>
+    <text x="124" y="291">Liquidity providers</text>
+    <text x="336" y="291">The DAO</text>
+    <text x="548" y="291">Payment initiators</text>
+  </g>
+
+  <g text-anchor="middle" font-size="12" fill="#4b5563">
+    <text x="336" y="98">10% of its gas, paid in ETH</text>
+    <text x="336" y="188">receives the whole fee</text>
+    <text x="124" y="309">⅓ · sellers through the escrow</text>
+    <text x="336" y="309">⅓ · kept, spent on the purpose</text>
+    <text x="548" y="309">⅓ · start the buyer’s Pix</text>
+  </g>
+
+  <g font-size="12" fill="#4b5563">
+    <text x="348" y="133">100%</text>
+    <text x="348" y="227">after a later vote: the negative maker fee</text>
+  </g>
+</svg>

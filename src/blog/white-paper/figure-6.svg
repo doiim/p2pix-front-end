@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 274" role="img" aria-labelledby="f6-title" font-family="inherit">
+  <title id="f6-title">the attestation pipeline · three sources, one instrument, three uses</title>
+  <defs>
+    <marker id="f6-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#9ca3af"/>
+    </marker>
+  </defs>
+
+  <text x="16" y="30" font-size="15" font-weight="600" fill="#111827">One attestation pipeline serves exchange, credit and identity</text>
+  <g font-size="12" fill="#4b5563" text-anchor="middle">
+    <text x="118" y="57">the record, where it already lives</text>
+    <text x="554" y="57">what a contract can then do</text>
+  </g>
+
+  <!-- sources merge into the attestation, which fans out to the uses -->
+  <g fill="none" stroke="#9ca3af" stroke-width="1.25">
+    <path d="M220 90H247V234H220"/>
+    <path d="M220 162H260" marker-end="url(#f6-arrow)"/>
+    <path d="M411 162H451" marker-end="url(#f6-arrow)"/>
+    <path d="M451 90H425V234H451" marker-start="url(#f6-arrow)" marker-end="url(#f6-arrow)"/>
+  </g>
+
+  <g fill="#ffffff" stroke="#d1d5db" stroke-width="1.25">
+    <rect x="16" y="66" width="204" height="48" rx="8"/>
+    <rect x="16" y="138" width="204" height="48" rx="8"/>
+    <rect x="16" y="210" width="204" height="48" rx="8"/>
+    <rect x="452" y="66" width="204" height="48" rx="8"/>
+    <rect x="452" y="138" width="204" height="48" rx="8"/>
+    <rect x="452" y="210" width="204" height="48" rx="8"/>
+  </g>
+  <rect x="261" y="130" width="150" height="64" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+
+  <g text-anchor="middle">
+    <g font-size="13" font-weight="600" fill="#111827">
+      <text x="118" y="85.5">Bank payment record</text>
+      <text x="118" y="157.5">Credit history</text>
+      <text x="118" y="229.5">Identity record</text>
+      <text x="336" y="149">zkTLS attestation</text>
+      <text x="554" y="85.5">Release an escrow</text>
+      <text x="554" y="157.5">Underwrite a loan</text>
+      <text x="554" y="229.5">Prove an attribute</text>
+    </g>
+    <g font-size="12" fill="#4b5563">
+      <text x="118" y="102.5">a Pix settled to this key</text>
+      <text x="118" y="174.5">score, repayments, no defaults</text>
+      <text x="118" y="246.5">a verified attribute</text>
+      <text x="336" y="166">URL, resolved values, <tspan x="336" dy="15">attestor set</tspan></text>
+      <text x="554" y="102.5">this paper</text>
+      <text x="554" y="174.5">uncollateralized, on chain</text>
+      <text x="554" y="246.5">without handing over the record</text>
+    </g>
+  </g>
+</svg>
