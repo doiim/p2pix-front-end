@@ -12,13 +12,15 @@ import { needsApproval } from '@/blockchain/sellerMethods';
 import CustomButton from '@/components/ui/CustomButton.vue';
 import TokenSelector from '@/components/Swap/TokenSelector.vue';
 import SwapFailureBanner from '@/components/Swap/SwapFailureBanner.vue';
+import CowQuoteNotice from '@/components/Swap/CowQuoteNotice.vue';
 import { postProcessKey } from '@/utils/pixKeyFormat';
 import { floorCents, formatBrlFixed } from '@/utils/reputation';
 import { formatTokenAmount } from '@/utils/formatTokenAmount';
 import { useConnectModal } from '@/wallet/useConnectModal';
-import { defaultUiToken, findSwapToken } from '@/model/BuyToken';
+import { findSwapToken } from '@/model/BuyToken';
 import { IMPACT_WARN_BPS, quoteBrzCost } from '@/blockchain/swap';
 import { useSwapQuote } from '@/composables/useSwapQuote';
+import { useCardToken } from '@/composables/useCardToken';
 
 // Import the bank list
 import bankList from '@/utils/files/isbpList.json';
@@ -49,7 +51,7 @@ const savingsVariation = ref<string>('');
 const errors = ref<{ [key: string]: string }>({});
 
 // Pay with: the configured token deposits as is; a swap token first buys it on CoW.
-const payToken = ref<string>(defaultUiToken(user.network.value));
+const payToken = useCardToken(computed(() => String(offer.value) !== ''));
 const swapToken = computed(() =>
   findSwapToken(user.network.value, payToken.value),
 );
@@ -95,10 +97,6 @@ const refreshCost = (): void => {
   }, 500);
 };
 watch([offer, payToken], refreshCost);
-watch(user.network, () => {
-  // Swap tokens exist only on chains with a CoW config.
-  if (!swapToken.value) payToken.value = defaultUiToken(user.network.value);
-});
 
 // Trusted buyers: read-only summary of the on-chain allowlist root.
 const router = useRouter();
@@ -289,6 +287,7 @@ const handleSubmit = (e: Event): void => {
       >
         Cotando o custo em {{ payToken }}…
       </p>
+      <CowQuoteNotice v-if="swapToken && !cost.reason.value" />
     </div>
     <div
       v-if="

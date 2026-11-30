@@ -13,6 +13,7 @@ import ReputationLimitRow from '@/components/BuyerSteps/Reputation/ReputationLim
 import ReputationMaxButton from '@/components/BuyerSteps/Reputation/ReputationMaxButton.vue';
 import TokenSelector from '@/components/Swap/TokenSelector.vue';
 import SwapFailureBanner from '@/components/Swap/SwapFailureBanner.vue';
+import CowQuoteNotice from '@/components/Swap/CowQuoteNotice.vue';
 import { verifyNetworkLiquidity } from '@/utils/networkLiquidity';
 import {
   LIMIT_ROW_SENTENCES,
@@ -36,6 +37,7 @@ import { useConnectModal } from '@/wallet/useConnectModal';
 import { defaultUiToken, findSwapToken } from '@/model/BuyToken';
 import { IMPACT_WARN_BPS, quoteLock, type SwapIntent } from '@/blockchain/swap';
 import { useSwapQuote } from '@/composables/useSwapQuote';
+import { useCardToken } from '@/composables/useCardToken';
 import { formatEther, zeroAddress } from 'viem';
 import { getCurrentAccount } from '@/blockchain/provider';
 import { getAaOwnerKind, isAaAvailable } from '@/blockchain/aa/aaContext';
@@ -105,9 +107,13 @@ const displayCents = computed(() => {
     : 0n;
 });
 
-// Token received. Starts on the network's configured token, what the contract locks: the reputation
-// limit is checked against the typed amount itself, while a swap token needs a CoW quote first.
-const buyToken = ref<string>(defaultUiToken(network.value));
+// Token received; the amount is typed in it. The configured token (what the contract locks) is
+// checked against the reputation limit as typed, a swap token needs a CoW quote first. A refusal
+// seeds the amount in R$, so it seeds the configured token too.
+const buyToken = useCardToken(
+  computed(() => amountText.value !== ''),
+  props.refusal ? defaultUiToken(network.value) : undefined,
+);
 const swapping = computed(() => !!findSwapToken(network.value, buyToken.value));
 const swapQuote = useSwapQuote<{ lockAmount: bigint; impactBps: number }>();
 const impactBps = computed(() => swapQuote.result.value?.impactBps ?? null);
@@ -310,12 +316,6 @@ watch(
   { immediate: true },
 );
 
-// Swap tokens exist only on chains with a CoW config.
-watch(network, () => {
-  if (!findSwapToken(network.value, buyToken.value))
-    buyToken.value = defaultUiToken(network.value);
-});
-
 // A refusal belongs to the network and account it happened on, but must survive mount: only a real
 // change drops it. On the immediate run Vue passes `[]` as the previous value of a multi-source watch.
 watch(
@@ -506,6 +506,7 @@ const announceRow = (variant: LimitRowVariant, limitTokens: bigint): void =>
           ~ R$
           {{ swapQuote.quoting.value ? 'cotando…' : formatBrlFixed(lockCents) }}
         </p>
+        <CowQuoteNotice v-if="swapping && !swapQuote.reason.value" />
         <ReputationChecking v-if="showChecking" />
         <template v-else-if="limitState">
           <ReputationLimitRow

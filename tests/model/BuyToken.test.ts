@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Address } from 'viem';
-import { findSwapToken, defaultUiToken } from '@/model/BuyToken';
+import {
+  findSwapToken,
+  defaultUiToken,
+  pickedOn,
+  openingToken,
+} from '@/model/BuyToken';
 import type { NetworkConfig } from '@/model/NetworkEnum';
 
 const BRZ: Address = '0x3333333333333333333333333333333333333333';
@@ -29,7 +34,36 @@ describe('a configured contract token never swaps', () => {
     expect(findSwapToken(network, 'USDT')?.address).toBe(USDT);
   });
 
-  it('preselects the configured token in the sell card', () => {
+  it('names the configured token as the quote-free choice', () => {
     expect(defaultUiToken(network)).toBe('BRZ');
+  });
+
+  it('opens the cards on the first swap token, skipping a configured one', () => {
+    expect(openingToken(network)).toBe('USDT');
+    const tokens = [...network.swap.tokens].reverse();
+    expect(
+      openingToken({ ...network, swap: { ...network.swap, tokens } }),
+    ).toBe('USDT');
+  });
+
+  it('opens on the configured token where the chain has no swap', () => {
+    expect(openingToken({ ...network, swap: undefined })).toBe('BRZ');
+  });
+});
+
+describe('a picked token after a network switch', () => {
+  const brla = { ...network, tokens: { BRLA: { address: BRZ } } };
+  const noSwap = { ...network, swap: undefined };
+
+  it('stays the configured token, so a refusal stays in R$', () => {
+    expect(pickedOn(network, brla, 'BRZ')).toBe('BRLA');
+  });
+
+  it('keeps a swap token the new chain offers', () => {
+    expect(pickedOn(network, brla, 'USDT')).toBe('USDT');
+  });
+
+  it("drops a swap token the new chain lacks, back to that chain's default", () => {
+    expect(pickedOn(network, noSwap, 'USDT')).toBeNull();
   });
 });
