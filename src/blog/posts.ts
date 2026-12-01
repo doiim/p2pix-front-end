@@ -36,6 +36,10 @@ export const posts = [
     date: 'Oct 26, 2026',
     summary:
       'A peer-to-peer exchange of reais and crypto: using Brazil’s fiat currency on its payment system called Pix, a buyer pays a seller using their bank accounts and receives tokens from an escrow smart contract without a centralized exchange, a custodian or any kind of platform or middleman that can freeze or seize funds from either side. p2pix removes counterparty risk and the need for trust between the peers trading.',
+    image: {
+      path: 'blog/white-paper.png',
+      alt: 'p2pix white paper: every existing route has a party that can freeze or lie about the fiat leg',
+    },
     markdown: whitePaper,
   },
 ].map((post) => ({
@@ -43,7 +47,11 @@ export const posts = [
   minutes: Math.max(1, Math.round(post.markdown.split(/\s+/).length / 240)),
 }));
 
-/** A post's HTML, rendered only when the post opens. Throws on a missing figure. */
+/** A post's raw HTML, unsanitized: for the build's static pages, whose CSP runs no script. Throws on a missing figure. */
+export const parsePost = (markdown: string): string =>
+  parser.parse(markdown, { async: false });
+
+/** A post's HTML for `v-html`, rendered only when the post opens. Throws on a missing figure. */
 export const renderPost = (markdown: string): string =>
   // DOMPurify drops `target` by default; the link renderer always pairs it with rel="noreferrer".
   renderMarkdown(markdown, parser, { ADD_ATTR: ['target'] });
