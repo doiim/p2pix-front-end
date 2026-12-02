@@ -57,6 +57,7 @@ jobs:
       - name: Build SPA
         env:
           VITE_APP_ENV: ${{ env.BUILD_MODE }}
+          VITE_HIDE_VERSION_FOOTER: ${{ gitea.ref == 'refs/heads/main' && 'true' || '' }}
           SITE_URL: ${{ gitea.event.number && format('https://{0}.pr.demo.p2pix.co/', gitea.event.number) || '' }}
           VITE_WALLETCONNECT_PROJECT_ID: ${{ secrets.VITE_WALLETCONNECT_PROJECT_ID || vars.VITE_WALLETCONNECT_PROJECT_ID }}
           VITE_MAGIC_PUBLISHABLE_KEY: ${{ secrets.VITE_MAGIC_PUBLISHABLE_KEY || vars.VITE_MAGIC_PUBLISHABLE_KEY }}
