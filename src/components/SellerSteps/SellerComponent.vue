@@ -10,6 +10,7 @@ import { useUser } from '@/composables/useUser';
 import { useSellerApprovalQuery, useWalletAddress } from '@/queries/wallet';
 import { needsApproval } from '@/blockchain/sellerMethods';
 import CustomButton from '@/components/ui/CustomButton.vue';
+import ToggleSwitch from '@/components/ui/ToggleSwitch.vue';
 import TokenSelector from '@/components/Swap/TokenSelector.vue';
 import SwapFailureBanner from '@/components/Swap/SwapFailureBanner.vue';
 import CowQuoteNotice from '@/components/Swap/CowQuoteNotice.vue';
@@ -472,21 +473,12 @@ const handleSubmit = (e: Event): void => {
           Editar
         </button>
       </div>
-      <button
-        type="button"
-        role="switch"
-        :aria-checked="allowlistActive"
+      <ToggleSwitch
+        :checked="allowlistActive"
         aria-labelledby="allowlist-title"
         :title="allowlistHelp"
-        class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer"
-        :class="allowlistActive ? 'bg-gray-900' : 'bg-gray-300'"
         @click="editAllowlist"
-      >
-        <span
-          class="inline-block h-5 w-5 rounded-full bg-white transition-transform"
-          :class="allowlistActive ? 'translate-x-5' : 'translate-x-0.5'"
-        />
-      </button>
+      />
     </div>
     <p
       v-if="!swapToken && approval.isError.value && !approval.isFetching.value"

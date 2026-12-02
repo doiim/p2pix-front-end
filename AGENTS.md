@@ -37,7 +37,8 @@ Every rule here serves one property: **a PR diff contains only that PR's work**,
 - **Collapse your own churn before rebasing.** Scope creep piles on files and then gets undone in follow-up commits: the net diff ends up clean, but the history still carries every add and revert, and a rebase replays all of it — each replay can conflict on its own. Squash it first — `git reset --soft` onto the fork-point, or `git rebase -i` with `fixup`/`squash` — so the rebase traverses net changes only.
 - **Fix review findings in new commits.** When a finding amends or undoes earlier work, use `git commit --fixup <sha>` and fold the fixes with `git rebase --autosquash` after the review closes. Churn from before the review is squashed away; fixes made during the review stay as separate commits until the verdict, so each review round reads as a self-contained delta.
 - **Force-push for two reasons only:** rebasing onto the base, or folding fixup commits after the review closes. Always `--force-with-lease`, never to discard review feedback, and note the rebase in the PR so the reviewer reads the new base deliberately.
-- **Never leave a PR on red CI or a stale base.** Rebase and re-run `bun run type-check`, `bun run lint`, `bun run test` before asking for review.
+- **Never leave a PR on red CI.** Re-run `bun run type-check`, `bun run lint`, `bun run test` before asking for review.
+- **Rebase when the base gives a reason, not because it moved.** Rebase when the PR conflicts, when the base changed something the PR depends on (a rename, a signature, shared config), and always before a PR into `main`, which only merges an up-to-date branch. Otherwise leave the base alone: `develop` squash-merges a PR that is behind, and a rebase over a file the base also changed dismisses the approval — run `git range-diff` and say in the PR that the patch is unchanged, so the re-approval is a quick check.
 
 These rules bind agents as much as humans.
 

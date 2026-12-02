@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue';
 import ArrowIcon from '@/assets/arrow.svg';
 import ChevronDown from '@/assets/chevronDown.svg';
+import ToggleSwitch from '@/components/ui/ToggleSwitch.vue';
 import { usePasskeyAccount } from '@/composables/usePasskeyAccount';
 import {
   useAccountActivity,
@@ -57,11 +58,23 @@ watch(
 <template>
   <section
     v-if="
-      account.isReady.value && (!activity.isEmpty.value || activity.error.value)
+      account.isReady.value &&
+      (activity.hasHistory.value || activity.error.value)
     "
     class="w-full flex flex-col px-4 sm:px-6 pt-4 pb-2 rounded-lg bg-white"
   >
-    <h3 class="text-base font-bold text-gray-900">Histórico</h3>
+    <div class="flex items-center justify-between gap-3">
+      <h3 class="text-base font-bold text-gray-900">Histórico</h3>
+      <label
+        class="flex items-center gap-2 min-h-11 -my-2.5 text-sm font-semibold text-gray-900 cursor-pointer"
+      >
+        Só P2Pix
+        <ToggleSwitch
+          :checked="activity.p2pixOnly.value"
+          @click="activity.p2pixOnly.value = !activity.p2pixOnly.value"
+        />
+      </label>
+    </div>
     <div v-for="group in activity.groups.value" :key="group.title">
       <p class="mt-2 text-xs font-semibold text-gray-600">{{ group.title }}</p>
       <ul>
@@ -126,6 +139,13 @@ watch(
       class="py-2 text-center text-xs text-red-500"
     >
       Não foi possível carregar o histórico.
+    </p>
+    <!-- Off, the section shows only with rows, so this is the P2Pix-only case. -->
+    <p
+      v-else-if="activity.isEmpty.value"
+      class="py-4 text-center text-sm text-gray-500"
+    >
+      Nenhuma transação do P2Pix
     </p>
   </section>
 </template>
