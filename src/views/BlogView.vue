@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { posts } from '@/blog/posts';
+import { blogIndex, posts } from '@/blog/posts';
 </script>
 
 <template>
@@ -7,8 +7,7 @@ import { posts } from '@/blog/posts';
     <div class="text-container">
       <h1 class="text font-extrabold sm:text-5xl text-3xl">Blog</h1>
       <p class="text font-medium sm:text-base text-sm max-w-[30rem]">
-        How p2pix works, what it trusts and what comes next, written down in the
-        open.
+        {{ blogIndex.description }}
       </p>
     </div>
     <div class="glass">

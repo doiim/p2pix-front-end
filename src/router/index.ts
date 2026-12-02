@@ -1,8 +1,4 @@
-import {
-  createRouter,
-  createWebHistory,
-  createWebHashHistory,
-} from 'vue-router';
+import { createRouter, createWebHistory } from 'vue-router';
 import HomeView from '@/views/HomeView.vue';
 import FaqView from '@/views/FaqView.vue';
 import ManageBidsView from '@/views/ManageBidsView.vue';
@@ -12,10 +8,7 @@ import VersionsView from '@/views/VersionsView.vue';
 import TrustedBuyersView from '@/views/TrustedBuyersView.vue';
 
 const router = createRouter({
-  history:
-    import.meta.env.MODE === 'production' && import.meta.env.BASE_URL === './'
-      ? createWebHashHistory()
-      : createWebHistory(import.meta.env.BASE_URL),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
       path: '/',
