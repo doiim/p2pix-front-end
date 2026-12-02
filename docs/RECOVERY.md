@@ -19,7 +19,7 @@ Passkey and injected-wallet users do not depend on Magic; for them only the Piml
 Setup, while Magic still works:
 
 1. Log in with email/Google on an AA network (Ethereum, Arbitrum One, Sepolia).
-2. In the account panel beside the offer card, press "Adicionar passkey de backup". It is shown only for a Magic user on an AA network whose account has no backup yet.
+2. In the account panel beside the offer card, press "Adicionar passkey de backup". It is shown only for a Magic user on an AA network whose account has no backup yet. The panel itself is in view only once the account holds a balance on a wired network, so fund the account first.
 3. Approve the authenticator prompt. The app registers a discoverable passkey whose `userHandle` holds your smart-account address (and the chain id), then sends one root-signed UserOp (through the Magic AA context, `sendRawAaCalls`) that installs the Kernel WebAuthn validator as a **secondary** validator (`installModule`, granted the `execute` selector). That is full control of the account: `execute` reaches self-calls, so the passkey can also install modules or replace the root signer (see `SECURITY.md`).
 4. There is one backup slot per account **per network**: a backup installed on one network does not recover funds on another, so repeat the setup on every network that holds funds. If one exists on the current network the button is hidden and the app refuses to install; registering again would replace it. Known limit: the app cannot replace or remove a backup yet, so a lost authenticator leaves the slot taken.
 
@@ -34,7 +34,7 @@ Needs: your authenticator (or its sync provider), the RPC, Pimlico, and, outside
 
 ### (b) Magic key export
 
-1. "Exportar chave" in the account panel, shown for any Magic login.
+1. "Exportar chave" in the account panel, shown for any Magic login whose account holds a balance (an empty account has no panel).
 2. Magic's own reveal UI opens; the key is shown inside Magic's iframe and the app never sees it.
 
 Needs Magic to be up and its dashboard setting for the reveal flow enabled. Not yet verified. On a non-AA network this key **is** the account: import it into any wallet and the funds are yours. On an AA network it is the Kernel account's root signer, not the account holding the funds: to move them you still need to sign a UserOp with it and relay it, either through another bundler or via path (d).

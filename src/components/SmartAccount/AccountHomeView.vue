@@ -176,12 +176,6 @@ const unreadElsewhere = computed(() => [
     >
       Carregando…
     </p>
-    <p
-      v-else-if="!rows.length && !elsewhere.length && !unreadElsewhere.length"
-      class="acct-empty"
-    >
-      Sua conta ainda não tem saldo.
-    </p>
     <ul v-else-if="rows.length">
       <li
         v-for="row in rows"
