@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { onClickOutside } from '@vueuse/core';
-import { isHex, parseEther, zeroAddress, zeroHash } from 'viem';
+import { isHex, parseEther, zeroHash } from 'viem';
 import { useRouter } from 'vue-router';
 import { readAllowlistRoot } from '@/blockchain/allowlist';
 import InfoIcon from '@/assets/infoCircle.svg';
@@ -13,7 +13,6 @@ import CustomButton from '@/components/ui/CustomButton.vue';
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue';
 import TokenSelector from '@/components/Swap/TokenSelector.vue';
 import SwapFailureBanner from '@/components/Swap/SwapFailureBanner.vue';
-import CowQuoteNotice from '@/components/Swap/CowQuoteNotice.vue';
 import { postProcessKey } from '@/utils/pixKeyFormat';
 import { floorCents, formatBrlFixed } from '@/utils/reputation';
 import { formatTokenAmount } from '@/utils/formatTokenAmount';
@@ -87,12 +86,7 @@ const refreshCost = (): void => {
     const token = swapToken.value;
     cost.run(
       token && Number(offer.value) > 0
-        ? () =>
-            quoteBrzCost(
-              token.symbol,
-              parseEther(String(offer.value)),
-              walletAddress.value ?? zeroAddress,
-            )
+        ? () => quoteBrzCost(token.symbol, parseEther(String(offer.value)))
         : null,
     );
   }, 500);
@@ -288,7 +282,6 @@ const handleSubmit = (e: Event): void => {
       >
         Cotando o custo em {{ payToken }}…
       </p>
-      <CowQuoteNotice v-if="swapToken && !cost.reason.value" />
     </div>
     <div
       v-if="

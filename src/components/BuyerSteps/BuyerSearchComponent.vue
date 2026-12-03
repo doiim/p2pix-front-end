@@ -13,7 +13,6 @@ import ReputationLimitRow from '@/components/BuyerSteps/Reputation/ReputationLim
 import ReputationMaxButton from '@/components/BuyerSteps/Reputation/ReputationMaxButton.vue';
 import TokenSelector from '@/components/Swap/TokenSelector.vue';
 import SwapFailureBanner from '@/components/Swap/SwapFailureBanner.vue';
-import CowQuoteNotice from '@/components/Swap/CowQuoteNotice.vue';
 import { verifyNetworkLiquidity } from '@/utils/networkLiquidity';
 import {
   LIMIT_ROW_SENTENCES,
@@ -38,7 +37,7 @@ import { defaultUiToken, findSwapToken } from '@/model/BuyToken';
 import { IMPACT_WARN_BPS, quoteLock, type SwapIntent } from '@/blockchain/swap';
 import { useSwapQuote } from '@/composables/useSwapQuote';
 import { useCardToken } from '@/composables/useCardToken';
-import { formatEther, zeroAddress } from 'viem';
+import { formatEther } from 'viem';
 import { getCurrentAccount } from '@/blockchain/provider';
 import { getAaOwnerKind, isAaAvailable } from '@/blockchain/aa/aaContext';
 import { findAllowlistProof } from '@/blockchain/allowlist';
@@ -299,19 +298,13 @@ const enableConfirmButton = computed(
 // Debounced: a quote per keystroke would hammer the order book.
 let quoteTimer: ReturnType<typeof setTimeout> | undefined;
 watch(
-  [tokenValue, buyToken, () => network.value.id, walletAddress],
+  [tokenValue, buyToken, () => network.value.id],
   () => {
     clearTimeout(quoteTimer);
     const intent = swapIntent();
     if (!intent) return swapQuote.run(null);
     swapQuote.quoting.value = true;
-    quoteTimer = setTimeout(
-      () =>
-        swapQuote.run(() =>
-          quoteLock(intent, walletAddress.value ?? zeroAddress),
-        ),
-      500,
-    );
+    quoteTimer = setTimeout(() => swapQuote.run(() => quoteLock(intent)), 500);
   },
   { immediate: true },
 );
@@ -506,7 +499,6 @@ const announceRow = (variant: LimitRowVariant, limitTokens: bigint): void =>
           ~ R$
           {{ swapQuote.quoting.value ? 'cotando…' : formatBrlFixed(lockCents) }}
         </p>
-        <CowQuoteNotice v-if="swapping && !swapQuote.reason.value" />
         <ReputationChecking v-if="showChecking" />
         <template v-else-if="limitState">
           <ReputationLimitRow

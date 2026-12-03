@@ -8,6 +8,7 @@ import {
   isHex,
   parseUnits,
   WaitForCallsStatusTimeoutError,
+  zeroAddress,
   type Address,
   type Hex,
   type WalletClient,
@@ -70,12 +71,12 @@ export type SwapIntent = { token: string; amount: string };
  * Search screen: how much BRZ (= R$) to lock so the buyer gets
  * `intent.buyAmount`, and the price impact against a trade 1% its size.
  */
-export const quoteLock = async (intent: SwapIntent, from: Address) => {
+export const quoteLock = async (intent: SwapIntent) => {
   const ctx = swapContext();
   const target = await resolve(ctx, intent);
   const { real, impactBps } = await quoteWithImpact(
     ctx,
-    { sellToken: escrow(ctx.network), buyToken: target.token.address, from },
+    { sellToken: escrow(ctx.network), buyToken: target.token.address },
     target.buyAmount,
     // Not one whole token: 1 WETH outweighs most purchases.
     target.buyAmount / 100n,
@@ -93,16 +94,12 @@ export const quoteLock = async (intent: SwapIntent, from: Address) => {
  * Sell screen: how much of `symbol` buys `brzAmount` BRZ for the deposit, and
  * the price impact against a small reference trade.
  */
-export const quoteBrzCost = async (
-  symbol: string,
-  brzAmount: bigint,
-  from: Address,
-) => {
+export const quoteBrzCost = async (symbol: string, brzAmount: bigint) => {
   const ctx = swapContext();
   const token = swapToken(ctx, symbol);
   const { real, impactBps } = await quoteWithImpact(
     ctx,
-    { sellToken: token.address, buyToken: escrow(ctx.network), from },
+    { sellToken: token.address, buyToken: escrow(ctx.network) },
     brzAmount,
     SELL_REFERENCE_BRZ,
   );
@@ -611,16 +608,18 @@ const SELL_REFERENCE_BRZ = 5n * 10n ** 18n;
 
 /**
  * A live buy quote for `amount` and a small `referenceAmount` one, compared
- * per unit: the price impact the buyer or seller sees before signing.
+ * per unit: the price impact the buyer or seller sees before signing. A
+ * preview only, so it is sent from the zero address.
  */
 const quoteWithImpact = async (
   ctx: SwapContext,
-  pair: { sellToken: Address; buyToken: Address; from: Address },
+  pair: { sellToken: Address; buyToken: Address },
   amount: bigint,
   referenceAmount: bigint,
 ) => {
   const request = {
     ...pair,
+    from: zeroAddress,
     kind: 'buy' as const,
     priceQuality: 'fast' as const,
   };
