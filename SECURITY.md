@@ -68,7 +68,7 @@ P2Pix is self-custodial for signing on injected and WalletConnect EOAs and WebAu
 ### Alchemy RPC + The Graph (reads)
 
 - **What it is:** the read layer — RPC and indexed events.
-- **What it sees or can block:** your addresses, read requests and query parameters. With a smart account open, its address goes to the RPC of every wired network (not only the selected one) when the panel mounts (for every connected account, in view or not), on a network or wallet switch and after a send, and again from the 30 s poll only while no result has landed yet and none is in flight; the selected network's RPC is also read every 30 s while the tab is visible. The RPC in use, the app's default or one saved in `/rpc`, also supplies the smart account's address: on the passkey and Magic rails permissionless asks it (`getSenderAddress`, an `eth_call` to the EntryPoint) instead of computing it in the browser, so a dishonest RPC can make Depositar show an address it controls (open gap).
+- **What it sees or can block:** your addresses, read requests and query parameters. With a smart account open, its address goes to the RPC of every wired network (not only the selected one) when the panel mounts (for every connected account, in view or not), on a network or wallet switch and after a send, and again from the 30 s poll only while no result has landed yet and none is in flight; the selected network's RPC is also read every 30 s while the tab is visible. The RPC in use, the app's default or one saved in `/rpc`, also supplies the smart account's address: on the passkey and Magic rails permissionless asks it (`getSenderAddress`, an `eth_call` to the EntryPoint) instead of computing it in the browser, so a dishonest RPC can make Depositar show an address it controls. It also supplies the Pix target (`getPixTarget`, through `getParticipantID`), which becomes the charge the buyer pays: a dishonest RPC can send that fiat to itself, and the release proof cannot recover it (open gap).
 - **Escape path:** point the RPC at your own node from the RPC próprio screen (`/rpc`), no rebuild; the subgraph is a config change and rebuild.
 
 ### Configured escrow token issuers (BRLA on mainnet, BRZ on Arbitrum One / Sepolia)
@@ -94,11 +94,11 @@ Every request below is triggered by **first-party** code in this front-end (not 
   - _Escape path:_ Self-host a WalletConnect relay or use an injected EIP-1193 wallet (no relay needed).
 
 - **`https://*.g.alchemy.com/v2/…`** (Alchemy RPC) — _every on-chain read_
-  - _Trigger:_ Every app-side EVM read: the wagmi public client's per-chain transport (`http(<first RPC URL>)` in `src/wallet/wagmi.ts`, from `src/config/networks.ts`), the passkey connector's inline client, and Magic's provider — each is handed the configured network's Alchemy URL. There is no other read fallback.
+  - _Trigger:_ Every app-side EVM read: the wagmi public client's per-chain transport (`http(<first RPC URL>)` in `src/wallet/wagmi.ts`, from `src/config/networks.ts`), the passkey connector's inline client, and Magic's provider — each is handed the network's RPC URL: the app's Alchemy URL, or the one saved in `/rpc`.
   - _Purpose:_ EVM JSON-RPC reads — balances, contract reads, simulations.
   - _Data exposed:_ Read requests (addresses, calldata) made by the app on your behalf.
-  - _Escape path:_ The RPC próprio screen (`/rpc`) replaces it per network; after a reload every read above goes to that address instead.
-  - _Stored data:_ `localStorage` key `p2pix.rpc.<chainId>` holds the RPC address you saved for that network (it may embed your provider's API key). It stays until you press "Voltar ao padrão do app" or clear site data; per browser, sent only to that address and, when the email/Google login is used, to Magic (see its entry).
+  - _Escape path:_ The RPC próprio screen (`/rpc`) replaces it per network for RPC reads after a reload; the subgraph URL is not replaced.
+  - _Stored data:_ `localStorage` key `p2pix.rpc.<chainId>` holds the RPC address you saved for that network (it may embed your provider's API key). It stays until you press "Voltar ao padrão do app" or clear site data; per browser. The URL travels to the RPC it names; when the email/Google login is used, Magic also receives it (see its entry). A WalletConnect session proposal carries it in `rpcMap` through the relay and stores it with the paired wallet, and an injected wallet that does not know the chain receives it in `wallet_addEthereumChain`.
 
 - **`https://api.pimlico.io/v2/<chain>/rpc`** (Pimlico) — _on user action (send / quote)_
   - _Trigger:_ User sends a UserOp or requests a paymaster quote.
