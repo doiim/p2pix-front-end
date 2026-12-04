@@ -4,10 +4,12 @@ import type { NetworkConfig } from '@/model/NetworkEnum';
 // The RPC the user chose for one chain, kept in this browser only.
 const rpcKey = (chainId: number) => `p2pix.rpc.${chainId}`;
 
+// A host name only: CSP has no syntax for an IPv6 literal, so a `[::1]` URL
+// cannot be listed in `connect-src` and its reads would be refused. `localhost`
+// resolves to loopback and is listable; a DNS name works too.
 const LOCAL_HOSTS: Record<string, true> = {
   localhost: true,
   '127.0.0.1': true,
-  '[::1]': true,
 };
 
 /** An RPC address the app accepts: https, or plain http on this machine. */
@@ -15,6 +17,8 @@ export const parseRpcUrl = (value: string): string | null => {
   try {
     const url = new URL(value);
     if (url.username || url.password) return null;
+    // `connect-src` has no IPv6 literal syntax: the read would be refused.
+    if (url.hostname.startsWith('[')) return null;
     const allowed =
       url.protocol === 'https:' ||
       (url.protocol === 'http:' && LOCAL_HOSTS[url.hostname]);

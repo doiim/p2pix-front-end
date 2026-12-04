@@ -137,7 +137,7 @@ const infoMenuOptions: MenuOption[] = [
     label: 'RPC próprio',
     route: '/rpc',
     showInDesktop: true,
-    showInMobile: false,
+    showInMobile: true,
   },
 ];
 

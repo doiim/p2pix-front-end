@@ -10,7 +10,7 @@ const connection = useConnection();
 const switchChain = useSwitchChain();
 
 const isWrongNetwork = ref(false);
-const isWrongRpc = ref(false);
+const rpcWarning = ref<'wrong-chain' | 'no-answer' | null>(null);
 const targetNetworkName = computed(() => network.value.name);
 const targetNetworkId = computed(() => network.value.id);
 
@@ -34,12 +34,17 @@ const checkRpc = async () => {
   const networkId = targetNetworkId.value;
   const override = loadRpcOverride(networkId);
   if (!override) {
-    isWrongRpc.value = false;
+    rpcWarning.value = null;
     return;
   }
   const chainId = await readRpcChainId(override);
   if (targetNetworkId.value !== networkId) return;
-  isWrongRpc.value = chainId !== null && chainId !== networkId;
+  rpcWarning.value =
+    chainId === null
+      ? 'no-answer'
+      : chainId !== networkId
+        ? 'wrong-chain'
+        : null;
 };
 
 onMounted(checkNetwork);
@@ -71,12 +76,22 @@ watch(network, checkRpc);
 
   <transition name="slide-up" appear>
     <div
-      v-if="isWrongRpc"
+      v-if="rpcWarning"
       class="fixed bottom-16 left-0 right-0 bg-amber-600 text-white p-4 flex justify-between items-center z-50"
     >
       <div>
-        <span class="font-bold">RPC da rede errada!</span>
-        <span>
+        <span class="font-bold">
+          {{
+            rpcWarning === 'no-answer'
+              ? 'RPC sem resposta!'
+              : 'RPC da rede errada!'
+          }}
+        </span>
+        <span v-if="rpcWarning === 'no-answer'">
+          O RPC salvo para {{ targetNetworkName }} não respondeu; as leituras
+          podem falhar.
+        </span>
+        <span v-else>
           O RPC salvo para {{ targetNetworkName }} responde outra rede.
         </span>
       </div>
