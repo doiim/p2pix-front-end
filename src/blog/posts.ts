@@ -43,7 +43,7 @@ export const posts = [
     date: 'Oct 26, 2026',
     summary:
       'A peer-to-peer exchange of reais and crypto: using Brazil’s fiat currency on its payment system called Pix, a buyer pays a seller using their bank accounts and receives tokens from an escrow smart contract without a centralized exchange, a custodian or any kind of platform or middleman that can freeze or seize funds from either side. p2pix removes counterparty risk and the need for trust between the peers trading.',
-    image: 'blog/white-paper.png',
+    image: 'blog/white-paper-v2.png',
     markdown: whitePaper,
   },
 ].map((post) => ({
