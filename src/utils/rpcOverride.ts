@@ -1,17 +1,23 @@
+import { createPublicClient, http } from 'viem';
 import type { NetworkConfig } from '@/model/NetworkEnum';
 
 // The RPC the user chose for one chain, kept in this browser only.
 const rpcKey = (chainId: number) => `p2pix.rpc.${chainId}`;
 
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+const LOCAL_HOSTS: Record<string, true> = {
+  localhost: true,
+  '127.0.0.1': true,
+  '[::1]': true,
+};
 
 /** An RPC address the app accepts: https, or plain http on this machine. */
 export const parseRpcUrl = (value: string): string | null => {
   try {
-    const url = new URL(value.trim());
+    const url = new URL(value);
+    if (url.username || url.password) return null;
     const allowed =
       url.protocol === 'https:' ||
-      (url.protocol === 'http:' && LOCAL_HOSTS.has(url.hostname));
+      (url.protocol === 'http:' && LOCAL_HOSTS[url.hostname]);
     return allowed ? url.href : null;
   } catch {
     return null;
@@ -28,11 +34,23 @@ export const loadRpcOverride = (chainId: number): string | null => {
   }
 };
 
-export const saveRpcOverride = (chainId: number, url: string): void =>
-  localStorage.setItem(rpcKey(chainId), url);
+export const saveRpcOverride = (chainId: number, url: string): boolean => {
+  try {
+    localStorage.setItem(rpcKey(chainId), url);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
-export const clearRpcOverride = (chainId: number): void =>
-  localStorage.removeItem(rpcKey(chainId));
+export const clearRpcOverride = (chainId: number): boolean => {
+  try {
+    localStorage.removeItem(rpcKey(chainId));
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 /** The network reading through the user's RPC instead of the app's, when one is stored. */
 export const withRpcOverride = (network: NetworkConfig): NetworkConfig => {
@@ -43,30 +61,19 @@ export const withRpcOverride = (network: NetworkConfig): NetworkConfig => {
 };
 
 /**
- * The chain id `url` answers `eth_chainId` with, or null when it does not
- * answer one in time.
+ * The chain id `url` answers, or null when the real transport fails. The two
+ * concurrent calls exercise the batch path the app's transports use.
  */
 export const readRpcChainId = async (url: string): Promise<number | null> => {
   try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'eth_chainId',
-        params: [],
-      }),
-      signal: AbortSignal.timeout(8000),
+    const client = createPublicClient({
+      transport: http(url, { timeout: 8000, retryCount: 0, batch: true }),
     });
-    const body: unknown = await response.json();
-    const result =
-      typeof body === 'object' && body !== null && 'result' in body
-        ? body.result
-        : undefined;
-    return typeof result === 'string' && /^0x[0-9a-f]+$/i.test(result)
-      ? Number(result)
-      : null;
+    const [chainId] = await Promise.all([
+      client.getChainId(),
+      client.getBlockNumber(),
+    ]);
+    return chainId;
   } catch {
     return null;
   }

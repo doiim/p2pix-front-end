@@ -19,6 +19,7 @@ type Row = {
   input: string;
   check: Check | null;
   answeredChain: number | null;
+  storageError: string | null;
 };
 
 const rows = reactive<Row[]>(
@@ -28,6 +29,7 @@ const rows = reactive<Row[]>(
     input: '',
     check: null,
     answeredChain: null,
+    storageError: null,
   })),
 );
 
@@ -41,12 +43,20 @@ const inputError = (value: string) =>
 const save = (row: Row) => {
   const url = parseRpcUrl(row.input);
   if (!url) return;
-  saveRpcOverride(row.network.id, url);
+  row.storageError = null;
+  if (!saveRpcOverride(row.network.id, url)) {
+    row.storageError = 'Não foi possível salvar o RPC neste navegador.';
+    return;
+  }
   location.reload();
 };
 
 const restore = (row: Row) => {
-  clearRpcOverride(row.network.id);
+  row.storageError = null;
+  if (!clearRpcOverride(row.network.id)) {
+    row.storageError = 'Não foi possível remover o RPC salvo neste navegador.';
+    return;
+  }
   location.reload();
 };
 
@@ -54,7 +64,7 @@ const checkText = (row: Row) => {
   if (row.check === 'checking') return 'Conferindo a rede…';
   if (row.check === 'ok') return 'Responde na rede certa.';
   if (row.check === 'wrong-chain')
-    return `Responde outra rede (chain ${row.answeredChain}). Volte ao padrão ou use um endereço desta rede.`;
+    return `Responde outra rede (chain id ${row.answeredChain}). Volte ao padrão ou use um endereço desta rede.`;
   if (row.check === 'no-answer')
     return 'Não respondeu. Se as leituras pararam, volte ao padrão do app.';
   return '';
@@ -135,40 +145,49 @@ onMounted(() =>
             Voltar ao padrão do app
           </button>
         </template>
-        <p v-else class="text-sm text-gray-600">Usando o padrão do app.</p>
-
-        <label :for="`rpc-${row.network.id}`" class="text-sm font-medium">
-          {{
-            row.override ? 'Trocar por outro endereço' : 'Endereço do seu RPC'
-          }}
-        </label>
-        <input
-          :id="`rpc-${row.network.id}`"
-          v-model="row.input"
-          type="url"
-          inputmode="url"
-          placeholder="https://…"
-          autocomplete="off"
-          spellcheck="false"
-          class="w-full rounded-lg bg-gray-100 px-4 py-3 font-mono text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:ring-2 focus:ring-amber-400"
-          :class="{ 'ring-2 ring-red-700': inputError(row.input) }"
-          :aria-invalid="!!inputError(row.input)"
-        />
-        <p
-          v-if="inputError(row.input)"
-          class="text-sm text-red-700"
-          role="alert"
-        >
-          {{ inputError(row.input) }}
+        <p v-else class="text-sm text-gray-600">
+          Usando o padrão do app:
+          <span class="font-mono break-all">{{
+            row.network.rpcUrls.default.http[0]
+          }}</span>
         </p>
-        <button
-          type="button"
-          class="account-button self-start"
-          :disabled="!parseRpcUrl(row.input)"
-          @click="save(row)"
-        >
-          Salvar e recarregar
-        </button>
+
+        <form class="flex flex-col gap-3" @submit.prevent="save(row)">
+          <label :for="`rpc-${row.network.id}`" class="text-sm font-medium">
+            {{
+              row.override ? 'Trocar por outro endereço' : 'Endereço do seu RPC'
+            }}
+          </label>
+          <input
+            :id="`rpc-${row.network.id}`"
+            v-model="row.input"
+            type="url"
+            inputmode="url"
+            placeholder="https://…"
+            autocomplete="off"
+            spellcheck="false"
+            class="w-full rounded-lg bg-gray-100 px-4 py-3 font-mono text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:ring-2 focus:ring-amber-400"
+            :class="{ 'ring-2 ring-red-700': inputError(row.input) }"
+            :aria-invalid="!!inputError(row.input)"
+          />
+          <p
+            v-if="inputError(row.input)"
+            class="text-sm text-red-700"
+            role="alert"
+          >
+            {{ inputError(row.input) }}
+          </p>
+          <p v-if="row.storageError" class="text-sm text-red-700" role="alert">
+            {{ row.storageError }}
+          </p>
+          <button
+            type="submit"
+            class="account-button self-start"
+            :disabled="!parseRpcUrl(row.input)"
+          >
+            Salvar e recarregar
+          </button>
+        </form>
       </section>
 
       <ul class="flex flex-col gap-2 text-sm text-white">

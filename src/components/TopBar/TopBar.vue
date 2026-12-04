@@ -181,7 +181,7 @@ const walletMenuOptions: MenuOption[] = [
   {
     label: 'RPC próprio',
     route: '/rpc',
-    showInDesktop: false,
+    showInDesktop: true,
     showInMobile: true,
   },
   {
