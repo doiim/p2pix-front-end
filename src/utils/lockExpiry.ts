@@ -1,5 +1,6 @@
 import { arbitrum, mainnet, sepolia } from 'viem/chains';
 import { hexToBigInt, isHex } from 'viem';
+import { t } from '@/i18n';
 
 // The contract compares `expirationBlock` with Solidity's `block.number`. On
 // Arbitrum that is the L1 (Ethereum) block number, not the L2 one. Chains
@@ -55,13 +56,20 @@ export const URGENT_SECONDS = 10 * 60;
 export const countdownText = (seconds: number): string => {
   const total = Math.max(0, Math.floor(seconds));
   if (total <= URGENT_SECONDS)
-    return `Pague logo: a reserva expira em ${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+    return t('pix.countdown.urgent', {
+      minutes: pad(Math.floor(total / 60)),
+      seconds: pad(total % 60),
+    });
   if (total > 24 * 3600) {
     const days = Math.ceil(total / 86400);
-    return `Pague em até ${days} dias`;
+    return t('pix.countdown.days', { days });
   }
   const h = Math.floor(total / 3600);
-  return `Pague em até ${pad(h)}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+  return t('pix.countdown.hours', {
+    hours: pad(h),
+    minutes: pad(Math.floor((total % 3600) / 60)),
+    seconds: pad(total % 60),
+  });
 };
 
-export const EXPIRED_TEXT = 'Reserva expirada. Não pague este QR.';
+export const EXPIRED_TEXT = t('pix.countdown.expired');

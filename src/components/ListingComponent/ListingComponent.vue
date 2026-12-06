@@ -68,7 +68,7 @@ showInitialItems();
     class="main-container max-w-md flex justify-center items-center min-h-[200px] w-16 h-16"
     v-if="props.loading"
   >
-    Carregando ofertas...
+    {{ $t('bids.page.loadingOffers') }}
     <SpinnerComponent width="8" height="8"></SpinnerComponent>
   </div>
   <div class="main-container max-w-md" v-else>
@@ -104,16 +104,20 @@ showInitialItems();
         class="text-white font-semibold border-2 border-amber-300 rounded-lg px-4 py-2 hover:bg-amber-300/10 transition-colors cursor-pointer"
         @click="loadMore()"
       >
-        Carregar mais
+        {{ $t('bids.list.loadMore') }}
       </button>
       <span class="text-gray-300 text-sm">
-        {{ itemsToShow.length }} de {{ props.walletTransactions.length }}
-        transações
+        {{
+          $t('bids.list.count', {
+            shown: itemsToShow.length,
+            total: props.walletTransactions.length,
+          })
+        }}
       </span>
     </div>
 
     <span class="font-bold text-gray-300" v-if="itemsToShow.length == 0">
-      Não há nenhuma transação anterior
+      {{ $t('bids.list.empty') }}
     </span>
   </div>
 </template>

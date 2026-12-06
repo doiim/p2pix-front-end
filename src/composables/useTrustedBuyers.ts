@@ -16,6 +16,7 @@ import {
   writeOwnAllowlist,
   type AllowlistEntry,
 } from '@/utils/allowlistStorage';
+import { t } from '@/i18n';
 
 /** A file the seller tried to restore whose root is not the one on-chain. */
 export type FileMismatch = { fileName: string; root: Hex; count: number };
@@ -118,10 +119,10 @@ export function useTrustedBuyers() {
     const error = addressError(address);
     if (error) return error;
     if (walletAddress.value && sameAddress(address, walletAddress.value)) {
-      return 'Este é o endereço da sua carteira. Adicione o do comprador.';
+      return t('allow.err.ownAddress');
     }
     if (draft.value.length >= MAX_ALLOWLIST_ENTRIES) {
-      return `A lista aceita até ${MAX_ALLOWLIST_ENTRIES} endereços.`;
+      return t('allow.err.maxEntries', { max: MAX_ALLOWLIST_ENTRIES });
     }
     const label = nickname.trim();
     const entry: AllowlistEntry = label
@@ -131,8 +132,7 @@ export function useTrustedBuyers() {
       undo(entry.address);
       return undefined;
     }
-    if (hasAddress(draft.value, address))
-      return 'Este endereço já está na lista.';
+    if (hasAddress(draft.value, address)) return t('allow.err.duplicate');
     added.value = [...added.value, entry];
     justSaved.value = false;
     return undefined;
@@ -163,8 +163,8 @@ export function useTrustedBuyers() {
       user.showToast(
         'error',
         isPasskeyCancelled(error)
-          ? 'Assinatura cancelada.'
-          : 'A lista não foi gravada. Tente de novo.',
+          ? t('allow.err.signCancelled')
+          : t('allow.err.saveFailed'),
       );
       return false;
     } finally {
@@ -199,10 +199,7 @@ export function useTrustedBuyers() {
     if (!isCurrent(id, chainId, owner)) {
       // The page already shows another account or network: say it there.
       if (!stored) {
-        user.showToast(
-          'error',
-          'A lista foi gravada na rede, mas não ficou salva neste navegador.',
-        );
+        user.showToast('error', t('allow.err.savedNotStored'));
       }
       return;
     }
@@ -240,16 +237,16 @@ export function useTrustedBuyers() {
     const owner = walletAddress.value;
     const file = parseAllowlistFile(text);
     if (!owner) return undefined;
-    if (!file) return 'Arquivo inválido. Use o .json baixado nesta página.';
+    if (!file) return t('allow.err.importInvalid');
     if (!sameAddress(file.seller, owner))
-      return 'Este arquivo é de outra conta.';
+      return t('allow.err.importOtherAccount');
     if (file.chainId !== user.network.value.id) {
-      return 'Este arquivo é de outra rede.';
+      return t('allow.err.importOtherNetwork');
     }
     mismatch.value = null;
     if (file.root === onChainRoot.value) {
       if (!writeOwnAllowlist(file.chainId, owner, file.entries)) {
-        return 'Não foi possível salvar a lista neste navegador.';
+        return t('allow.err.importNotStored');
       }
       saved.value = file.entries;
       resetEdits();

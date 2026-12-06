@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { t } from '@/i18n';
 const props = defineProps<{
   type: string;
   /** A line under the message, e.g. which reservation it is about. */
@@ -10,47 +11,40 @@ const alertText = ref<string>('');
 
 switch (props.type) {
   case 'buy':
-    alertText.value =
-      'Tudo certo! Os tokens já foram retirados da oferta e estão disponíveis na sua carteira.';
+    alertText.value = t('ui.alert.buy');
     break;
   case 'sell':
-    alertText.value =
-      'Tudo certo! Sua oferta foi criada e os tokens estão disponíveis para compra.';
+    alertText.value = t('ui.alert.sell');
     break;
   case 'redirect':
-    alertText.value = 'Existe uma compra em aberto. Continuar?';
+    alertText.value = t('ui.alert.redirect');
     break;
   case 'proving':
-    alertText.value =
-      'Processando pagamento e gerando a prova. Isso pode levar alguns minutos. Mantenha esta página aberta. Se fechar, a compra fica salva: volte por este mesmo navegador.';
+    alertText.value = t('ui.alert.proving');
     break;
   case 'releasing':
-    alertText.value =
-      'Enviando para a rede. Não feche nem recarregue a página.';
+    alertText.value = t('ui.alert.releasing');
     break;
   case 'pixWarning':
-    alertText.value =
-      'A transação só será processada após efetuado o pagamento do Pix. Caso contrário não conseguiremos comprovar o seu depósito e não será possível transferir os tokens para sua carteira.';
+    alertText.value = t('ui.alert.pixWarning');
     break;
   case 'lockPending':
-    alertText.value =
-      'Sua reserva foi criada, mas ainda não conseguimos localizá-la. Aguarde alguns instantes e recarregue a página.';
+    alertText.value = t('ui.alert.lockPending');
     break;
   case 'withdraw':
-    alertText.value = 'Tudo certo! Saque realizado com sucesso!';
+    alertText.value = t('ui.alert.withdraw');
     break;
   case 'withdrawError':
-    alertText.value = 'Não foi possível realizar o saque!';
+    alertText.value = t('ui.alert.withdrawError');
     break;
   case 'sweep':
-    alertText.value =
-      'Tudo certo! As reservas expiradas voltaram para o seu saldo disponível.';
+    alertText.value = t('ui.alert.sweep');
     break;
   case 'sweepEmpty':
-    alertText.value = 'As reservas já foram recuperadas.';
+    alertText.value = t('ui.alert.sweepEmpty');
     break;
   case 'sweepError':
-    alertText.value = 'Não foi possível recuperar as reservas expiradas!';
+    alertText.value = t('ui.alert.sweepError');
     break;
 }
 </script>
@@ -63,9 +57,9 @@ switch (props.type) {
     <p
       class="flex-1 min-w-[12rem] text-sm sm:text-base font-semibold leading-snug"
     >
-      <strong v-if="props.type === 'pixWarning'" class="font-extrabold"
-        >ATENÇÃO!</strong
-      >
+      <strong v-if="props.type === 'pixWarning'" class="font-extrabold">{{
+        $t('ui.alert.pixWarningTitle')
+      }}</strong>
       {{ alertText }}
       <span v-if="props.detail" class="block font-medium">{{
         props.detail
@@ -77,7 +71,7 @@ switch (props.type) {
       class="alert-action"
       @click="$emit('go-to-lock')"
     >
-      Sim
+      {{ $t('ui.alert.redirectYes') }}
     </button>
     <button
       v-if="props.type === 'pixWarning'"
@@ -85,12 +79,12 @@ switch (props.type) {
       class="alert-action"
       @click="$emit('close-alert')"
     >
-      Entendi
+      {{ $t('ui.alert.pixWarningOk') }}
     </button>
     <button
       v-else-if="props.type !== 'proving' && props.type !== 'releasing'"
       type="button"
-      aria-label="Fechar alerta"
+      :aria-label="$t('ui.alert.close')"
       class="flex items-center justify-center size-8 rounded cursor-pointer"
       @click="$emit('close-alert')"
     >

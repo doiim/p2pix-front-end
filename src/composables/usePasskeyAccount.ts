@@ -30,6 +30,7 @@ import { TokenEnum, type NetworkConfig } from '@/model/NetworkEnum';
 import { queryKeyRoots } from '@/queries/keys';
 import { useWalletAddress } from '@/queries/wallet';
 import { getNetworkImage, getTokenImage } from '@/utils/imagesPath';
+import { t } from '@/i18n';
 
 export type SendParams = {
   /** Symbol of the ERC-20 to move (the configured token or a swap token); absent means the native coin. */
@@ -85,8 +86,8 @@ const assertSendFunds = (params: SendParams, funds: Balances): void => {
   if (held < params.amount) {
     throw new UserFacingError(
       params.token === undefined
-        ? 'Saldo insuficiente'
-        : `Saldo de ${params.token} insuficiente`,
+        ? t('wallet.passkey.errNoFunds')
+        : t('wallet.passkey.errNoTokenFunds', { token: params.token }),
     );
   }
 };
@@ -114,7 +115,7 @@ const sendCall = async (
     sender.chainId !== funds.network.id ||
     !isAddressEqual(sender.address, funds.owner)
   ) {
-    throw new UserFacingError('A conta ou a rede mudou; tente novamente');
+    throw new UserFacingError(t('wallet.passkey.errAccountChanged'));
   }
   const result = await sendContractCalls(sender, [call], {
     outflow,
@@ -122,7 +123,9 @@ const sendCall = async (
   });
   if (!result.success) {
     // The send reached the chain and failed there: the hash is how the user finds it.
-    throw new UserFacingError(`Envio não concluído na rede: ${result.hash}`);
+    throw new UserFacingError(
+      t('wallet.passkey.errNotConfirmed', { hash: result.hash }),
+    );
   }
   // On the wallet rail there is no UserOperation: the transaction hash names the send.
   return { userOpHash: result.hash, txHash: result.receipt.transactionHash };
@@ -286,7 +289,7 @@ export function usePasskeyAccount() {
       return sent;
     } catch (cause) {
       console.error('[account] send failed', cause);
-      error.value = walletErrorMessage(cause, 'Não foi possível enviar.');
+      error.value = walletErrorMessage(cause, t('acct.err.sendFailed'));
       return null;
     } finally {
       busy.value = false;

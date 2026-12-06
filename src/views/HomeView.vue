@@ -41,6 +41,7 @@ import type { Address, Hex } from 'viem';
 import { releaseErrorMessage, type PixProof } from '@/utils/pixProof';
 import { reservationLabel } from '@/utils/reservation';
 import { useLeaveGuard } from '@/composables/useLeaveGuard';
+import { t } from '@/i18n';
 
 enum Step {
   Search,
@@ -52,7 +53,7 @@ const user = useUser();
 const account = usePasskeyAccount();
 // A smart account signs on its own: nothing to confirm in a wallet while it sends.
 const loadingTitle = computed(() =>
-  account.isSmartAccount.value ? 'Enviando para a rede' : undefined,
+  account.isSmartAccount.value ? t('buy.loading.titleSmartAccount') : undefined,
 );
 const reputation = useReputation();
 
@@ -78,18 +79,17 @@ const hero = computed(() => {
   if (flowStep.value === Step.Buy) {
     // While loading, say what is happening instead of falling back to the search hero.
     return waitingLock.value
-      ? { title: 'Reservando a oferta', subtitle: '' }
+      ? { title: t('buy.loading.heroReserving'), subtitle: '' }
       : {
-          title: 'Utilize o QR Code ou copie o código para realizar o Pix',
-          subtitle:
-            'Após realizar o Pix no banco de sua preferência, clique no botão abaixo para liberação dos tokens.',
+          title: t('buy.flow.pixTitle'),
+          subtitle: t('buy.flow.pixSubtitle'),
         };
   }
   if (flowStep.value === Step.List) {
     return loadingRelease.value
-      ? { title: 'Liberando seus tokens', subtitle: '' }
+      ? { title: t('buy.loading.heroReleasing'), subtitle: '' }
       : {
-          title: 'Os tokens já foram transferidos para a sua carteira!',
+          title: t('buy.flow.doneTitle'),
           subtitle: '',
         };
   }
@@ -464,7 +464,7 @@ if (paramLockID) {
           v-else
           embedded
           :title="loadingTitle"
-          :message="'A transação está sendo enviada para a rede'"
+          :message="$t('buy.loading.reserveMessage')"
         />
       </template>
       <template v-if="flowStep == Step.List">
@@ -481,10 +481,7 @@ if (paramLockID) {
           v-else
           embedded
           :title="loadingTitle"
-          :message="
-            releaseNotice ??
-            'A transação está sendo enviada para a rede. Em breve os tokens serão depositados em sua carteira.'
-          "
+          :message="releaseNotice ?? $t('buy.loading.releaseMessage')"
         />
       </template>
     </AccountLayout>

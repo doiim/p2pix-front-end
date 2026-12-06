@@ -2,6 +2,7 @@
 import { computed, useTemplateRef } from 'vue';
 import { formatBrl, formatTokens, maxFill } from '@/utils/reputation';
 import type { LimitRowVariant, MaxFill } from '@/utils/reputation';
+import { t } from '@/i18n';
 
 // `limit: null` on the liquidity row: only the largest offer binds.
 const props = defineProps<{
@@ -21,13 +22,13 @@ const target = computed<MaxFill>(() =>
 
 const label = computed(() => {
   if (props.limit === null || target.value.binding === 'offer') {
-    return `Máx: usar a maior oferta de R$ ${formatBrl(target.value.cents)}`;
+    return t('buy.maxOfferLabel', { amount: formatBrl(target.value.cents) });
   }
   const limit = formatTokens(props.limit.tokens);
   return {
-    over: `Máx: usar seu limite de R$ ${limit}`,
-    cap: `Máx: usar o limite máximo de R$ ${limit}`,
-    refused: `Máx: usar seu limite atual de R$ ${limit}`,
+    over: t('rep.max.overLabel', { limit }),
+    cap: t('rep.max.capLabel', { limit }),
+    refused: t('rep.max.refusedLabel', { limit }),
   }[props.limit.variant];
 });
 
@@ -45,7 +46,7 @@ defineExpose({ focus: () => buttonEl.value?.focus() });
   >
     <span
       class="block px-1 py-0.5 rounded text-xs font-medium text-gray-500 group-hover/max:bg-gray-100 group-hover/max:text-gray-900"
-      >Máx</span
+      >{{ $t('buy.max') }}</span
     >
   </button>
 </template>

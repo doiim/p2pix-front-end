@@ -22,6 +22,7 @@ import {
 } from './send';
 import { UserFacingError } from '@/utils/walletPrompts';
 import { formatTokenAmount } from '@/utils/formatTokenAmount';
+import { t } from '@/i18n';
 
 // TransferFromFailed() has no arguments, so its revert data is exactly the
 // 4-byte selector (0x7939f424).
@@ -113,7 +114,10 @@ const approveTokens = async (participant: Participant): Promise<void> => {
   if (balance < offer) {
     const symbol = user.selectedToken.value;
     throw new UserFacingError(
-      `Saldo de ${symbol} insuficiente: você tem ${formatTokenAmount(balance, 18)} ${symbol}.`,
+      t('sell.err.balance', {
+        symbol,
+        balance: formatTokenAmount(balance, 18),
+      }),
     );
   }
   const approval = await readApproval(
@@ -127,7 +131,9 @@ const approveTokens = async (participant: Participant): Promise<void> => {
     approveCall(offer),
   ]);
   if (!success) {
-    throw new UserFacingError(`Falha na aprovação: ${receipt.transactionHash}`);
+    throw new UserFacingError(
+      t('sell.err.approvalFailed', { txHash: receipt.transactionHash }),
+    );
   }
 };
 
@@ -138,14 +144,14 @@ const addDeposit = async (): Promise<unknown> => {
 
   // `seller` starts as an empty object (useUser), not null.
   if (!user.seller.value.offer)
-    throw new UserFacingError('Informe o valor da oferta');
+    throw new UserFacingError(t('sell.err.offerAmount'));
   const offer = parseEther(user.seller.value.offer.toString());
   const token = getSellerToken();
 
   const sellerId = await createParticipant(user.seller.value);
   user.setSellerId(sellerId.id);
   if (!sellerId.id) {
-    throw new UserFacingError('Falha ao cadastrar o vendedor');
+    throw new UserFacingError(t('sell.err.registerSeller'));
   }
 
   const depositCall: ContractCall = {
@@ -180,13 +186,15 @@ const addDeposit = async (): Promise<unknown> => {
     // balance, the allowance or the token refusing the account.
     throw isTransferFromFailedError(cause)
       ? new UserFacingError(
-          `O depósito não conseguiu transferir o ${user.selectedToken.value} (saldo, aprovação ou bloqueio do token).`,
+          t('sell.err.transferFailed', { token: user.selectedToken.value }),
           { cause },
         )
       : cause;
   });
   if (!success) {
-    throw new UserFacingError(`Falha no depósito: ${receipt.transactionHash}`);
+    throw new UserFacingError(
+      t('sell.err.depositFailed', { txHash: receipt.transactionHash }),
+    );
   }
   return receipt;
 };

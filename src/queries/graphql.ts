@@ -1,4 +1,5 @@
 import type { NetworkConfig } from '@/model/NetworkEnum';
+import { t } from '@/i18n';
 
 export interface Transaction {
   id: string;
@@ -84,7 +85,7 @@ export const rowsOf = <F extends string>(
   const rows = data[collection];
   if (rows === undefined || rows === null) return [];
   if (!Array.isArray(rows) || !rows.every(hasFields(fields))) {
-    throw new Error(`Resposta inesperada do subgraph em ${collection}`);
+    throw new Error(t('exp.errUnexpectedIn', { collection }));
   }
   return rows;
 };
@@ -106,17 +107,17 @@ const executeQuery = async (
   });
 
   if (!response.ok) {
-    throw new Error(`Erro HTTP: status ${response.status}`);
+    throw new Error(t('exp.errHttp', { status: response.status }));
   }
 
   const body: unknown = await response.json();
-  if (!isRecord(body)) throw new Error('Resposta inesperada do subgraph');
+  if (!isRecord(body)) throw new Error(t('exp.errUnexpected'));
   if (Array.isArray(body.errors) && body.errors.length > 0) {
     const first: unknown = body.errors[0];
     throw new Error(
       isRecord(first) && typeof first.message === 'string'
         ? first.message
-        : 'Falha ao buscar os dados',
+        : t('exp.errFetch'),
     );
   }
   return isRecord(body.data) ? body.data : {};
@@ -250,10 +251,10 @@ const formatTimestamp = (timestamp: string): string => {
   const now = Date.now() / 1000;
   const diff = now - parseInt(timestamp);
 
-  if (diff < 60) return 'Agora';
-  if (diff < 3600) return `${Math.floor(diff / 60)} minutos atrás`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)} horas atrás`;
-  return `${Math.floor(diff / 86400)} dias atrás`;
+  if (diff < 60) return t('exp.agoNow');
+  if (diff < 3600) return t('exp.agoMinutes', { n: Math.floor(diff / 60) });
+  if (diff < 86400) return t('exp.agoHours', { n: Math.floor(diff / 3600) });
+  return t('exp.agoDays', { n: Math.floor(diff / 86400) });
 };
 
 const formatAmount = (amount: string): string => {

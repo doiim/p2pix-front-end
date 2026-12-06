@@ -9,6 +9,7 @@ import { shortHex } from '@/utils/allowlist';
 import ChevronDown from '@/assets/chevronDown.svg';
 import ValidIcon from '@/assets/validIcon.svg';
 import InfoIcon from '@/assets/info.svg';
+import { t } from '@/i18n';
 
 const props = defineProps<{ list: TrustedBuyers }>();
 defineEmits<{ deactivate: [] }>();
@@ -25,7 +26,7 @@ const contract = computed(
 const explorer = computed(() => user.network.value.blockExplorers?.default.url);
 const castCommand = computed(
   () =>
-    `cast call ${contract.value} "sellerAllowList(address)(bytes32)" ${walletAddress.value} --rpc-url <SEU_RPC>`,
+    `cast call ${contract.value} "sellerAllowList(address)(bytes32)" ${walletAddress.value} --rpc-url ${t('allow.header.castRpc')}`,
 );
 const { copy, copied, isSupported } = useClipboard({ legacy: true });
 
@@ -33,11 +34,11 @@ const comparison = computed(() => {
   const list = props.list;
   if (list.onChainRoot.value === null) return null;
   if (!list.isActive.value) {
-    return 'A raiz na rede é zero: não há lista ativa. A raiz calculada é a da lista deste navegador.';
+    return t('allow.header.compare.inactive');
   }
   return list.savedOnChain.value
-    ? 'As duas raízes são iguais: a lista deste navegador é a que está na rede.'
-    : 'As raízes são diferentes: a lista deste navegador não é a que está na rede.';
+    ? t('allow.header.compare.equal')
+    : t('allow.header.compare.different');
 });
 
 /** Root of the list in this browser, or of the edits when there are any. */
@@ -57,7 +58,7 @@ const localRoot = computed(() =>
       >
         <ValidIcon v-if="list.savedOnChain.value" class="shrink-0" />
         <InfoIcon v-else class="shrink-0 [&_path]:fill-gray-300" />
-        <span class="font-semibold">Raiz</span>
+        <span class="font-semibold">{{ $t('allow.header.root') }}</span>
         <span class="font-mono font-semibold">
           {{ shortHex(list.onChainRoot.value) }}
         </span>
@@ -68,7 +69,7 @@ const localRoot = computed(() =>
         :aria-expanded="open === 'how'"
         @click="toggle('how')"
       >
-        <span class="font-semibold">Como funciona</span>
+        <span class="font-semibold">{{ $t('allow.header.how') }}</span>
         <ChevronDown
           class="h-4 w-4 transition-transform"
           :class="{ 'scale-y-[-1]': open === 'how' }"
@@ -80,7 +81,7 @@ const localRoot = computed(() =>
         :aria-expanded="open === 'check'"
         @click="toggle('check')"
       >
-        <span class="font-semibold">Verificação</span>
+        <span class="font-semibold">{{ $t('allow.header.check') }}</span>
         <ChevronDown
           class="h-4 w-4 transition-transform"
           :class="{ 'scale-y-[-1]': open === 'check' }"
@@ -93,48 +94,41 @@ const localRoot = computed(() =>
         :disabled="list.busy.value"
         @click="$emit('deactivate')"
       >
-        <span class="font-semibold">Desativar lista</span>
+        <span class="font-semibold">{{ $t('allow.header.deactivate') }}</span>
       </button>
     </div>
 
     <div v-if="open === 'how'" class="panel space-y-3">
       <p>
-        Quem está na lista reserva das suas ofertas sem o limite de reputação.
-        Os demais continuam comprando dentro do próprio limite: ninguém é
-        bloqueado.
+        {{ $t('allow.header.how.p1') }}
       </p>
       <p>
-        A lista vale para todas as suas ofertas nesta rede. Em outra rede, grave
-        outra lista.
+        {{ $t('allow.header.how.p2') }}
       </p>
       <p>
-        O contrato guarda só a raiz, um resumo de 32 bytes. Os endereços e
-        apelidos ficam neste navegador e no arquivo que você baixa.
+        {{ $t('allow.header.how.p3') }}
       </p>
       <p>
-        Você envia o arquivo (.json) aos compradores. Ele traz a prova de cada
-        um, só funciona na carteira de quem está na lista e deixa de valer
-        sempre que você grava uma lista nova.
+        {{ $t('allow.header.how.p4') }}
       </p>
       <p>
-        A lista não é secreta: quem recebe o arquivo vê todos os endereços e
-        apelidos, e a compra feita pela lista mostra na rede o endereço do
-        comprador e pode mostrar outro endereço da lista.
+        {{ $t('allow.header.how.p5') }}
       </p>
       <p>
-        Você também pode chamar <span class="font-mono">setRoot()</span> direto
-        no contrato, sem este app.
+        {{ $t('allow.header.how.p6a') }}
+        <span class="font-mono">setRoot()</span>
+        {{ $t('allow.header.how.p6b') }}
       </p>
     </div>
 
     <div v-if="open === 'check'" class="panel">
       <dl class="grid gap-3 sm:grid-cols-2">
         <div>
-          <dt class="label">Rede</dt>
+          <dt class="label">{{ $t('allow.header.check.network') }}</dt>
           <dd class="font-semibold">{{ user.network.value.name }}</dd>
         </div>
         <div>
-          <dt class="label">Contrato</dt>
+          <dt class="label">{{ $t('allow.header.check.contract') }}</dt>
           <dd class="font-mono">
             <a
               v-if="explorer"
@@ -143,37 +137,47 @@ const localRoot = computed(() =>
               rel="noopener noreferrer"
               class="text-gray-900! underline"
             >
-              P2Pix {{ shortHex(contract) }}
+              {{
+                $t('allow.header.check.contractName', {
+                  contract: shortHex(contract),
+                })
+              }}
             </a>
-            <template v-else>P2Pix {{ shortHex(contract) }}</template>
+            <template v-else>{{
+              $t('allow.header.check.contractName', {
+                contract: shortHex(contract),
+              })
+            }}</template>
           </dd>
         </div>
         <div>
-          <dt class="label">Leitura</dt>
+          <dt class="label">{{ $t('allow.header.check.read') }}</dt>
           <dd class="font-mono">
             sellerAllowList({{ shortHex(walletAddress ?? '') }})
           </dd>
         </div>
         <div>
-          <dt class="label">Na rede</dt>
+          <dt class="label">{{ $t('allow.header.check.onNetwork') }}</dt>
           <dd class="font-mono break-all">
             {{
               list.onChainRoot.value ??
-              (list.readFailed.value ? 'não foi possível ler' : 'lendo…')
+              (list.readFailed.value
+                ? $t('allow.header.check.readFailed')
+                : $t('allow.header.check.reading'))
             }}
           </dd>
         </div>
         <div>
-          <dt class="label">Calculada</dt>
+          <dt class="label">{{ $t('allow.header.check.computed') }}</dt>
           <dd class="font-mono break-all">{{ localRoot }}</dd>
         </div>
         <div>
-          <dt class="label">Folha</dt>
-          <dd>bytes32(uint160(endereço)), sem hash</dd>
+          <dt class="label">{{ $t('allow.header.check.leaf') }}</dt>
+          <dd>{{ $t('allow.header.check.leafValue') }}</dd>
         </div>
         <div>
-          <dt class="label">Árvore</dt>
-          <dd>keccak256, pares ordenados</dd>
+          <dt class="label">{{ $t('allow.header.check.tree') }}</dt>
+          <dd>{{ $t('allow.header.check.treeValue') }}</dd>
         </div>
       </dl>
       <p v-if="comparison" class="mt-3 text-gray-600">{{ comparison }}</p>
@@ -183,7 +187,7 @@ const localRoot = computed(() =>
         class="mt-3 rounded-lg border border-gray-300 px-3 py-2 font-medium hover:bg-gray-100 cursor-pointer"
         @click="copy(castCommand)"
       >
-        {{ copied ? 'Comando copiado' : 'Copiar comando' }}
+        {{ copied ? $t('allow.header.copyDone') : $t('allow.header.copy') }}
       </button>
     </div>
   </div>

@@ -23,6 +23,7 @@ import {
   useWalletTransactionsQuery,
 } from '@/queries/wallet';
 import { useWithdrawDepositMutation } from '@/queries/mutations';
+import { t } from '@/i18n';
 
 // props
 const props = defineProps<{
@@ -94,10 +95,7 @@ const watchToken = async () => {
   const walletClient = await getWalletClient();
 
   if (!walletClient) {
-    user.showToast(
-      'error',
-      'Carteira não disponível. Conecte uma carteira e tente novamente.',
-    );
+    user.showToast('error', t('pix.done.toast.noWallet'));
     return;
   }
 
@@ -143,15 +141,15 @@ const watchToken = async () => {
     });
     user.showToast(
       'success',
-      `Token ${tokenName} cadastrado na carteira.`,
+      t('pix.done.toast.added', { tokenName }),
       WATCH_RESULT_MS,
     );
   } catch (error) {
     user.showToast(
       'error',
       isUserRejection(error)
-        ? 'Cadastro do token cancelado.'
-        : 'Não foi possível cadastrar o token. Tente novamente.',
+        ? t('pix.done.toast.cancelled')
+        : t('pix.done.toast.failed'),
       WATCH_RESULT_MS,
     );
   } finally {
@@ -201,15 +199,21 @@ onMounted(() => {
   <div :class="props.embedded ? 'flex flex-col items-center w-full' : 'page'">
     <div v-if="!props.embedded" class="text-container">
       <span class="text font-extrabold sm:text-5xl text-xl max-w-[50rem]"
-        >Os tokens já foram transferidos <br />
-        para a sua carteira!
+        >{{ $t('pix.done.heading1') }} <br />
+        {{ $t('pix.done.heading2') }}
       </span>
     </div>
     <div class="main-container">
       <div class="flex flex-col w-full bg-white px-10 py-5 rounded-lg">
         <div>
           <!-- With a swap, the configured token is what the order below trades. -->
-          <p>{{ props.swap ? 'Liberado da oferta' : 'Tokens recebidos' }}</p>
+          <p>
+            {{
+              props.swap
+                ? $t('pix.done.releasedFromOffer')
+                : $t('pix.done.received')
+            }}
+          </p>
           <p class="text-2xl text-gray-900">
             {{ props.tokenAmount }} {{ selectedToken }}
           </p>
@@ -220,13 +224,15 @@ onMounted(() => {
         </div>
         <div class="my-5">
           <p class="text-sm">
-            <b>Não encontrou os tokens? </b><br />Clique no botão abaixo para
+            <b>{{ $t('pix.done.notFound') }} </b><br />{{
+              $t('pix.done.clickBelow')
+            }}
             <br />
-            cadastrar o {{ selectedToken }} em sua carteira.
+            {{ $t('pix.done.addToken', { token: selectedToken }) }}
           </p>
         </div>
         <CustomButton
-          :text="'Cadastrar token'"
+          :text="$t('pix.done.addTokenButton')"
           :loading="isWatchingToken"
           @buttonClicked="watchToken"
         />
@@ -247,13 +253,13 @@ onMounted(() => {
         class="border-amber-500 border-2 rounded default-button text-white p-2 min-w-[198px]"
         @click="emit('makeAnotherTransaction')"
       >
-        Fazer nova transação
+        {{ $t('pix.done.newTransaction') }}
       </button>
     </div>
     <div
       class="flex justify-center mt-8 mb-6 text-white text-xl md:text-3xl font-bold"
     >
-      Gerenciar transações
+      {{ $t('pix.done.manage') }}
     </div>
     <div class="w-full max-w-xs md:max-w-lg">
       <ListingComponent

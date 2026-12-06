@@ -29,15 +29,14 @@ const formatDate = (dateString: string): string => {
   <div class="page">
     <div class="text-container">
       <span class="text font-extrabold text-5xl max-w-[50rem]">
-        Versões do P2Pix
+        {{ $t('ver.title') }}
       </span>
       <span class="text font-medium text-base max-w-[40rem]">
-        Visualize todas as versões do P2Pix. Cada versão está disponível no IPFS
-        para acesso permanente e descentralizado.
+        {{ $t('ver.subtitle') }}
       </span>
       <div v-if="currentVersion" class="mt-4">
         <span class="text-gray-400 text-sm">
-          Versão atual:
+          {{ $t('ver.current') }}
           <span class="font-semibold text-white">{{ currentVersion }}</span>
         </span>
       </div>
@@ -59,7 +58,7 @@ const formatDate = (dateString: string): string => {
             <span v-else>{{ version.tag }}</span>
           </h3>
           <span v-if="isCurrent(version.tag)" class="current-badge">
-            Atual
+            {{ $t('ver.currentBadge') }}
           </span>
         </div>
         <p v-if="version.title" class="version-title">
@@ -67,7 +66,7 @@ const formatDate = (dateString: string): string => {
         </p>
         <div class="version-info">
           <p class="version-date">
-            <span class="label">Data de lançamento:</span>
+            <span class="label">{{ $t('ver.releaseDate') }}</span>
             {{ formatDate(version.releaseDate) }}
           </p>
           <div
@@ -83,14 +82,14 @@ const formatDate = (dateString: string): string => {
               rel="noopener noreferrer"
               class="ipfs-button"
             >
-              Abrir no IPFS
+              {{ $t('ver.openIpfs') }}
             </a>
           </div>
         </div>
       </div>
 
       <div v-if="versions.length === 0" class="empty-state">
-        <p class="text-gray-400">Nenhuma versão cadastrada ainda.</p>
+        <p class="text-gray-400">{{ $t('ver.empty') }}</p>
       </div>
     </div>
   </div>

@@ -9,6 +9,7 @@ export default mergeConfig(
       environment: 'happy-dom',
       globals: true,
       include: ['tests/**/*.{test,spec}.ts'],
+      setupFiles: ['tests/setup.ts'],
       exclude: [
         'p2pix-smart-contracts/**',
         'vendor/**',

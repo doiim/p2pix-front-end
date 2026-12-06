@@ -49,7 +49,7 @@ onClickOutside(rootRef, () => {
       @click="toggle"
     >
       <img
-        :alt="`${selected} logo`"
+        :alt="$t('swap.token.selectedLogoAlt', { selected })"
         class="w-7 h-7"
         :src="getTokenImage(selected)"
       />
@@ -59,7 +59,7 @@ onClickOutside(rootRef, () => {
       <ChevronDown
         class="shrink-0 text-gray-700 transition-all duration-500 ease-in-out"
         :class="{ 'scale-y-[-1]': open }"
-        alt="Expandir"
+        :alt="$t('buy.expandAlt')"
       />
     </button>
     <transition name="dropdown">
@@ -76,8 +76,8 @@ onClickOutside(rootRef, () => {
             v-model="query"
             type="search"
             class="w-full border border-gray-300 rounded-lg py-2.5 pl-10 pr-3 text-base text-gray-900 placeholder:text-gray-500 outline-none focus:border-gray-400"
-            placeholder="Buscar token"
-            aria-label="Buscar token"
+            :placeholder="$t('swap.token.searchPlaceholder')"
+            :aria-label="$t('swap.token.searchLabel')"
             @keydown.enter.prevent="tokens[0] && choose(tokens[0].symbol)"
           />
         </label>
@@ -94,7 +94,7 @@ onClickOutside(rootRef, () => {
             @keydown.enter.prevent="choose(token.symbol)"
           >
             <img
-              :alt="`${token.symbol} logo`"
+              :alt="$t('swap.token.optionLogoAlt', { symbol: token.symbol })"
               width="32"
               height="32"
               :src="getTokenImage(token.symbol)"
@@ -113,7 +113,7 @@ onClickOutside(rootRef, () => {
             v-if="tokens.length === 0"
             class="px-3 py-4 text-sm text-gray-500 text-center"
           >
-            Nenhum token encontrado
+            {{ $t('swap.token.empty') }}
           </li>
         </ul>
       </div>

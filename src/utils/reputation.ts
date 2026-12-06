@@ -1,4 +1,5 @@
 import type { Address } from 'viem';
+import { t } from '@/i18n';
 
 // Mirrors p2pix-smart-contracts/contracts/core/Constants.sol (internal constants, no getter).
 /** @public */
@@ -56,15 +57,14 @@ export const isOfferRow = (v: RowVariant): v is LiquidityRowVariant =>
   v === 'overOffer' || v === 'noOffer';
 // The row's lead sentence (spec §6), followed by "R$ {limit}"; the search step announces the same words.
 export const LIMIT_ROW_SENTENCES: Record<RowVariant, string> = {
-  over: 'Acima do seu limite de',
-  cap: 'Acima do limite máximo de',
-  refused: 'O contrato recusou esta compra: seu limite atual é de',
-  overOffer: 'Acima da maior oferta de',
-  noOffer: 'Atualmente não há ofertas nesta rede',
+  over: t('rep.text.row.over'),
+  cap: t('rep.text.row.cap'),
+  refused: t('rep.text.row.refused'),
+  overOffer: t('buy.overOffer'),
+  noOffer: t('rep.text.row.noOffer'),
 };
-const LIMIT_TIP =
-  'Seu limite vem da reputação da sua carteira e cresce a cada compra concluída.';
-const OFFER_TIP = 'Cada compra usa uma única oferta, de um único vendedor.';
+const LIMIT_TIP = t('rep.text.tip.limit');
+const OFFER_TIP = t('rep.text.tip.offer');
 export const LIMIT_ROW_TIPS: Record<RowVariant, string> = {
   over: LIMIT_TIP,
   cap: LIMIT_TIP,
@@ -244,9 +244,9 @@ export const formatTokens = (tokens: bigint): string =>
   formatBrl(tokens * 100n);
 
 export const castCommands = (snapshot: ReputationSnapshot): string => {
-  const pinned = `--block ${snapshot.blockNumber} --rpc-url <SEU_RPC>`;
+  const pinned = `--block ${snapshot.blockNumber} --rpc-url ${t('rep.text.cast.rpc')}`;
   return [
-    `cast call ${snapshot.p2pix} "_castAddrToKey(address)(uint256)" ${snapshot.account} --rpc-url <SEU_RPC>`,
+    `cast call ${snapshot.p2pix} "_castAddrToKey(address)(uint256)" ${snapshot.account} --rpc-url ${t('rep.text.cast.rpc')}`,
     `cast call ${snapshot.p2pix} "userRecord(uint256)(uint256)" ${snapshot.key} ${pinned}`,
     `cast call ${snapshot.p2pix} "reputation()(address)" ${pinned}`,
     `cast call ${snapshot.reputation} "limiter(uint256)(uint256)" ${snapshot.creditTokens} ${pinned}`,
@@ -384,8 +384,10 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 const compactNumber = (n: number): string => {
   const oneDecimal = (v: number) =>
     String(Math.round(v * 10) / 10).replace('.', ',');
-  if (n >= 1e6) return `${oneDecimal(n / 1e6)} mi`;
-  return n >= 1e3 ? `${oneDecimal(n / 1e3)} mil` : oneDecimal(n);
+  if (n >= 1e6) return t('rep.text.tickMillion', { n: oneDecimal(n / 1e6) });
+  return n >= 1e3
+    ? t('rep.text.tickThousand', { n: oneDecimal(n / 1e3) })
+    : oneDecimal(n);
 };
 
 // Log credit × log limit over the curve's whole range, so the floor, the climb and the 1,000,000 cap

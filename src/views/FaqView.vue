@@ -2,9 +2,13 @@
 import type { Faq } from '@/model/Faq';
 import { ref } from 'vue';
 import faqContent from '@/utils/files/faqContent.json';
+import faqContentEn from '@/utils/files/faqContent.en.json';
 import { renderMarkdown } from '@/utils/markdown';
+import { i18n } from '@/i18n';
 
-const faq = ref<Faq>(faqContent);
+const faq = ref<Faq>(
+  i18n.global.locale.value === 'en' ? faqContentEn : faqContent,
+);
 
 const selectedSection = ref<number>(0);
 
@@ -23,18 +27,13 @@ const openItem = (index: number) => {
     <div class="text-container">
       <span
         class="text font-extrabold sm:text-5xl text-3xl sm:max-w-[50rem] max-w-[90%]"
-        >Perguntas Frequentes
+        >{{ $t('faq.title') }}
       </span>
-      <span
-        class="text font-medium sm:text-base text-sm sm:max-w-[40rem] max-w-[90%]"
-        >Não conseguiu uma resposta para sua dúvida? Acesse a comunidade do
-        Discord para falar diretamente conosco.</span
-      >
     </div>
 
     <div class="faq-container">
       <div class="sumario-section">
-        <h1 class="sumario-title">Sumário</h1>
+        <h1 class="sumario-title">{{ $t('faq.contents') }}</h1>
         <h3
           :class="index == selectedSection ? 'selected-sumario' : 'sumario'"
           v-for="(f, index) in faq"
@@ -52,13 +51,13 @@ const openItem = (index: number) => {
         >
           <div class="flex cursor-pointer" @click="openItem(index)">
             <img
-              alt="Expandir"
+              :alt="$t('faq.expandAlt')"
               src="@/assets/plus.svg?url"
               class="icon"
               v-if="!item.isOpen"
             />
             <img
-              alt="Recolher"
+              :alt="$t('faq.collapseAlt')"
               src="@/assets/minus.svg?url"
               class="icon"
               v-if="item.isOpen"

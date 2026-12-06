@@ -14,6 +14,7 @@ import ConfirmListCard, {
 import ReceivedListsCard from '@/components/Allowlist/ReceivedListsCard.vue';
 import CloseIcon from '@/assets/closeAlertIcon.svg';
 import router from '@/router/index';
+import { t } from '@/i18n';
 
 const walletAddress = useWalletAddress();
 const list = useTrustedBuyers();
@@ -21,10 +22,9 @@ const confirmDeactivate = ref(false);
 const deactivated = ref(false);
 
 const alertText = computed(() => {
-  if (list.notStored.value)
-    return 'A lista foi gravada na rede, mas este navegador não conseguiu salvá-la. Baixe o arquivo agora: sem ele, os endereços se perdem ao recarregar a página.';
-  if (list.justSaved.value) return 'Tudo certo! Sua lista foi gravada na rede.';
-  return deactivated.value ? 'Tudo certo! Sua lista foi desativada.' : '';
+  if (list.notStored.value) return t('allow.page.notStored');
+  if (list.justSaved.value) return t('allow.page.savedOk');
+  return deactivated.value ? t('allow.page.deactivatedOk') : '';
 });
 const closeAlert = () => {
   list.notStored.value = false;
@@ -46,25 +46,25 @@ watch(walletAddress, (address) => {
 
 const FILES_GONE: ConfirmRow = {
   kind: 'info',
-  text: 'Os arquivos já enviados deixam de valer',
+  text: t('allow.page.confirm.filesGone'),
 };
 
 const saveRows = computed<ConfirmRow[]>(() => [
   ...list.added.value.map((entry) => ({
     kind: 'in' as const,
-    text: `${entryLabel(entry)} entra`,
+    text: t('allow.page.confirm.rowIn', { label: entryLabel(entry) }),
   })),
   ...list.leaving.value.map((entry) => ({
     kind: 'out' as const,
-    text: `${entryLabel(entry)} sai`,
+    text: t('allow.page.confirm.rowOut', { label: entryLabel(entry) }),
   })),
   ...(list.isActive.value ? [FILES_GONE] : []),
 ]);
 
 const returning = (count: number) => {
-  if (count === 1) return '1 comprador volta ao limite de reputação';
-  if (count) return `${count} compradores voltam ao limite de reputação`;
-  return 'Quem está na lista volta ao limite de reputação';
+  if (count === 1) return t('allow.page.confirm.returnOne');
+  if (count) return t('allow.page.confirm.returnMany', { count });
+  return t('allow.page.confirm.returnAll');
 };
 
 const deactivateRows = computed<ConfirmRow[]>(() => [
@@ -72,8 +72,8 @@ const deactivateRows = computed<ConfirmRow[]>(() => [
     kind: 'out',
     text: returning(list.savedOnChain.value ? list.saved.value.length : 0),
   },
-  { kind: 'info', text: 'Todos os arquivos deixam de valer' },
-  { kind: 'ok', text: 'Os endereços continuam neste navegador' },
+  { kind: 'info', text: t('allow.page.confirm.allFilesGone') },
+  { kind: 'ok', text: t('allow.page.confirm.addressesKept') },
 ]);
 
 const deactivate = async () => {
@@ -99,12 +99,12 @@ const deactivate = async () => {
         class="account-button shrink-0"
         @click="list.download"
       >
-        Baixar arquivo
+        {{ $t('allow.page.downloadFile') }}
       </button>
       <button
         type="button"
         class="shrink-0 p-1 cursor-pointer"
-        aria-label="Fechar alerta"
+        :aria-label="$t('allow.page.closeAlert')"
         @click="closeAlert"
       >
         <CloseIcon />
@@ -113,11 +113,10 @@ const deactivate = async () => {
 
     <div class="flex flex-col items-center gap-4 text-center text-white">
       <h1 class="font-extrabold sm:text-[30px] sm:leading-9 text-2xl">
-        Compradores confiáveis
+        {{ $t('allow.page.title') }}
       </h1>
       <p class="max-w-[30rem] font-medium text-base">
-        Libere quem você conhece para comprar das suas ofertas acima do limite
-        de reputação.
+        {{ $t('allow.page.intro') }}
       </p>
     </div>
 
@@ -128,9 +127,9 @@ const deactivate = async () => {
       class="flex w-full max-w-[61rem] flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-4 text-gray-900"
       role="alert"
     >
-      <p>Não foi possível ler a lista na rede.</p>
+      <p>{{ $t('allow.page.readFailed') }}</p>
       <button type="button" class="account-button" @click="list.reload">
-        Tentar de novo
+        {{ $t('allow.page.retry') }}
       </button>
     </div>
 
@@ -143,10 +142,10 @@ const deactivate = async () => {
           v-if="list.reviewing.value"
           :title="
             !list.draft.value.length
-              ? 'Desativar a lista'
+              ? $t('allow.page.confirm.titleDeactivate')
               : list.isActive.value
-                ? 'Gravar a nova lista'
-                : 'Ativar a lista'
+                ? $t('allow.page.confirm.titleSave')
+                : $t('allow.page.confirm.titleActivate')
           "
           :count="list.draft.value.length"
           :active="list.isActive.value"
@@ -178,7 +177,7 @@ const deactivate = async () => {
     >
       <div class="w-full max-w-xl">
         <ConfirmListCard
-          title="Desativar a lista"
+          :title="$t('allow.page.confirm.titleDeactivate')"
           :count="0"
           active
           closable

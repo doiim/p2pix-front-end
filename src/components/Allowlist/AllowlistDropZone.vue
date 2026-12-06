@@ -30,10 +30,10 @@ const drop = (event: DragEvent) => {
   >
     <UploadIcon class="text-gray-900" />
     <span class="text-lg font-semibold text-gray-900">
-      Arraste o arquivo da lista para cá
+      {{ $t('allow.drop.title') }}
     </span>
     <span class="text-gray-600">
-      ou clique para escolher no computador · arquivo .json
+      {{ $t('allow.drop.hint') }}
     </span>
   </button>
 </template>

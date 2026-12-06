@@ -30,6 +30,7 @@ import {
 } from '@/queries/wallet';
 import { useLockSolicitationQuery, usePixProofQuery } from '@/queries/bbPay';
 import QRCode from 'qrcode';
+import { t } from '@/i18n';
 
 // Props
 interface Props {
@@ -92,14 +93,11 @@ const offer = computed<Offer | null>(() => {
 // Why there is nothing to pay here; `null` data is a lock already released,
 // unlocked or never created.
 const blockedText = computed(() => {
-  if (lockQuery.data.value === null)
-    return 'Esta reserva já foi concluída ou não existe nesta rede.';
-  if (refusal.value === 'not-connected')
-    return 'Conecte a carteira que fez esta reserva para ver a cobrança Pix.';
-  if (refusal.value === 'not-buyer')
-    return 'Esta reserva é de outra carteira. Não pague por ela: os tokens iriam para a outra carteira.';
+  if (lockQuery.data.value === null) return t('pix.blocked.gone');
+  if (refusal.value === 'not-connected') return t('pix.blocked.notConnected');
+  if (refusal.value === 'not-buyer') return t('pix.blocked.notBuyer');
   if (refusal.value === 'other-network')
-    return `Esta reserva está na rede ${lockNetwork.value.name}. Volte para ela para ver a cobrança Pix.`;
+    return t('pix.blocked.otherNetwork', { network: lockNetwork.value.name });
   return null;
 });
 
@@ -163,11 +161,9 @@ const releaseStatus = computed(() => proofQuery.data.value);
 const replaceText = computed(() => {
   if (expired.value) return null;
   if (releaseStatus.value?.status === 'expired')
-    return 'Esta cobrança Pix expirou. Não pague este QR.';
+    return t('pix.replace.expired');
   const charge = solicitationQuery.data.value;
-  return charge && !charge.textoQrCode
-    ? 'A cobrança Pix foi criada sem o código de pagamento.'
-    : null;
+  return charge && !charge.textoQrCode ? t('pix.replace.noCode') : null;
 });
 const limitText = computed(() =>
   limit.value?.toLocaleTimeString('pt-BR', {
@@ -183,10 +179,10 @@ const urgent = computed(
 );
 
 const STEPS = [
-  'Aguardando Pix',
-  'Pagamento recebido, gerando a prova',
-  'Enviar para a rede',
-  'Concluído',
+  t('pix.steps.waiting'),
+  t('pix.steps.proving'),
+  t('pix.steps.send'),
+  t('pix.steps.done'),
 ];
 watch(
   [
@@ -260,10 +256,7 @@ const submitProof = async () => {
     if (error) {
       console.error('Error refreshing proof:', error);
       // Nothing was sent to the network: the read that failed is the prover's.
-      user.showToast(
-        'error',
-        'Não foi possível consultar a prova do pagamento. Tente de novo.',
-      );
+      user.showToast('error', t('pix.error.proofRefresh'));
     } else if (data?.status === 'ready') emit('pixValidated', data.proof);
   } finally {
     submitting.value = false;
@@ -332,11 +325,10 @@ const retryLoad = () =>
       <span
         class="text font-extrabold lg:text-2xl text-xl sm:max-w-[30rem] max-w-[24rem]"
       >
-        Utilize o QR Code ou copie o código para realizar o Pix
+        {{ $t('pix.heading.title') }}
       </span>
       <span class="text font-medium lg:text-md text-sm max-w-[28rem]">
-        Após realizar o Pix no banco de sua preferência, clique no botão abaixo
-        para liberação dos tokens.
+        {{ $t('pix.heading.subtitle') }}
       </span>
     </div>
     <div class="main-container max-w-md text-black">
@@ -364,7 +356,7 @@ const retryLoad = () =>
         <ol
           v-if="!blockedText"
           class="flex flex-col gap-1 w-full mb-3 text-sm"
-          aria-label="Etapas"
+          :aria-label="$t('pix.steps.label')"
         >
           <li
             v-for="(label, index) in STEPS"
@@ -386,7 +378,7 @@ const retryLoad = () =>
           role="status"
           class="text-center text-sm mb-2"
         >
-          Não foi possível consultar o pagamento agora; tentando de novo.
+          {{ $t('pix.status.unreadable') }}
         </p>
         <p
           v-if="blockedText"
@@ -414,7 +406,7 @@ const retryLoad = () =>
             class="text-sm font-semibold underline"
             @click="regenerate"
           >
-            Gerar nova cobrança
+            {{ $t('pix.replace.button') }}
           </button>
         </div>
         <p
@@ -422,12 +414,11 @@ const retryLoad = () =>
           role="alert"
           class="text-center text-sm font-bold text-red-700"
         >
-          O prazo desta cobrança passou. Não pague este QR; aguardando a
-          confirmação do banco.
+          {{ $t('pix.limit.passed') }}
         </p>
         <template v-else-if="!expired">
           <p v-if="limitText" class="text-center text-xs mb-2">
-            Cobrança válida até {{ limitText }}
+            {{ $t('pix.charge.validUntil', { time: limitText }) }}
           </p>
           <div
             v-if="qrCodeSvg"
@@ -440,14 +431,14 @@ const retryLoad = () =>
             class="w-48 h-48 flex flex-col items-center justify-center gap-3 text-center"
           >
             <span class="text-sm font-medium">
-              Não foi possível gerar a cobrança Pix.
+              {{ $t('pix.charge.loadFailed') }}
             </span>
             <button
               type="button"
               class="text-sm font-semibold underline"
               @click="retryLoad"
             >
-              Tentar de novo
+              {{ $t('pix.charge.retry') }}
             </button>
           </div>
           <div
@@ -456,7 +447,9 @@ const retryLoad = () =>
           >
             <SpinnerComponent width="8" height="8"></SpinnerComponent>
           </div>
-          <span class="text-center font-bold">Código Pix</span>
+          <span class="text-center font-bold">{{
+            $t('pix.charge.codeTitle')
+          }}</span>
           <div class="break-words w-4/5">
             <span class="text-center text-xs">
               {{ qrCode }}
@@ -464,7 +457,7 @@ const retryLoad = () =>
           </div>
           <div class="flex flex-col items-center gap-1">
             <img
-              alt="Copiar código Pix"
+              :alt="$t('pix.charge.copyAlt')"
               src="@/assets/copyPix.svg?url"
               width="16"
               height="16"
@@ -476,7 +469,7 @@ const retryLoad = () =>
                 v-if="copyFeedback"
                 class="text-xs text-emerald-500 font-semibold"
               >
-                Código copiado!
+                {{ $t('pix.charge.copied') }}
               </span>
             </transition>
           </div>
@@ -484,14 +477,16 @@ const retryLoad = () =>
       </div>
       <CustomButton
         v-if="expired || blockedText"
-        text="Voltar para o início"
+        :text="$t('pix.button.back')"
         @button-clicked="emit('back')"
       />
       <CustomButton
         v-else
         :is-disabled="!proof || submitting"
         :text="
-          proof && !submitting ? 'Enviar para a rede' : 'Validando pagamento...'
+          proof && !submitting
+            ? $t('pix.button.send')
+            : $t('pix.button.validating')
         "
         @button-clicked="submitProof"
       />

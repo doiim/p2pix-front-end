@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick } from 'vue';
 import type { PanelTag } from '@/utils/reputation';
+import { t } from '@/i18n';
 
 const props = defineProps<{
   tag: PanelTag | null;
@@ -10,9 +11,9 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:tag': [tag: PanelTag | null] }>();
 
 const LABELS: Record<PanelTag, string> = {
-  chart: 'Gráfico',
-  howItWorks: 'Como funciona',
-  verification: 'Verificação',
+  chart: t('rep.tag.chart'),
+  howItWorks: t('rep.tag.howItWorks'),
+  verification: t('rep.tag.verification'),
 };
 
 // The tag body above the group changes height, so keep the pressed tag in view.
@@ -29,7 +30,7 @@ const pick = (selected: PanelTag, event: MouseEvent) => {
   <!-- Below sm each tag is a 44px tap target over a 32px track; from sm the group is a 28px segmented control. -->
   <div
     role="group"
-    aria-label="Mais sobre o limite"
+    :aria-label="$t('rep.tag.groupLabel')"
     class="relative flex mt-1.5 px-0.5 sm:items-center sm:gap-0.5 sm:mt-3 sm:p-0.5 sm:rounded-lg sm:bg-gray-200"
   >
     <span

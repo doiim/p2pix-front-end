@@ -45,9 +45,13 @@ const handleDone = () => {
     class="flex flex-col items-center gap-4 py-2 text-center"
   >
     <div class="self-stretch text-left">
-      <h2 class="acct-title">Enviando</h2>
+      <h2 class="acct-title">{{ $t('acct.status.sendingTitle') }}</h2>
       <p class="text-sm text-gray-600">
-        Para {{ tiny(form.receiver.value.trim()) }}
+        {{
+          $t('acct.status.sendingTo', {
+            receiver: tiny(form.receiver.value.trim()),
+          })
+        }}
       </p>
     </div>
     <span
@@ -55,7 +59,7 @@ const handleDone = () => {
       class="block w-10 h-10 rounded-full border-4 border-gray-200 border-t-gray-600 animate-spin motion-reduce:animate-none"
     />
     <p class="text-sm font-medium text-gray-900">
-      A transação está sendo enviada para a rede
+      {{ $t('acct.status.sendingNote') }}
     </p>
     <dl
       class="flex justify-between gap-2 w-full pt-4 border-t border-gray-200 text-sm"
@@ -73,13 +77,17 @@ const handleDone = () => {
       <h2 class="acct-title">
         {{
           account.isSmartAccount.value
-            ? 'Confirme com sua passkey'
-            : 'Confirme na sua carteira'
+            ? $t('acct.status.confirmPasskey')
+            : $t('acct.status.confirmWallet')
         }}
       </h2>
       <p class="text-xs text-gray-600">
-        Enviar {{ form.amountText.value }} para
-        {{ tiny(form.receiver.value.trim()) }}
+        {{
+          $t('acct.status.confirmLine', {
+            amountText: form.amountText.value,
+            receiver: tiny(form.receiver.value.trim()),
+          })
+        }}
       </p>
     </div>
     <span
@@ -89,11 +97,13 @@ const handleDone = () => {
     </span>
     <p class="text-sm text-gray-900">
       {{
-        account.isSmartAccount.value
-          ? 'O navegador vai pedir sua passkey para assinar o envio de'
-          : 'Sua carteira vai pedir a confirmação para enviar'
+        $t(
+          account.isSmartAccount.value
+            ? 'acct.status.promptPasskey'
+            : 'acct.status.promptWallet',
+          { amountText: form.amountText.value },
+        )
       }}
-      {{ form.amountText.value }} para
       <span class="font-mono">{{ tiny(form.receiver.value.trim()) }}</span
       >.
     </p>
@@ -108,7 +118,7 @@ const handleDone = () => {
         aria-hidden="true"
         >✓</span
       >
-      Tudo certo! Envio realizado
+      {{ $t('acct.status.doneTitle') }}
     </p>
     <div class="flex flex-col items-center gap-1 pb-2 border-b border-gray-200">
       <p class="flex items-center gap-2 text-2xl font-bold text-gray-900">
@@ -124,18 +134,19 @@ const handleDone = () => {
         {{ sent.amountText }}
       </p>
       <p class="text-xs text-gray-600">
-        para <span class="font-mono">{{ short(sent.to) }}</span>
+        {{ $t('acct.status.doneTo') }}
+        <span class="font-mono">{{ short(sent.to) }}</span>
       </p>
     </div>
     <dl
       class="flex flex-col divide-y divide-gray-200 -mt-2 text-sm text-gray-900"
     >
       <div class="flex justify-between gap-2 py-2.5">
-        <dt class="text-gray-600">O destino recebeu</dt>
+        <dt class="text-gray-600">{{ $t('acct.status.received') }}</dt>
         <dd class="font-semibold">{{ sent.amountText }}</dd>
       </div>
       <div class="flex justify-between gap-2 py-2.5">
-        <dt class="text-gray-600">Rede</dt>
+        <dt class="text-gray-600">{{ $t('acct.status.network') }}</dt>
         <dd class="flex items-center gap-1 font-semibold">
           <img
             :src="getNetworkImage(sent.network.name)"
@@ -146,16 +157,18 @@ const handleDone = () => {
         </dd>
       </div>
       <div v-if="sent.txHash" class="flex justify-between gap-2 py-2.5">
-        <dt class="text-gray-600">Hash</dt>
+        <dt class="text-gray-600">{{ $t('acct.status.hash') }}</dt>
         <dd class="flex items-center gap-2">
           <span class="font-mono">{{ short(sent.txHash) }}</span>
           <button
             type="button"
-            aria-label="Copiar hash da transação"
+            :aria-label="$t('acct.status.copyHash')"
             class="acct-link"
             @click="copyHash"
           >
-            <span v-if="copied" class="text-xs">Copiado</span>
+            <span v-if="copied" class="text-xs">{{
+              $t('acct.status.copied')
+            }}</span>
             <CopyIcon v-else aria-hidden="true" class="scale-75" />
           </button>
         </dd>
@@ -165,7 +178,7 @@ const handleDone = () => {
       v-if="account.isSmartAccount.value"
       class="px-2.5 py-2 rounded-lg bg-gray-100 text-xs text-gray-600"
     >
-      Taxa de rede patrocinada pela P2Pix: nada foi descontado do valor enviado.
+      {{ $t('acct.status.sponsored') }}
     </p>
     <a
       v-if="explorerHref && explorer"
@@ -174,7 +187,7 @@ const handleDone = () => {
       rel="noopener noreferrer"
       class="account-button"
     >
-      Ver no {{ explorer.name }}
+      {{ $t('acct.status.viewOn', { explorer: explorer.name }) }}
       <RedirectIcon aria-hidden="true" class="[&_path]:fill-current" />
     </a>
     <button
@@ -182,7 +195,7 @@ const handleDone = () => {
       class="min-h-12 rounded-lg bg-[#ffb900] text-base font-semibold text-gray-900 transition-colors hover:bg-[#fe9a00] cursor-pointer"
       @click="handleDone"
     >
-      Fechar
+      {{ $t('acct.status.close') }}
     </button>
   </template>
 </template>

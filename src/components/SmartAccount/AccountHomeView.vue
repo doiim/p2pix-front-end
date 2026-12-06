@@ -132,12 +132,12 @@ const unreadElsewhere = computed(() => [
 
 <template>
   <div v-if="account.balancesLoaded.value && total !== null">
-    <p class="text-sm text-gray-600">Saldo total</p>
+    <p class="text-sm text-gray-600">{{ $t('acct.home.total') }}</p>
     <p class="text-xl font-semibold text-gray-900">
       ~ R$ {{ formatBrlFixed(total) }}
     </p>
     <p v-if="unpriced.length" class="text-xs text-gray-500">
-      Não inclui {{ unpriced.join(', ') }}: sem cotação.
+      {{ $t('acct.home.unpriced', { symbols: unpriced.join(', ') }) }}
     </p>
   </div>
   <div class="grid grid-cols-2 gap-2">
@@ -147,7 +147,7 @@ const unreadElsewhere = computed(() => [
       @click="accountRouter.push('receive')"
     >
       <DepositIcon aria-hidden="true" />
-      Depositar
+      {{ $t('acct.deposit') }}
     </button>
     <button
       type="button"
@@ -156,7 +156,7 @@ const unreadElsewhere = computed(() => [
       @click="accountRouter.push('send')"
     >
       <SendIcon aria-hidden="true" />
-      Enviar
+      {{ $t('acct.send') }}
     </button>
   </div>
   <div class="pt-2 border-t border-gray-200">
@@ -164,7 +164,7 @@ const unreadElsewhere = computed(() => [
       v-if="account.balanceError.value && !account.balancesLoaded.value"
       class="acct-empty text-red-500"
     >
-      Não foi possível ler o saldo.
+      {{ $t('acct.home.balanceError') }}
     </p>
     <!-- An empty account is only empty once the other networks were read. -->
     <p
@@ -174,7 +174,7 @@ const unreadElsewhere = computed(() => [
       "
       class="acct-empty"
     >
-      Carregando…
+      {{ $t('acct.home.loading') }}
     </p>
     <ul v-else-if="rows.length">
       <li
@@ -196,13 +196,13 @@ const unreadElsewhere = computed(() => [
             v-else-if="prices.data.value"
             class="text-xs font-normal text-gray-500"
           >
-            sem cotação
+            {{ $t('acct.home.noPrice') }}
           </span>
         </span>
       </li>
     </ul>
     <template v-if="elsewhere.length">
-      <p class="acct-label pt-2">Em outras redes</p>
+      <p class="acct-label pt-2">{{ $t('acct.home.otherNetworks') }}</p>
       <ul>
         <li
           v-for="row in elsewhere"
@@ -222,10 +222,12 @@ const unreadElsewhere = computed(() => [
       v-if="account.balanceError.value && account.balancesLoaded.value"
       class="pt-2 text-sm text-gray-500"
     >
-      Saldo desatualizado
+      {{ $t('acct.home.stale') }}
     </p>
     <p v-if="unreadElsewhere.length" class="pt-2 text-sm text-red-500">
-      Não foi possível ler o saldo de: {{ unreadElsewhere.join(', ') }}
+      {{
+        $t('acct.home.unreadElsewhere', { list: unreadElsewhere.join(', ') })
+      }}
     </p>
   </div>
   <div
@@ -233,8 +235,7 @@ const unreadElsewhere = computed(() => [
     class="flex flex-col gap-2 pt-2 border-t border-gray-200 text-xs"
   >
     <p v-if="backup.needsBackup.value" class="text-amber-700">
-      Sua conta ainda não tem passkey de backup nesta rede (cada rede precisa da
-      sua).
+      {{ $t('acct.home.backupNeeded') }}
     </p>
     <div class="flex flex-wrap gap-x-4 gap-y-2">
       <button
@@ -245,23 +246,23 @@ const unreadElsewhere = computed(() => [
         @click="
           run(
             backup.install,
-            'Não foi possível adicionar a passkey de backup.',
-            `Passkey de backup adicionada na rede ${user.network.value.name}.`,
+            $t('acct.home.backupFailed'),
+            $t('acct.home.backupDone', { network: user.network.value.name }),
           )
         "
       >
         {{
           backup.installing.value
-            ? 'Adicionando passkey…'
-            : 'Adicionar passkey de backup'
+            ? $t('acct.home.backupAdding')
+            : $t('acct.home.backupAdd')
         }}
       </button>
       <button
         type="button"
         class="acct-link"
-        @click="run(exportPrivateKey, 'Não foi possível exportar a chave.')"
+        @click="run(exportPrivateKey, $t('acct.home.exportFailed'))"
       >
-        Exportar chave
+        {{ $t('acct.home.exportKey') }}
       </button>
     </div>
   </div>

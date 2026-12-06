@@ -14,6 +14,7 @@ import { CowApiError, type OrderState, type OrderStatus } from '@/utils/cowApi';
 import { configuredToken } from '@/model/NetworkEnum';
 import { ORDER_VALIDITY_SECONDS } from '@/blockchain/cowOrder';
 import { useUser } from '@/composables/useUser';
+import { t } from '@/i18n';
 
 /**
  * A CoW order's status card, for both sides: the buyer trading the released
@@ -53,11 +54,11 @@ const decimals = ref<number | null>(null);
 const requoteNotice = ref<string | null>(null);
 
 const BADGES: Record<OrderStatus, { status: StatusType; text: string }> = {
-  presignaturePending: { status: 'pending', text: 'Aguardando execução' },
-  open: { status: 'pending', text: 'Aguardando execução' },
-  fulfilled: { status: 'completed', text: 'Concluída' },
-  expired: { status: 'expired', text: 'Expirada' },
-  cancelled: { status: 'expired', text: 'Cancelada' },
+  presignaturePending: { status: 'pending', text: t('swap.ui.badgePending') },
+  open: { status: 'pending', text: t('swap.ui.badgePending') },
+  fulfilled: { status: 'completed', text: t('swap.ui.badgeCompleted') },
+  expired: { status: 'expired', text: t('swap.ui.badgeExpired') },
+  cancelled: { status: 'expired', text: t('swap.ui.badgeCancelled') },
 };
 
 const isLive = computed(
@@ -70,9 +71,9 @@ const isLive = computed(
 
 const badge = computed(() => {
   if (uid.value === null)
-    return { status: 'expired' as const, text: 'Não enviada' };
+    return { status: 'expired' as const, text: t('swap.ui.badgeNotSent') };
   if (unknown.value)
-    return { status: 'pending' as const, text: 'Status desconhecido' };
+    return { status: 'pending' as const, text: t('swap.ui.badgeUnknown') };
   return BADGES[order.value?.status ?? 'open'];
 });
 
@@ -119,7 +120,7 @@ const withdraw = () =>
   run(async () => {
     if (uid.value) await props.cancel(uid.value);
     await refresh();
-  }, 'Não foi possível cancelar a ordem. Tente de novo.');
+  }, t('swap.ui.cancelError'));
 
 const requote = () =>
   run(async () => {
@@ -127,7 +128,7 @@ const requote = () =>
     order.value = null;
     unknown.value = false;
     await refresh();
-  }, 'Não foi possível cotar de novo. Tente em instantes.');
+  }, t('swap.ui.requoteError'));
 
 // Lets a parent keep the screen mounted (and this poll running) while the order can still fill.
 watch(isLive, (live) => emit('live', live), { immediate: true });
@@ -168,7 +169,7 @@ onUnmounted(() => clearInterval(poll));
 <template>
   <div class="flex flex-col w-full bg-white px-10 py-5 rounded-lg gap-3">
     <div class="flex justify-between items-center gap-2">
-      <p class="text-gray-900">Troca para {{ token }}</p>
+      <p class="text-gray-900">{{ $t('swap.ui.title', { token }) }}</p>
       <StatusBadge :status="badge.status" :custom-text="badge.text" />
     </div>
     <p
@@ -181,21 +182,20 @@ onUnmounted(() => clearInterval(poll));
       {{ received }} {{ token }}
     </p>
     <p v-else-if="unknown" class="text-sm text-gray-900">
-      A ordem foi enviada, mas não foi possível confirmar o status dela. Se for
-      executada, o {{ token }} chega na sua carteira. Para garantir que o
-      {{ keep }} fique com você, cancele a ordem abaixo.
+      {{ $t('swap.ui.unknownBody', { token, keep }) }}
     </p>
     <p v-else-if="isLive" class="text-sm text-gray-900">
-      A ordem vale por {{ ORDER_VALIDITY_SECONDS / 60 }} minutos. Se não for
-      executada, o {{ keep }} fica na sua carteira.
+      {{
+        $t('swap.ui.liveBody', { minutes: ORDER_VALIDITY_SECONDS / 60, keep })
+      }}
     </p>
     <p v-else class="text-sm text-gray-900">
-      O {{ keep }} está na sua carteira. Você pode cotar a troca de novo.
+      {{ $t('swap.ui.endedBody', { keep }) }}
     </p>
     <p v-if="actionError" class="text-sm text-red-500">{{ actionError }}</p>
     <CustomButton
       v-if="isLive"
-      :text="`Ficar com ${keep}`"
+      :text="$t('swap.ui.keepButton', { keep })"
       variant="outline"
       :loading="busy"
       @buttonClicked="withdraw"
@@ -205,7 +205,7 @@ onUnmounted(() => clearInterval(poll));
         {{ requoteNotice }}
       </p>
       <CustomButton
-        text="Cotar de novo"
+        :text="$t('swap.ui.requoteButton')"
         :loading="busy"
         @buttonClicked="requote"
       />

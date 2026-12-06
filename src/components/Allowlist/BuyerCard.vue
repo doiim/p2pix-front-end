@@ -39,7 +39,7 @@ defineEmits<{ remove: []; undo: [] }>();
             entry.nickname ? 'font-semibold text-gray-900' : 'text-gray-500'
           "
         >
-          {{ entry.nickname ?? 'Sem apelido' }}
+          {{ entry.nickname ?? $t('allow.buyer.noNickname') }}
         </p>
         <p class="font-mono text-sm text-gray-600" :title="entry.address">
           {{ shortHex(entry.address) }}
@@ -49,34 +49,50 @@ defineEmits<{ remove: []; undo: [] }>();
 
     <div class="flex min-h-9 items-center justify-between gap-2 pt-3">
       <span v-if="status === 'leaving'" class="tag bg-gray-300 text-gray-700">
-        Sai da lista
+        {{ $t('allow.buyer.leaving') }}
       </span>
       <span v-else-if="status === 'new'" class="flex items-center gap-2">
-        <span class="tag bg-amber-300 text-gray-900">Novo</span>
-        <span class="text-xs text-gray-500">entra ao gravar a lista</span>
+        <span class="tag bg-amber-300 text-gray-900">{{
+          $t('allow.buyer.new')
+        }}</span>
+        <span class="text-xs text-gray-500">{{
+          $t('allow.buyer.newHint')
+        }}</span>
       </span>
       <span v-else class="flex items-center gap-2 text-sm text-gray-700">
         <span
           class="h-2 w-2 rounded-full"
           :class="status === 'onchain' ? 'bg-emerald-500' : 'bg-gray-400'"
         />
-        {{ status === 'onchain' ? 'Na rede' : 'Só neste navegador' }}
+        {{
+          status === 'onchain'
+            ? $t('allow.buyer.onNetwork')
+            : $t('allow.buyer.browserOnly')
+        }}
       </span>
 
       <button
         v-if="status === 'leaving'"
         type="button"
         class="min-h-11 px-2 font-semibold text-gray-900 hover:opacity-70 cursor-pointer"
-        :aria-label="`Manter ${entry.nickname ?? shortHex(entry.address)} na lista`"
+        :aria-label="
+          $t('allow.buyer.keepLabel', {
+            name: entry.nickname ?? shortHex(entry.address),
+          })
+        "
         @click="$emit('undo')"
       >
-        Desfazer
+        {{ $t('allow.buyer.undo') }}
       </button>
       <button
         v-else
         type="button"
         class="icon-button"
-        :aria-label="`Remover ${entry.nickname ?? shortHex(entry.address)} da lista`"
+        :aria-label="
+          $t('allow.buyer.removeLabel', {
+            name: entry.nickname ?? shortHex(entry.address),
+          })
+        "
         @click="$emit('remove')"
       >
         <TrashIcon />

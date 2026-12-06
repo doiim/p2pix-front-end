@@ -17,6 +17,7 @@ import {
   type AaOutflow,
 } from './aa/operations';
 import type { AaCall, AaContext } from './aa/types';
+import { t } from '@/i18n';
 
 export type ContractCall = {
   address: Address;
@@ -148,7 +149,7 @@ const waitEoaReceipt = async (
     onReplaced: (replaced) => (replacement = replaced.reason),
   });
   if (replacement === 'cancelled') {
-    throw new UserFacingError('Transação cancelada na carteira.');
+    throw new UserFacingError(t('acct.err.walletCanceled'));
   }
   const replaced = replacement !== undefined && replacement !== 'repriced';
   return { receipt, ok: receipt.status === 'success' && !replaced };

@@ -41,6 +41,7 @@ import { formatEther } from 'viem';
 import { getCurrentAccount } from '@/blockchain/provider';
 import { getAaOwnerKind, isAaAvailable } from '@/blockchain/aa/aaContext';
 import { findAllowlistProof } from '@/blockchain/allowlist';
+import { t } from '@/i18n';
 
 // Set by HomeView when the contract refused the lock with AmountNotAllowed: the press it refused,
 // read once to seed the form. `locksCheck`: HomeView's open-purchase check could not answer
@@ -273,13 +274,13 @@ const readNotices = computed(() =>
   [
     {
       show: selectedNetworkUnread.value,
-      text: `Não conseguimos carregar as ofertas na rede ${network.value.name}.`,
+      text: t('buy.notice.offersUnread', { network: network.value.name }),
       busy: depositsQuery.isFetching.value,
       retry: () => void depositsQuery.refetch(),
     },
     {
       show: props.locksCheck !== null && walletAddress.value !== null,
-      text: 'Não conseguimos verificar se você tem uma compra em aberto. Se já pagou um Pix e não recebeu os tokens, verifique antes de comprar de novo.',
+      text: t('buy.notice.locksUnchecked'),
       busy: props.locksCheck === 'retrying',
       retry: () => emit('retryLocks'),
     },
@@ -385,7 +386,7 @@ const onFill = (cents: bigint): void => {
   tag.value = null;
   refused.value = false;
   amountInputEl.value?.focus();
-  announce(`Valor ajustado para R$ ${formatBrl(cents)}.`);
+  announce(t('buy.card.announceFilled', { amount: formatBrl(cents) }));
 };
 
 const onPanelClose = (): void => {
@@ -465,7 +466,7 @@ const announceRow = (variant: LimitRowVariant, limitTokens: bigint): void =>
           name="tokenAmount"
           placeholder="0"
           required
-          :aria-label="`Quantidade de ${buyToken}`"
+          :aria-label="$t('buy.amountLabel', { token: buyToken })"
           :aria-invalid="amountInvalid ? 'true' : 'false'"
           :aria-describedby="
             limitState || liquidityRow ? 'rep-status rep-amount' : undefined
@@ -497,7 +498,11 @@ const announceRow = (variant: LimitRowVariant, limitTokens: bigint): void =>
       <template v-if="!loadingNetworkLiquidity">
         <p class="text-gray-500 font-normal text-sm">
           ~ R$
-          {{ swapQuote.quoting.value ? 'cotando…' : formatBrlFixed(lockCents) }}
+          {{
+            swapQuote.quoting.value
+              ? $t('buy.card.quoting')
+              : formatBrlFixed(lockCents)
+          }}
         </p>
         <ReputationChecking v-if="showChecking" />
         <template v-else-if="limitState">
@@ -531,19 +536,18 @@ const announceRow = (variant: LimitRowVariant, limitTokens: bigint): void =>
         class="flex justify-center items-center"
         v-if="loadingNetworkLiquidity"
       >
-        <span class="text-gray-900 font-normal text-sm mr-2"
-          >Carregando liquidez das redes.</span
-        >
+        <span class="text-gray-900 font-normal text-sm mr-2">{{
+          $t('buy.loadingLiquidity')
+        }}</span>
         <SpinnerComponent width="4" height="4"></SpinnerComponent>
       </div>
       <div
         class="flex justify-center"
         v-if="impactBps !== null && impactBps > IMPACT_WARN_BPS"
       >
-        <span class="text-amber-600 font-normal text-sm text-center"
-          >Impacto de preço de {{ (impactBps / 100).toFixed(1) }}% pela liquidez
-          disponível agora.</span
-        >
+        <span class="text-amber-600 font-normal text-sm text-center">{{
+          $t('buy.card.priceImpact', { percent: (impactBps / 100).toFixed(1) })
+        }}</span>
       </div>
       <div
         class="flex justify-center"
@@ -551,9 +555,9 @@ const announceRow = (variant: LimitRowVariant, limitTokens: bigint): void =>
           !swapQuote.reason.value && !validDecimals && !loadingNetworkLiquidity
         "
       >
-        <span class="text-red-500 font-normal text-sm"
-          >Por favor utilize no máximo 2 casas decimais</span
-        >
+        <span class="text-red-500 font-normal text-sm">{{
+          $t('buy.errDecimals')
+        }}</span>
       </div>
       <p class="sr-only" aria-live="polite">{{ announcement }}</p>
     </div>
@@ -572,7 +576,7 @@ const announceRow = (variant: LimitRowVariant, limitTokens: bigint): void =>
         :disabled="notice.busy"
         @click="notice.retry"
       >
-        {{ notice.busy ? 'Tentando…' : 'Tentar de novo' }}
+        {{ notice.busy ? $t('buy.notice.retrying') : $t('buy.notice.retry') }}
       </button>
     </p>
 
@@ -580,15 +584,15 @@ const announceRow = (variant: LimitRowVariant, limitTokens: bigint): void =>
     <CustomButton
       v-if="walletAddress"
       type="submit"
-      text="Confirmar Oferta"
+      :text="$t('buy.confirm')"
       :isDisabled="!enableConfirmButton || swapQuote.quoting.value"
       :loading="busy"
       :aria-busy="busy ? 'true' : 'false'"
-      aria-label="Confirmar Oferta"
+      :aria-label="$t('buy.confirm')"
     />
     <CustomButton
       v-else
-      text="Conectar carteira"
+      :text="$t('buy.connect')"
       @buttonClicked="connectAccount()"
     />
     <!-- Design 2I1A: the seller's list is a card of its own, under the button. -->

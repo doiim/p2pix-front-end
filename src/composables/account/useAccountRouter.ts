@@ -3,6 +3,7 @@ import type { Address } from 'viem';
 import { useClipboard } from '@vueuse/core';
 import { usePasskeyAccount } from '@/composables/usePasskeyAccount';
 import { useUser } from '@/composables/useUser';
+import { t } from '@/i18n';
 
 export type AccountView =
   | 'account'
@@ -40,10 +41,10 @@ export function useCopyAddress(
   return async (): Promise<void> => {
     if (!source.value) return;
     if (!isSupported.value) {
-      showToast('error', 'Copie o endereço manualmente');
+      showToast('error', t('acct.receive.copyManual'));
       return;
     }
     await copy(source.value);
-    showToast('success', 'Endereço copiado!');
+    showToast('success', t('acct.receive.copied'));
   };
 }

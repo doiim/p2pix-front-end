@@ -8,19 +8,20 @@ import {
   type Address,
   type Hex,
 } from 'viem';
+import { t } from '@/i18n';
 
 const HEX_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
 /** pt-BR reason the text is not a usable buyer address, if any. */
 export const addressError = (text: string): string | undefined => {
   if (!HEX_ADDRESS.test(text)) {
-    return 'Endereço inválido. Ele começa com 0x e tem 42 caracteres.';
+    return t('allow.err.addressFormat');
   }
   // Mixed case carries an EIP-55 checksum; a mistyped character breaks it.
   if (!isAddress(text, { strict: true })) {
-    return 'Algum caractere foi digitado errado (checksum inválido).';
+    return t('allow.err.addressChecksum');
   }
-  if (text.toLowerCase() === zeroAddress) return 'Endereço zero não vale.';
+  if (text.toLowerCase() === zeroAddress) return t('allow.err.addressZero');
   return undefined;
 };
 

@@ -18,6 +18,7 @@ import type { AaContext } from '@/blockchain/aa/types';
 import { getPublicClient } from '@/blockchain/provider';
 import { useUser } from '@/composables/useUser';
 import type { TokenEnum } from '@/model/NetworkEnum';
+import { t } from '@/i18n';
 
 /** Sweep a Magic smart account with its backup passkey alone. */
 export function useRecoverySweep() {
@@ -55,7 +56,10 @@ export function useRecoverySweep() {
       return await task();
     } catch (cause) {
       console.error(cause);
-      error.value = walletErrorMessage(cause, 'Falha na recuperação');
+      error.value = walletErrorMessage(
+        cause,
+        t('acct.recovery.error.fallback'),
+      );
       return null;
     } finally {
       busy.value = false;
@@ -82,7 +86,7 @@ export function useRecoverySweep() {
       ) {
         if (connection.isConnected.value) {
           throw new UserFacingError(
-            'Esta conta é de outra rede: desconecte a carteira para recuperá-la',
+            t('acct.recovery.error.otherNetworkConnected'),
           );
         }
         user.setNetworkById(found.chainId);
@@ -104,7 +108,7 @@ export function useRecoverySweep() {
     const current = context.value;
     const result = await run(async () => {
       if (!current) {
-        throw new UserFacingError('Entre com a passkey de backup primeiro');
+        throw new UserFacingError(t('acct.sweep.error.signInFirst'));
       }
       const invalid = validateSweepRecipient(recipient, address.value);
       if (invalid) throw new UserFacingError(invalid);

@@ -72,7 +72,7 @@ const cancelWithdraw = () => {
     <div class="flex justify-between items-center">
       <div>
         <p class="text-sm leading-5 font-medium text-gray-600">
-          Saldo disponível
+          {{ $t('bids.balance.available') }}
         </p>
         <p class="text-xl leading-7 font-semibold text-gray-900">
           {{ remaining }} {{ selectedToken }}
@@ -80,14 +80,17 @@ const cancelWithdraw = () => {
         <div class="flex gap-2 w-32 sm:w-56" v-if="activeLockAmount != 0">
           <span class="text-xs font-normal text-gray-400">
             {{
-              `com ${activeLockAmount.toFixed(2)} ${selectedToken} reservados`
+              $t('bids.balance.reserved', {
+                activeLockAmount: activeLockAmount.toFixed(2),
+                selectedToken,
+              })
             }}
           </span>
           <div class="relative shrink-0 mt-[2px] md-view group">
             <button
               type="button"
               class="flex"
-              aria-label="Mais informações"
+              :aria-label="$t('bids.balance.moreInfo')"
               aria-describedby="reserved-tip"
             >
               <img alt="" src="@/assets/info.svg?url" />
@@ -97,20 +100,20 @@ const cancelWithdraw = () => {
               role="tooltip"
               class="absolute w-56 z-50 tooltip pointer-events-none hidden group-hover:block group-focus-within:block"
             >
-              Valor "reservado" significa que a quantia está aguardando
-              confirmação de compra e só estará disponível para saque caso a
-              reserva expire.
+              {{ $t('bids.balance.reservedTip') }}
             </div>
           </div>
         </div>
         <div v-if="expiredLocksCount > 0" class="flex items-center gap-2 mt-2">
           <span class="text-xs font-normal text-amber-600">
-            {{
-              `${expiredLocksCount} reserva(s) expirada(s) — recupere para o saldo`
-            }}
+            {{ $t('bids.balance.expired', { expiredLocksCount }) }}
           </span>
           <IconButton
-            :text="sweeping ? 'Recuperando...' : 'Recuperar'"
+            :text="
+              sweeping
+                ? $t('bids.balance.recovering')
+                : $t('bids.balance.recover')
+            "
             variant="outline"
             size="md"
             :full-width="false"
@@ -121,7 +124,7 @@ const cancelWithdraw = () => {
       </div>
       <div v-show="!isCollapsibleOpen" class="flex justify-end items-center">
         <IconButton
-          text="Sacar"
+          :text="$t('bids.balance.withdrawOpen')"
           :icon="withdrawIcon"
           variant="outline"
           size="md"
@@ -132,7 +135,9 @@ const cancelWithdraw = () => {
     </div>
     <div class="pt-5">
       <div v-show="isCollapsibleOpen" class="py-2 w-100">
-        <p class="text-sm leading-5 font-medium">Valor do saque</p>
+        <p class="text-sm leading-5 font-medium">
+          {{ $t('bids.balance.withdrawAmount') }}
+        </p>
         <input
           type="text"
           inputmode="decimal"
@@ -143,12 +148,12 @@ const cancelWithdraw = () => {
       </div>
       <div class="flex justify-center" v-if="!validDecimals">
         <span class="text-red-500 font-normal text-sm">
-          Por favor utilize no máximo 2 casas decimais
+          {{ $t('bids.balance.decimalsError') }}
         </span>
       </div>
       <div class="flex justify-center" v-else-if="!validWithdrawAmount">
         <span class="text-red-500 font-normal text-sm">
-          Saldo insuficiente
+          {{ $t('bids.balance.insufficient') }}
         </span>
       </div>
       <hr v-show="isCollapsibleOpen" class="pb-3" />
@@ -157,11 +162,11 @@ const cancelWithdraw = () => {
           @click="cancelWithdraw"
           class="text-black font-medium cursor-pointer hover:text-gray-600 transition-colors"
         >
-          Cancelar
+          {{ $t('bids.balance.cancel') }}
         </h1>
 
         <IconButton
-          text="Sacar"
+          :text="$t('bids.balance.withdrawOpen')"
           :icon="withdrawIcon"
           variant="outline"
           size="md"

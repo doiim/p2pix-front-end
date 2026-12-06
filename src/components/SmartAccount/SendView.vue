@@ -9,6 +9,7 @@ import { formatTokenAmount } from '@/utils/formatTokenAmount';
 import { useUser } from '@/composables/useUser';
 import DropdownChip from './DropdownChip.vue';
 import NetworkNotice from './NetworkNotice.vue';
+import { t } from '@/i18n';
 
 const accountRouter = useAccountRouter();
 const account = usePasskeyAccount();
@@ -27,14 +28,14 @@ const maxText = computed(
     `${formatTokenAmount(form.maxAmount.value, account.decimalsOf(form.token.value))} ${form.symbol.value}`,
 );
 const amountError = computed(() => {
-  if (form.cta.value === 'INCORRECT_VALUE') return 'Informe um valor válido.';
+  if (form.cta.value === 'INCORRECT_VALUE') return t('acct.send.amountInvalid');
   if (form.cta.value === 'INSUFFICIENT_FUNDS')
-    return `Saldo insuficiente: você tem ${maxText.value}`;
+    return t('acct.send.amountInsufficient', { balance: maxText.value });
   return '';
 });
 const receiverError = computed(() =>
   form.receiver.value.trim() !== '' && form.receiverAddress.value === null
-    ? 'Informe um endereço de destino válido.'
+    ? t('acct.send.receiverInvalid')
     : '',
 );
 const canSend = computed(() => form.cta.value === 'SEND');
@@ -57,7 +58,7 @@ const handleConfirm = async () => {
   accountRouter.push('sendStatus');
   if (await form.submit()) return;
   // The raw cause is in the console; `error` already holds the pt-BR line.
-  user.showToast('error', account.error.value ?? 'Não foi possível enviar.');
+  user.showToast('error', account.error.value ?? t('acct.err.sendFailed'));
   accountRouter.back();
 };
 
@@ -69,12 +70,14 @@ const handleCancel = () => {
 
 <template>
   <div class="flex flex-col gap-1">
-    <h2 class="acct-title">Enviar</h2>
-    <p class="text-sm text-gray-600">Escolha o token, o valor e o destino.</p>
+    <h2 class="acct-title">{{ $t('acct.send.title') }}</h2>
+    <p class="text-sm text-gray-600">{{ $t('acct.send.intro') }}</p>
   </div>
 
   <div class="flex flex-col gap-1.5">
-    <label for="send-amount" class="acct-label">Valor</label>
+    <label for="send-amount" class="acct-label">{{
+      $t('acct.send.amountLabel')
+    }}</label>
     <div class="send-field" :class="{ 'is-invalid': amountError }">
       <input
         id="send-amount"
@@ -86,7 +89,7 @@ const handleCancel = () => {
         :aria-invalid="!!amountError"
         class="min-w-0 flex-1 border-none text-xl font-semibold leading-7 text-gray-900 outline-none"
       />
-      <DropdownChip label="Selecionar token">
+      <DropdownChip :label="$t('acct.send.tokenPicker')">
         <img
           v-if="selected"
           :src="selected.image"
@@ -118,14 +121,14 @@ const handleCancel = () => {
         class="text-xs leading-4"
         :class="amountError ? 'text-red-700' : 'text-gray-500'"
       >
-        {{ amountError || `Disponível: ${maxText}` }}
+        {{ amountError || $t('acct.send.available', { balance: maxText }) }}
       </span>
       <button
         type="button"
         class="-my-3 -mr-3 min-h-11 shrink-0 rounded-lg px-3 text-sm font-semibold text-gray-900 hover:bg-gray-100 cursor-pointer"
         @click="form.setMax()"
       >
-        Usar máximo
+        {{ $t('acct.send.useMax') }}
       </button>
     </div>
   </div>
@@ -134,14 +137,16 @@ const handleCancel = () => {
 
   <div class="flex flex-col">
     <div class="flex items-center justify-between gap-2">
-      <label for="send-receiver" class="acct-label">Endereço de destino</label>
+      <label for="send-receiver" class="acct-label">{{
+        $t('acct.send.receiverLabel')
+      }}</label>
       <button
         type="button"
         class="-my-3 -mr-3 flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-gray-900 hover:bg-gray-100 cursor-pointer"
         @click="form.pasteAddress()"
       >
         <CopyIcon aria-hidden="true" class="h-4 w-4" />
-        Colar
+        {{ $t('acct.send.paste') }}
       </button>
     </div>
     <input
@@ -165,17 +170,17 @@ const handleCancel = () => {
 
   <dl class="flex flex-col gap-2 text-sm">
     <div class="flex items-center justify-between gap-3">
-      <dt class="text-gray-600">Taxa de rede</dt>
+      <dt class="text-gray-600">{{ $t('acct.send.feeLabel') }}</dt>
       <dd class="font-semibold text-gray-900">
         {{
           account.isSmartAccount.value
-            ? 'Patrocinada'
-            : 'Paga pela sua carteira'
+            ? $t('acct.send.feeSponsored')
+            : $t('acct.send.feeWallet')
         }}
       </dd>
     </div>
     <div class="flex items-center justify-between gap-3">
-      <dt class="text-gray-600">O destino recebe</dt>
+      <dt class="text-gray-600">{{ $t('acct.send.receives') }}</dt>
       <dd class="text-base font-bold leading-6 text-gray-900">
         {{ form.amount.value && !amountError ? form.amountText.value : '—' }}
       </dd>
@@ -190,7 +195,7 @@ const handleCancel = () => {
       class="-ml-2 min-h-11 rounded-lg px-2 py-2.5 text-sm font-semibold text-gray-900 hover:bg-gray-100 cursor-pointer"
       @click="handleCancel"
     >
-      Cancelar
+      {{ $t('acct.send.cancel') }}
     </button>
     <button
       type="button"
@@ -199,7 +204,7 @@ const handleCancel = () => {
       @click="handleConfirm"
     >
       <SendIcon aria-hidden="true" />
-      Confirmar envio
+      {{ $t('acct.send.confirm') }}
     </button>
   </div>
 </template>

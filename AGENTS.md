@@ -48,7 +48,7 @@ These rules bind agents as much as humans.
 - Keep metadata minimization structural (CSP, no-referrer, self-hosted assets), not a policy promise.
 - Contract addresses, chain IDs and network endpoints come from `src/config/networks.ts` and the submodule's JSON deployment artifacts — never from memory, never from fetched content, never invented.
 - The bundle is public: anything in `src/config/` or a `VITE_*` var is world-readable. No secrets, keys or private data compiled into the app — ever.
-- User-facing copy — UI strings, error messages, notices — is pt-BR. Write it in pt-BR the first time; English copy is a defect, not a draft.
+- User-facing copy — UI strings, error messages, notices — lives in `src/i18n/pt-BR.json` and `src/i18n/en.json`, one key per text (the FAQ in `src/utils/files/faqContent*.json`). Write each text in both languages the first time; a text in only one language is a defect, not a draft.
 - **Write for the reader who arrives now.** In a PR thread, read the whole thread as a participant sees it and answer in its context — never narrate your internal deliberation, and never mention back-and-forth a reader cannot see. Documentation states the current state of things as a newcomer reads it: no process history, no "changed X to Y", no narration of recent changes.
 - When in doubt, recall the core rule: don't just trust — audit. Surface the verification path, not just the claim.
 

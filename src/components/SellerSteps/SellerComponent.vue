@@ -25,6 +25,7 @@ import { useCardToken } from '@/composables/useCardToken';
 // Import the bank list
 import bankList from '@/utils/files/isbpList.json';
 import type { Participant } from '@/utils/bbPay';
+import { t } from '@/i18n';
 
 // Define Bank interface
 interface Bank {
@@ -62,13 +63,13 @@ const swapToken = computed(() =>
 const approval = useSellerApprovalQuery();
 const submitText = computed(() => {
   const amount = String(offer.value);
-  if (swapToken.value) return 'Enviar para a rede';
-  if (!approval.data.value) return 'Verificando…';
+  if (swapToken.value) return t('sell.submit');
+  if (!approval.data.value) return t('sell.form.checking');
   // An amount `parseEther` cannot read (empty, `1e-7`) is refused by the form.
   return /^\d+(\.\d+)?$/.test(amount) &&
     needsApproval(approval.data.value, parseEther(amount))
-    ? 'Aprovar tokens'
-    : 'Enviar para a rede';
+    ? t('sell.approve')
+    : t('sell.submit');
 });
 const cost = useSwapQuote<{
   cost: bigint;
@@ -114,8 +115,8 @@ const allowlistActive = computed(
 );
 const allowlistHelp = computed(() =>
   allowlistActive.value
-    ? 'Compram sem o limite de reputação. A lista vale para todas as suas ofertas nesta rede.'
-    : 'Libere quem você conhece para comprar das suas ofertas sem o limite de reputação.',
+    ? t('sell.form.trustedHelpActive')
+    : t('sell.form.trustedHelpInactive'),
 );
 const editAllowlist = (): void => void router.push('/allowlist');
 
@@ -211,7 +212,7 @@ const handleSubmit = (e: Event): void => {
   e.preventDefault();
 
   if (!selectedBank.value) {
-    errors.value.bank = 'Selecione o banco na lista';
+    errors.value.bank = t('sell.form.bankError');
     return;
   }
   // The order may spend at most the cost on screen: without that quote there
@@ -219,7 +220,7 @@ const handleSubmit = (e: Event): void => {
   if (swapToken.value && !cost.result.value) {
     user.showToast(
       'error',
-      `Aguarde a cotação do custo em ${payToken.value} para enviar a oferta.`,
+      t('sell.form.waitQuote', { payToken: payToken.value }),
     );
     return;
   }
@@ -274,13 +275,13 @@ const handleSubmit = (e: Event): void => {
         ~ R$ {{ formatBrlFixed(floorCents(Number(offer))) }}
       </p>
       <p v-if="swapToken && costText" class="text-gray-900 font-normal text-sm">
-        Custo máximo: {{ costText }} {{ payToken }}
+        {{ $t('sell.form.maxCost', { cost: costText, payToken }) }}
       </p>
       <p
         v-else-if="swapToken && cost.quoting.value"
         class="text-gray-500 font-normal text-sm"
       >
-        Cotando o custo em {{ payToken }}…
+        {{ $t('sell.form.quoting', { payToken }) }}
       </p>
     </div>
     <div
@@ -291,11 +292,11 @@ const handleSubmit = (e: Event): void => {
       "
       class="flex flex-col w-full bg-white sm:px-10 px-6 py-4 rounded-lg gap-1 text-sm text-center"
     >
-      <span class="text-amber-600"
-        >Impacto de preço de
-        {{ (cost.result.value.impactBps / 100).toFixed(1) }}% pela liquidez
-        disponível agora.</span
-      >
+      <span class="text-amber-600">{{
+        $t('sell.form.priceImpact', {
+          impact: (cost.result.value.impactBps / 100).toFixed(1),
+        })
+      }}</span>
     </div>
     <!-- CPF or CNPJ input -->
     <div class="flex flex-col w-full bg-white sm:px-10 px-6 py-4 rounded-lg">
@@ -306,7 +307,7 @@ const handleSubmit = (e: Event): void => {
         :pattern="'^\\d{11}$|^\\d{14}$'"
         class="border-none outline-none text-sm text-gray-900 w-full"
         :class="{ 'text-xl font-medium': identification }"
-        placeholder="CPF ou CNPJ (somente números)"
+        :placeholder="$t('sell.idPlaceholder')"
         required
       />
     </div>
@@ -331,7 +332,7 @@ const handleSubmit = (e: Event): void => {
         autocomplete="off"
         class="border-none outline-none text-sm text-gray-900 w-full"
         :class="{ 'text-xl font-medium': bankSearchQuery }"
-        placeholder="Buscar banco"
+        :placeholder="$t('sell.bankPlaceholder')"
         @focus="showBankList = true"
         @input="handleBankInput"
         @keydown="handleBankKeydown"
@@ -375,7 +376,7 @@ const handleSubmit = (e: Event): void => {
             v-if="!filteredBanks.length"
             class="sm:px-10 px-6 py-3 text-sm text-gray-500"
           >
-            Nenhum banco encontrado
+            {{ $t('sell.form.bankNone') }}
           </li>
         </ul>
       </transition>
@@ -389,7 +390,7 @@ const handleSubmit = (e: Event): void => {
             v-model="account"
             class="border-none outline-none text-sm text-gray-900 w-full"
             :class="{ 'text-xl font-medium': account }"
-            placeholder="Número da conta"
+            :placeholder="$t('sell.accountPlaceholder')"
             required
           />
         </div>
@@ -399,7 +400,7 @@ const handleSubmit = (e: Event): void => {
             v-model="branch"
             class="border-none outline-none text-sm text-gray-900 w-full"
             :class="{ 'text-xl font-medium': branch }"
-            placeholder="Agência"
+            :placeholder="$t('sell.branchPlaceholder')"
             required
           />
         </div>
@@ -414,11 +415,13 @@ const handleSubmit = (e: Event): void => {
             class="border-none outline-none text-sm text-gray-900 w-full"
             required
           >
-            <option value="" disabled selected>Tipo de conta</option>
-            <option value="1">Conta Corrente</option>
-            <option value="2">Conta Poupança</option>
-            <option value="3">Conta Salário</option>
-            <option value="4">Conta Pré-Paga</option>
+            <option value="" disabled selected>
+              {{ $t('sell.accountType') }}
+            </option>
+            <option value="1">{{ $t('sell.typeChecking') }}</option>
+            <option value="2">{{ $t('sell.typeSavings') }}</option>
+            <option value="3">{{ $t('sell.typeSalary') }}</option>
+            <option value="4">{{ $t('sell.typePrepaid') }}</option>
           </select>
         </div>
       </div>
@@ -431,7 +434,7 @@ const handleSubmit = (e: Event): void => {
         v-model="savingsVariation"
         class="border-none outline-none text-sm text-gray-900 w-full bg-white sm:px-10 px-6 py-4 rounded-lg"
         :class="{ 'text-xl font-medium': savingsVariation }"
-        placeholder="Variação da poupança"
+        :placeholder="$t('sell.form.savingsVariationPlaceholder')"
         required
       />
     </Transition>
@@ -445,12 +448,12 @@ const handleSubmit = (e: Event): void => {
           <span
             id="allowlist-title"
             class="text-base font-semibold text-gray-900"
-            >Compradores confiáveis</span
+            >{{ $t('sell.form.trustedTitle') }}</span
           >
           <span
             class="inline-flex text-gray-500"
             :title="allowlistHelp"
-            aria-label="Sobre compradores confiáveis"
+            :aria-label="$t('sell.form.trustedAbout')"
             role="img"
           >
             <InfoIcon aria-hidden="true" />
@@ -459,11 +462,11 @@ const handleSubmit = (e: Event): void => {
         <button
           type="button"
           class="inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-gray-900 cursor-pointer"
-          aria-label="Editar lista de compradores confiáveis"
+          :aria-label="$t('sell.form.trustedEditLabel')"
           @click="editAllowlist"
         >
           <PencilIcon aria-hidden="true" />
-          Editar
+          {{ $t('sell.form.trustedEdit') }}
         </button>
       </div>
       <ToggleSwitch
@@ -478,13 +481,13 @@ const handleSubmit = (e: Event): void => {
       role="alert"
       class="flex flex-wrap items-center gap-2 w-full px-4 py-3 rounded-lg bg-white text-gray-900 text-sm"
     >
-      Não foi possível verificar a aprovação do token.
+      {{ $t('sell.form.approvalError') }}
       <button
         type="button"
         class="font-semibold underline cursor-pointer"
         @click="approval.refetch()"
       >
-        Tentar de novo
+        {{ $t('sell.form.retry') }}
       </button>
     </p>
     <!-- Action buttons -->
@@ -500,7 +503,7 @@ const handleSubmit = (e: Event): void => {
     />
     <CustomButton
       v-else
-      text="Conectar carteira"
+      :text="$t('sell.form.connect')"
       @buttonClicked="connectAccount()"
     />
     <slot name="footer" />

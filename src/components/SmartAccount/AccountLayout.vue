@@ -51,24 +51,14 @@ const showPanel = computed(
       <h1
         class="font-extrabold sm:text-5xl text-3xl sm:max-w-[29rem] max-w-[20rem]"
       >
-        {{
-          title ??
-          (selling
-            ? 'Venda cripto e receba em Pix'
-            : 'Adquira cripto com apenas um Pix')
-        }}
+        {{ title ?? (selling ? $t('sell.title') : $t('buy.title')) }}
       </h1>
       <!-- subtitle '' = a step with no subtitle; undefined = the page's default. -->
       <p
         v-if="subtitle !== ''"
         class="font-medium sm:text-base text-sm max-w-[30rem]"
       >
-        {{
-          subtitle ??
-          (selling
-            ? 'Digite um valor, escolha o token e envie sua oferta para a rede'
-            : 'Digite um valor, confira a oferta, conecte sua carteira e receba os tokens após realizar o Pix')
-        }}
+        {{ subtitle ?? (selling ? $t('sell.subtitle') : $t('buy.subtitle')) }}
       </p>
     </div>
     <!-- Alerts sit in the flow above the cards, as wide as the row (card, or card + panel); :empty hides

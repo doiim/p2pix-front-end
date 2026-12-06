@@ -6,6 +6,7 @@ import FormCard from '@/components/ui/FormCard.vue';
 import LoadingComponent from '@/components/ui/LoadingComponent.vue';
 import AnalyticsCard from '@/components/Explorer/AnalyticsCard.vue';
 import TransactionTable from '@/components/Explorer/TransactionTable.vue';
+import { t } from '@/i18n';
 
 const user = useUser();
 const { network } = user;
@@ -53,11 +54,11 @@ const error = computed(() => activityQuery.error.value?.message ?? null);
 const analyticsLoading = analyticsQuery.isPending;
 
 const transactionTypes = [
-  { key: 'all', label: 'Todas' },
-  { key: 'deposit', label: 'Depósitos' },
-  { key: 'lock', label: 'Reservas' },
-  { key: 'release', label: 'Liberações' },
-  { key: 'return', label: 'Retornos' },
+  { key: 'all', label: t('exp.filterAll') },
+  { key: 'deposit', label: t('exp.filterDeposits') },
+  { key: 'lock', label: t('exp.filterLocks') },
+  { key: 'release', label: t('exp.filterReleases') },
+  { key: 'return', label: t('exp.filterReturns') },
 ];
 
 const handleTypeFilter = (type: string) => {
@@ -70,31 +71,31 @@ const handleTypeFilter = (type: string) => {
     <div class="container mx-auto px-4 py-8">
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
         <AnalyticsCard
-          title="Volume Total"
+          :title="$t('exp.volume')"
           :value="analytics.totalVolume"
           :loading="analyticsLoading"
         />
 
         <AnalyticsCard
-          title="Total de Transações"
+          :title="$t('exp.txTotal')"
           :value="analytics.totalTransactions"
           :loading="analyticsLoading"
         />
 
         <AnalyticsCard
-          title="Total de Reservas"
+          :title="$t('exp.locksTotal')"
           :value="analytics.totalLocks"
           :loading="analyticsLoading"
         />
 
         <AnalyticsCard
-          title="Total de Depósitos"
+          :title="$t('exp.depositsTotal')"
           :value="analytics.totalDeposits"
           :loading="analyticsLoading"
         />
 
         <AnalyticsCard
-          title="Total de Liberações"
+          :title="$t('exp.releasesTotal')"
           :value="analytics.totalReleases"
           :loading="analyticsLoading"
         />
@@ -108,7 +109,7 @@ const handleTypeFilter = (type: string) => {
             <input
               v-model="searchAddress"
               type="text"
-              placeholder="Buscar por endereço de carteira..."
+              :placeholder="$t('exp.searchPlaceholder')"
               class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent"
             />
           </div>
@@ -134,13 +135,13 @@ const handleTypeFilter = (type: string) => {
 
       <!-- Loading State -->
       <div v-if="loading" class="text-center py-12">
-        <LoadingComponent title="Carregando transações..." />
+        <LoadingComponent :title="$t('exp.loading')" />
       </div>
 
       <!-- Error State -->
       <div v-else-if="error" class="text-center py-12">
         <div class="text-red-600 text-lg mb-2">⚠️</div>
-        <p class="text-red-600 mb-2">Erro ao carregar transações</p>
+        <p class="text-red-600 mb-2">{{ $t('exp.loadError') }}</p>
         <p class="text-gray-600 text-sm">{{ error }}</p>
       </div>
 
@@ -148,10 +149,10 @@ const handleTypeFilter = (type: string) => {
       <FormCard v-else padding="lg">
         <div class="mb-6">
           <h2 class="text-xl font-semibold text-gray-900 mb-2">
-            Transações Recentes
+            {{ $t('exp.recent') }}
           </h2>
           <p class="text-gray-600">
-            {{ transactions.length }} transações encontradas
+            {{ $t('exp.count', { count: transactions.length }) }}
           </p>
         </div>
 
