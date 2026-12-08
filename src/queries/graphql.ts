@@ -251,8 +251,11 @@ const formatTimestamp = (timestamp: string): string => {
   const diff = now - parseInt(timestamp);
 
   if (diff < 60) return 'Agora';
+  if (diff < 120) return '1 minuto atrás';
   if (diff < 3600) return `${Math.floor(diff / 60)} minutos atrás`;
+  if (diff < 7200) return '1 hora atrás';
   if (diff < 86400) return `${Math.floor(diff / 3600)} horas atrás`;
+  if (diff < 172800) return '1 dia atrás';
   return `${Math.floor(diff / 86400)} dias atrás`;
 };
 
@@ -382,7 +385,7 @@ const processAnalyticsData = (data: Record<string, unknown>): AnalyticsData => {
   ] as const).length;
 
   return {
-    totalVolume: formatAmount(totalVolume.toString()),
+    totalVolume: formatAmount((totalVolume / 1e18).toString()),
     totalTransactions: totalTransactions.toString(),
     totalLocks: totalLocks.toString(),
     totalDeposits: totalDeposits.toString(),
