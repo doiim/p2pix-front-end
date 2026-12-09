@@ -11,7 +11,6 @@ import {
 
 import type { UserOperation } from 'viem/account-abstraction';
 
-import type { TokenEnum } from '@/model/NetworkEnum';
 import type { AaCall, AaContext } from './types';
 import { waitForUserOperation } from './operations';
 import { UserFacingError } from '@/utils/walletPrompts';
@@ -35,7 +34,7 @@ const tokenTransfer = (
 
 /** One declared token in the account, named by its key in `network.tokens`. */
 export type SweepTokenBalance = {
-  symbol: TokenEnum;
+  symbol: string;
   address: Address;
   balance: bigint;
   /** Display only; unknown when the token's `decimals()` read fails. */
@@ -51,10 +50,7 @@ export type SweepTokenBalance = {
 export const readSweepBalances = async (context: AaContext) => {
   const publicClient = context.account.client as PublicClient;
   const owner = context.account.address;
-  const declared = Object.entries(context.network.tokens) as [
-    TokenEnum,
-    { address: Address },
-  ][];
+  const declared = Object.entries(context.network.tokens);
   const [eth, settled] = await Promise.all([
     publicClient.getBalance({ address: owner }),
     Promise.allSettled(
@@ -75,7 +71,7 @@ export const readSweepBalances = async (context: AaContext) => {
     ),
   ]);
   const tokens: SweepTokenBalance[] = [];
-  const skipped: TokenEnum[] = [];
+  const skipped: string[] = [];
   settled.forEach((result, i) => {
     if (result.status === 'fulfilled') return void tokens.push(result.value);
     skipped.push(declared[i][0]);

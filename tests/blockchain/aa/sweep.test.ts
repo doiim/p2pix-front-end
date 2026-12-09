@@ -10,7 +10,7 @@ import type { AaContext } from '@/blockchain/aa/types';
 
 const ACCOUNT: Address = '0x1111111111111111111111111111111111111111';
 const RECIPIENT: Address = '0x2222222222222222222222222222222222222222';
-const BRZ: Address = '0x3333333333333333333333333333333333333333';
+const TOKEN: Address = '0x3333333333333333333333333333333333333333';
 const USDC: Address = '0x4444444444444444444444444444444444444444';
 
 type Call = { to: Address; value: bigint; data: `0x${string}` };
@@ -59,7 +59,7 @@ const fakeContext = ({
       client: { getBalance: vi.fn().mockResolvedValue(eth), readContract },
     },
     network: {
-      tokens: { BRZ: { address: BRZ }, USDC: { address: USDC } },
+      tokens: { TKN: { address: TOKEN }, USDC: { address: USDC } },
       aa: { sponsorSweep },
     },
     sponsoredClient: bundler(),
@@ -102,7 +102,7 @@ describe('sweepAccount', () => {
   it('sponsored: moves non-zero tokens first, then ETH, in one operation', async () => {
     const context = fakeContext({
       eth: 5n,
-      balances: { [BRZ]: 0n, [USDC]: 7n },
+      balances: { [TOKEN]: 0n, [USDC]: 7n },
       sponsorSweep: true,
     });
 
@@ -119,7 +119,7 @@ describe('sweepAccount', () => {
   it('self-paid: probes with 1 wei and keeps the gas reserve in ETH', async () => {
     const context = fakeContext({
       eth: 10_000n,
-      balances: { [BRZ]: 3n, [USDC]: 0n },
+      balances: { [TOKEN]: 3n, [USDC]: 0n },
       sponsorSweep: false,
     });
 
@@ -139,7 +139,7 @@ describe('sweepAccount', () => {
   it('self-paid: refuses when ETH does not cover the reserve', async () => {
     const context = fakeContext({
       eth: 4_200n,
-      balances: { [BRZ]: 3n, [USDC]: 0n },
+      balances: { [TOKEN]: 3n, [USDC]: 0n },
       sponsorSweep: false,
     });
 
@@ -153,7 +153,7 @@ describe('sweepAccount', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const context = fakeContext({
       eth: 10_000n,
-      balances: { [BRZ]: 3n, [USDC]: 0n },
+      balances: { [TOKEN]: 3n, [USDC]: 0n },
       sponsorSweep: true,
     });
     context.sponsoredClient.prepareUserOperation.mockRejectedValue(
@@ -172,7 +172,7 @@ describe('sweepAccount', () => {
   it('pays its own gas when no sponsorship policy is configured', async () => {
     const context = fakeContext({
       eth: 10_000n,
-      balances: { [BRZ]: 3n, [USDC]: 0n },
+      balances: { [TOKEN]: 3n, [USDC]: 0n },
       sponsorSweep: true,
     });
     const unsponsored = { ...context, sponsoredClient: undefined };
@@ -188,7 +188,7 @@ describe('sweepAccount', () => {
   it('reports an operation the network has not confirmed as sent, with its hash', async () => {
     const context = fakeContext({
       eth: 5n,
-      balances: { [BRZ]: 0n, [USDC]: 7n },
+      balances: { [TOKEN]: 0n, [USDC]: 7n },
       sponsorSweep: true,
     });
     context.sponsoredClient.waitForUserOperationReceipt.mockRejectedValue(
@@ -203,7 +203,7 @@ describe('sweepAccount', () => {
   it('refuses an empty account', async () => {
     const context = fakeContext({
       eth: 0n,
-      balances: { [BRZ]: 0n, [USDC]: 0n },
+      balances: { [TOKEN]: 0n, [USDC]: 0n },
       sponsorSweep: true,
     });
 
@@ -216,12 +216,12 @@ describe('sweepAccount', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const context = fakeContext({
       eth: 0n,
-      balances: { [BRZ]: new Error('rpc down'), [USDC]: 0n },
+      balances: { [TOKEN]: new Error('rpc down'), [USDC]: 0n },
       sponsorSweep: true,
     });
 
     await expect(sweepAccount(context, RECIPIENT)).rejects.toThrow(
-      'Não foi possível ler o saldo de BRZ',
+      'Não foi possível ler o saldo de TKN',
     );
   });
 });

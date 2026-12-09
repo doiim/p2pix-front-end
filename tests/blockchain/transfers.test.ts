@@ -5,14 +5,14 @@ import type { NetworkConfig } from '@/model/NetworkEnum';
 
 const ACCOUNT: Address = '0x1111111111111111111111111111111111111111';
 const OTHER: Address = '0x2222222222222222222222222222222222222222';
-const BRZ: Address = '0x3333333333333333333333333333333333333333';
+const TOKEN: Address = '0x3333333333333333333333333333333333333333';
 const USDT: Address = '0x4444444444444444444444444444444444444444';
 const SETTLEMENT: Address = '0x9008D19f58AAbD9eD0D60971565AA8510560ab41';
 const P2PIX: Address = '0x5555555555555555555555555555555555555555';
 
 const network = {
   rpcUrls: { default: { http: ['https://rpc.test'] } },
-  tokens: { BRZ: { address: BRZ } },
+  tokens: { TKN: { address: TOKEN } },
   contracts: { p2pix: { address: P2PIX } },
   swap: {
     apiUrl: 'https://api.cow.fi/test',
@@ -30,7 +30,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   to: ACCOUNT,
   rawContract: {
     value: '0x0de0b6b3a7640000',
-    address: BRZ,
+    address: TOKEN,
     decimal: '0x12',
   },
   metadata: { blockTimestamp: '2026-11-01T12:00:00.000Z' },
@@ -58,7 +58,7 @@ describe('readTokenTransfers', () => {
     expect(partial).toBe(false);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
-      tokenSymbol: 'BRZ',
+      tokenSymbol: 'TKN',
       direction: 'in',
       amount: 10n ** 18n,
       decimals: 18,
@@ -75,7 +75,7 @@ describe('readTokenTransfers', () => {
           row(),
           row({
             uniqueId: 'u2',
-            rawContract: { value: 'garbage', address: BRZ, decimal: '0x12' },
+            rawContract: { value: 'garbage', address: TOKEN, decimal: '0x12' },
           }),
           row({ uniqueId: 'u3', from: 'not-an-address' }),
         ],

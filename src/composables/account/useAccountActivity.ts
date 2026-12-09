@@ -1,7 +1,6 @@
 import { computed, ref } from 'vue';
 import type { Address } from 'viem';
 
-import { TokenEnum } from '@/model/NetworkEnum';
 import { useQuery } from '@tanstack/vue-query';
 import { fetchActivity, type Transaction } from '@/queries/graphql';
 import { activityKey } from '@/queries/keys';
@@ -16,8 +15,8 @@ export type ActivityItem = {
   direction: 'in' | 'out' | 'neutral';
   amount: bigint;
   /** Absent means the chain's native coin, or an unknown token (amount 0n). */
-  token?: TokenEnum;
-  /** Set for tokens outside `TokenEnum` (swap tokens): overrides the lookup by `token`. */
+  token?: string;
+  /** Set for tokens outside `network.tokens` (swap tokens): overrides the lookup by `token`. */
   symbol?: string;
   decimals?: number;
   /** Milliseconds since epoch. */
@@ -84,8 +83,8 @@ export function useAccountActivity() {
 
   /** Deposits name their ERC-20 by address; lock/release/return carry none,
    * so they can only be the network's token when it has exactly one. */
-  const tokenAt = (address: string | undefined): TokenEnum | undefined => {
-    const tokens = Object.keys(user.network.value.tokens) as TokenEnum[];
+  const tokenAt = (address: string | undefined): string | undefined => {
+    const tokens = Object.keys(user.network.value.tokens);
     return (
       tokens.find(
         (token) =>
@@ -136,7 +135,7 @@ export function useAccountActivity() {
         amount: t.amount,
         symbol: t.tokenSymbol,
         decimals: t.decimals,
-        token: (Object.keys(user.network.value.tokens) as TokenEnum[]).find(
+        token: Object.keys(user.network.value.tokens).find(
           (k) =>
             user.network.value.tokens[k].address.toLowerCase() ===
             t.token.toLowerCase(),

@@ -17,7 +17,6 @@ import {
 import type { AaContext } from '@/blockchain/aa/types';
 import { getPublicClient } from '@/blockchain/provider';
 import { useUser } from '@/composables/useUser';
-import type { TokenEnum } from '@/model/NetworkEnum';
 
 /** Sweep a Magic smart account with its backup passkey alone. */
 export function useRecoverySweep() {
@@ -28,7 +27,7 @@ export function useRecoverySweep() {
   const balances = ref<{
     eth: bigint;
     tokens: SweepTokenBalance[];
-    skipped: TokenEnum[];
+    skipped: string[];
   } | null>(null);
   const busy = ref(false);
   const error = ref<string | null>(null);

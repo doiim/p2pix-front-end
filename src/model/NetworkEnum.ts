@@ -1,11 +1,6 @@
 import type { Address, Chain, ChainContract } from 'viem';
 import type { AaConfig } from '@/config/aa';
 
-export enum TokenEnum {
-  BRZ = 'BRZ',
-  BRLA = 'BRLA',
-}
-
 /** A configured escrow token: the config key is its display symbol. */
 export type ConfiguredToken = ChainContract & { name: string };
 
@@ -24,8 +19,8 @@ export type NetworkConfig = Chain & {
 /** The one ERC-20 the contract escrows on this network, named by its config key. */
 export const configuredToken = (
   network: NetworkConfig,
-): ConfiguredToken & { symbol: TokenEnum } => {
-  const symbol = Object.keys(network.tokens)[0] as TokenEnum;
+): ConfiguredToken & { symbol: string } => {
+  const symbol = Object.keys(network.tokens)[0];
   return { symbol, ...network.tokens[symbol] };
 };
 

@@ -1,11 +1,11 @@
 import type { Address, Hex } from 'viem';
-import { TokenEnum } from '@/model/NetworkEnum';
+import { Networks } from '@/config/networks';
 
 export type UserOpHistoryEntry = {
   /** userOpHash — unique per operation. */
   id: Hex;
   /** ERC-20 sent; absent means the chain's native coin. */
-  token?: TokenEnum;
+  token?: string;
   /** Raw amount in wei as a decimal string (bigint is not JSON-safe). */
   amount: string;
   to: Address;
@@ -21,15 +21,20 @@ const CAP = 100;
 const key = (chainId: number, address: Address): string =>
   `p2pix.aa.history.${chainId}.${address.toLowerCase()}`;
 
-const isEntry = (value: unknown): value is UserOpHistoryEntry => {
-  const e = value as UserOpHistoryEntry;
-  return (
-    typeof e?.id === 'string' &&
-    typeof e.timestamp === 'number' &&
-    typeof e.amount === 'string' &&
-    (e.token === undefined || Object.values(TokenEnum).includes(e.token))
-  );
-};
+/** Stored text is untrusted: a token the chain does not configure has no
+ * decimals to show, so its entry is dropped rather than read as native coin. */
+const isEntry =
+  (tokens: object) =>
+  (value: unknown): value is UserOpHistoryEntry => {
+    const e = value as UserOpHistoryEntry;
+    return (
+      typeof e?.id === 'string' &&
+      typeof e.timestamp === 'number' &&
+      typeof e.amount === 'string' &&
+      (e.token === undefined ||
+        (typeof e.token === 'string' && Object.hasOwn(tokens, e.token)))
+    );
+  };
 
 export const readHistory = (
   chainId: number,
@@ -39,7 +44,8 @@ export const readHistory = (
     const parsed: unknown = JSON.parse(
       localStorage.getItem(key(chainId, address)) ?? '[]',
     );
-    return Array.isArray(parsed) ? parsed.filter(isEntry) : [];
+    const tokens = Networks.find((n) => n.id === chainId)?.tokens ?? {};
+    return Array.isArray(parsed) ? parsed.filter(isEntry(tokens)) : [];
   } catch {
     return [];
   }

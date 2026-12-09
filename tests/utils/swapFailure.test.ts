@@ -41,8 +41,8 @@ describe('swapFailureText', () => {
 
 describe('escrowOnlyText', () => {
   it('says the buyer holds the configured token and can quote again', () => {
-    expect(escrowOnlyText('noLiquidity', 'USDT', 'BRLA')).toBe(
-      'Sem liquidez para USDT: você recebeu BRLA. Pode cotar de novo depois.',
+    expect(escrowOnlyText('noLiquidity', 'USDT', 'TKN')).toBe(
+      'Sem liquidez para USDT: você recebeu TKN. Pode cotar de novo depois.',
     );
   });
 });
