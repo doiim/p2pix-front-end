@@ -91,7 +91,7 @@ const refreshCost = (): void => {
     );
   }, 500);
 };
-watch([offer, payToken], refreshCost);
+watch([offer, payToken, () => user.network.value.id], refreshCost);
 
 // Trusted buyers: read-only summary of the on-chain allowlist root.
 const router = useRouter();
