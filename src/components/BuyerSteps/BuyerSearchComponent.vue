@@ -301,8 +301,11 @@ watch(
   [tokenValue, buyToken, () => network.value.id],
   () => {
     clearTimeout(quoteTimer);
+    // The watched inputs are the quote's own: a quote for the previous one must never land while
+    // the new request waits for the debounce.
+    void swapQuote.run(null);
     const intent = swapIntent();
-    if (!intent) return swapQuote.run(null);
+    if (!intent) return;
     swapQuote.quoting.value = true;
     quoteTimer = setTimeout(() => swapQuote.run(() => quoteLock(intent)), 500);
   },
