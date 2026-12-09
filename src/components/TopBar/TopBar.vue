@@ -17,6 +17,7 @@ import { resetAaAccountCache } from '@/blockchain/aa/operations';
 import { useWalletAddress } from '@/queries/wallet';
 import { shortAddress } from '@/utils/shortAddress';
 import { walletErrorMessage } from '@/utils/walletPrompts';
+import { setLocale, t } from '@/i18n';
 
 interface MenuOption {
   label: string;
@@ -86,10 +87,7 @@ const networkChange = async (targetNetwork: NetworkConfig): Promise<void> => {
       // network stays put; chains with AA succeed and the chainId watcher
       // resets the AA cache.
       console.error('Error changing network', error);
-      user.showToast(
-        'error',
-        walletErrorMessage(error, 'Não foi possível trocar de rede.'),
-      );
+      user.showToast('error', walletErrorMessage(error, t('nav.switchFailed')));
     }
   } else {
     user.setNetwork(targetNetwork);
@@ -110,25 +108,25 @@ onClickOutside(infoMenuRef, () => {
 
 const infoMenuOptions: MenuOption[] = [
   {
-    label: 'Explorar Transações',
+    label: t('nav.explore'),
     route: '/explore',
     showInDesktop: true,
     showInMobile: true,
   },
   {
-    label: 'Perguntas frequentes',
+    label: t('nav.faq'),
     route: '/faq',
     showInDesktop: true,
     showInMobile: true,
   },
   {
-    label: 'Versões',
+    label: t('nav.versions'),
     route: '/versions',
     showInDesktop: true,
     showInMobile: true,
   },
   {
-    label: 'Blog',
+    label: t('nav.menu.blog'),
     route: '/blog',
     showInDesktop: true,
     showInMobile: true,
@@ -137,43 +135,43 @@ const infoMenuOptions: MenuOption[] = [
 
 const walletMenuOptions: MenuOption[] = [
   {
-    label: 'Explorar Transações',
+    label: t('nav.explore'),
     route: '/explore',
     showInDesktop: false,
     showInMobile: true,
   },
   {
-    label: 'Gerenciar Ofertas',
+    label: t('nav.manageOffers'),
     route: '/manage_bids',
     showInDesktop: true,
     showInMobile: true,
   },
   {
-    label: 'Compradores confiáveis',
+    label: t('nav.trustedBuyers'),
     route: '/allowlist',
     showInDesktop: true,
     showInMobile: true,
   },
   {
-    label: 'Perguntas frequentes',
+    label: t('nav.faq'),
     route: '/faq',
     showInDesktop: false,
     showInMobile: true,
   },
   {
-    label: 'Versões',
+    label: t('nav.versions'),
     route: '/versions',
     showInDesktop: false,
     showInMobile: true,
   },
   {
-    label: 'Blog',
+    label: t('nav.menu.blog'),
     route: '/blog',
     showInDesktop: false,
     showInMobile: true,
   },
   {
-    label: 'Desconectar',
+    label: t('nav.disconnect'),
     route: '/',
     action: disconnectUser,
     showInDesktop: true,
@@ -205,14 +203,14 @@ const handleMenuOptionClick = (option: MenuOption): void => {
       class="default-button flex items-center md:h-auto md:py-2 h-10 py-0"
     >
       <img
-        alt="Logotipo do P2Pix"
+        :alt="$t('nav.logoAlt')"
         class="logo hidden md:inline-block"
         width="200"
         height="75"
         src="@/assets/logo.svg?url"
       />
       <img
-        alt="Logotipo do P2Pix"
+        :alt="$t('nav.logoAlt')"
         class="logo inline-block md:hidden h-10"
         width="40"
         height="40"
@@ -240,7 +238,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
                 : '2px solid transparent',
             }"
           >
-            Menu
+            {{ $t('nav.menu') }}
           </h1>
         </button>
         <transition name="dropdown">
@@ -346,7 +344,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
           ]"
         >
           <img
-            alt="Rede selecionada"
+            :alt="$t('nav.networkAlt')"
             :src="getNetworkImage(network.name)"
             height="24"
             width="24"
@@ -355,7 +353,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
             class="default-text hidden sm:inline-block text-gray-50 group-hover:text-gray-900 transition-all duration-500 ease-in-out whitespace-nowrap text-ellipsis overflow-hidden"
             :class="{ '!text-gray-900': currencyMenuOpenToggle }"
           >
-            {{ user.network.value.name || 'Rede inválida' }}
+            {{ user.network.value.name || $t('nav.invalidNetwork') }}
           </span>
           <div
             class="transition-all duration-500 ease-in-out mt-1"
@@ -383,7 +381,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
                 @click="networkChange(network)"
               >
                 <img
-                  :alt="network.name + ' logo'"
+                  :alt="$t('nav.net.logoAlt', { network: network.name })"
                   width="20"
                   height="20"
                   :src="getNetworkImage(network.name)"
@@ -406,7 +404,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
         class="border-amber-500 border-2 sm:rounded !rounded-lg default-button hidden md:inline-block"
         @click="connectWallet()"
       >
-        Entrar
+        {{ $t('nav.signIn') }}
       </button>
       <button
         type="button"
@@ -414,7 +412,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
         class="border-amber-500 border-2 sm:rounded !rounded-lg default-button inline-block md:hidden h-10"
         @click="connectWallet()"
       >
-        Entrar
+        {{ $t('nav.signIn') }}
       </button>
       <div v-if="walletAddress" class="account-info">
         <div class="flex flex-col relative">
@@ -428,7 +426,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
               (infoMenuOpenToggle = false),
             ]"
           >
-            <img alt="Carteira conectada" src="@/assets/account.svg?url" />
+            <img :alt="$t('nav.walletAlt')" src="@/assets/account.svg?url" />
             <span
               class="default-text text-gray-50 group-hover:text-gray-900 transition-all duration-500 ease-in-out truncate text-ellipsis"
               :class="{ '!text-gray-900': menuOpenToggle }"
@@ -495,6 +493,15 @@ const handleMenuOptionClick = (option: MenuOption): void => {
           </transition>
         </div>
       </div>
+      <select
+        :value="$i18n.locale"
+        :aria-label="$t('nav.language')"
+        class="h-10 sm:px-2 px-1.5 sm:appearance-auto appearance-none border-amber-500 border-2 sm:rounded rounded-lg bg-transparent text-gray-50 font-semibold sm:text-base text-xs cursor-pointer"
+        @change="setLocale(($event.target as HTMLSelectElement).value)"
+      >
+        <option value="pt-BR" class="text-gray-900">PT</option>
+        <option value="en" class="text-gray-900">EN</option>
+      </select>
     </div>
     <div
       v-show="menuOpenToggle || infoMenuOpenToggle"
@@ -569,7 +576,7 @@ const handleMenuOptionClick = (option: MenuOption): void => {
             @click="networkChange(network)"
           >
             <img
-              :alt="network.name + ' logo'"
+              :alt="$t('nav.net.logoAlt', { network: network.name })"
               width="20"
               height="20"
               :src="getNetworkImage(network.name)"

@@ -12,6 +12,7 @@ import {
 import { p2PixAbi } from '@/blockchain/abi';
 import { revertDataCandidates } from '@/blockchain/reputation';
 import { UserFacingError, walletErrorMessage } from './walletPrompts';
+import { t } from '@/i18n';
 
 /** The `PixProof` struct `release(lockID, proof)` takes, as the ABI types it. */
 export type PixProof = ContractFunctionArgs<
@@ -123,19 +124,18 @@ export const pixProofDigest = (proof: PixProof, bank: BankConfig): Hex => {
 
 /** What the buyer reads when `release` reverts, by the contract's own error. */
 const RELEASE_ERRORS: Record<string, string> = {
-  ProofExpired:
-    'A prova de pagamento venceu. Busque uma nova prova e envie novamente.',
-  InvalidAttestor: 'O atestador desta prova não é aceito pelo contrato.',
-  PixTargetMismatch: 'O Pix foi pago a outra chave, não à deste lock.',
-  AlreadyReleased: 'Este lock já foi liberado.',
-  LockExpired: 'Este lock expirou.',
-  MalformedProof: 'A prova de pagamento está malformada.',
+  ProofExpired: t('pix.error.release.proofExpired'),
+  InvalidAttestor: t('pix.error.release.invalidAttestor'),
+  PixTargetMismatch: t('pix.error.release.targetMismatch'),
+  AlreadyReleased: t('pix.error.release.alreadyReleased'),
+  LockExpired: t('pix.error.release.lockExpired'),
+  MalformedProof: t('pix.error.release.malformed'),
 };
 
 /** The connected account is not the buyer of the lock being released. */
 export class NotLockBuyerError extends UserFacingError {
   constructor() {
-    super('A carteira conectada não é a compradora desta reserva.');
+    super(t('pix.error.release.notBuyer'));
     this.name = 'NotLockBuyerError';
   }
 }
@@ -190,5 +190,5 @@ export const releaseErrorMessage = (err: unknown): string => {
     .find(Boolean);
   if (walletSide) return walletSide;
   console.error('Release failed:', err);
-  return 'Não foi possível enviar para a rede.';
+  return t('pix.error.release.generic');
 };

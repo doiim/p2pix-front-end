@@ -20,6 +20,7 @@ import ReputationChart from './ReputationChart.vue';
 import ReputationHowItWorks from './ReputationHowItWorks.vue';
 import ReputationTagGroup from './ReputationTagGroup.vue';
 import ReputationVerification from './ReputationVerification.vue';
+import { t } from '@/i18n';
 
 const props = defineProps<{
   snapshot: ReputationSnapshot;
@@ -92,7 +93,9 @@ const leadNote = computed(() => {
 });
 
 const accountNoun = computed(() =>
-  props.accountKind === 'smartAccount' ? 'conta inteligente' : 'carteira',
+  props.accountKind === 'smartAccount'
+    ? t('rep.panel.accountSmart')
+    : t('rep.panel.accountWallet'),
 );
 </script>
 
@@ -105,12 +108,12 @@ const accountNoun = computed(() =>
     <div
       id="rep-details"
       role="region"
-      aria-label="Detalhes do limite"
+      :aria-label="$t('rep.panel.regionLabel')"
       class="flex flex-col p-3 sm:p-4 rounded-lg bg-gray-100"
     >
       <template v-if="activeTag === null">
         <p class="m-0 text-sm font-medium text-gray-600">
-          Seu limite por compra em {{ networkName }}
+          {{ $t('rep.panel.limitTitle', { networkName }) }}
         </p>
         <p class="mt-0.5 text-xl font-semibold text-gray-900 whitespace-nowrap">
           R$ {{ formatTokens(snapshot.limitTokens) }}
@@ -122,51 +125,50 @@ const accountNoun = computed(() =>
           <div class="w-full h-1.5 bg-red-700"></div>
         </div>
         <p class="mt-2 text-sm text-red-700">
-          Esta compra passa
+          {{ $t('rep.panel.excessStart') }}
           <span class="whitespace-nowrap">R$ {{ formatBrl(excessCents) }}</span>
-          do seu limite.
+          {{ $t('rep.panel.excessEnd') }}
         </p>
         <div aria-hidden="true" class="h-px my-3 bg-gray-300"></div>
         <p class="m-0 text-sm text-gray-600">
-          No P2Pix cada conta tem um limite de compra por rede baseado no
-          histórico da sua reputação para evitar fraudes.
+          {{ $t('rep.panel.intro') }}
         </p>
         <p
           v-if="leadNote === 'limitChanged'"
           class="mt-2 text-sm text-gray-600"
         >
-          Seu limite mudou desde a última leitura. Isso acontece, por exemplo,
-          quando uma reserva expirada é devolvida: o crédito cai pela metade
-          (nunca abaixo de <span class="whitespace-nowrap">R$ 100</span>).
+          {{ $t('rep.panel.limitChanged') }}
+          <span class="whitespace-nowrap">R$ 100</span>).
         </p>
         <p
           v-else-if="leadNote === 'newAccount'"
           class="mt-2 text-sm text-gray-600"
         >
-          Esta {{ accountNoun }} ainda não tem crédito de reputação em
-          {{ networkName }}.
+          {{ $t('rep.panel.newAccount', { accountNoun, networkName }) }}
           <template
             v-if="snapshot.newWalletLimitTokens > REPUTATION_LOWERBOUND_TOKENS"
-            >Toda carteira começa com
+            >{{ $t('rep.panel.newWalletStart') }}
             <span class="whitespace-nowrap"
               >R$ {{ formatTokens(snapshot.newWalletLimitTokens) }}</span
             >
-            por compra.</template
+            {{ $t('rep.panel.newWalletEnd') }}</template
           >
           <template v-else
-            >Compras de até <span class="whitespace-nowrap">R$ 100</span> não
-            precisam de reputação.</template
+            >{{ $t('rep.panel.smallPurchasesStart') }}
+            <span class="whitespace-nowrap">R$ 100</span>
+            {{ $t('rep.panel.smallPurchasesEnd') }}</template
           >
         </p>
         <p v-else-if="leadNote === 'cap'" class="mt-2 text-sm text-gray-600">
-          Você atingiu o máximo do contrato:
-          <span class="whitespace-nowrap">R$ 1.000.000</span> por compra.
+          {{ $t('rep.panel.capStart') }}
+          <span class="whitespace-nowrap">R$ 1.000.000</span>
+          {{ $t('rep.panel.newWalletEnd') }}
         </p>
         <p v-if="offerCents !== null" class="mt-2 text-sm text-gray-600">
-          Maior oferta em {{ networkName }} agora:
+          {{ $t('rep.panel.offerStart', { networkName }) }}
           <strong class="font-semibold text-gray-900 whitespace-nowrap"
             >R$ {{ formatBrl(offerCents) }}</strong
-          >. Cada compra usa uma única oferta.
+          >{{ $t('rep.panel.offerEnd') }}
         </p>
       </template>
       <ReputationChart

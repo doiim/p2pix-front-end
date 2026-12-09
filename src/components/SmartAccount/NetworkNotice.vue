@@ -8,7 +8,7 @@ const user = useUser();
 <template>
   <div class="acct-network">
     <p class="flex items-center gap-1">
-      Envios apenas para a rede
+      {{ $t('acct.notice.networkOnly') }}
       <img
         :src="getNetworkImage(user.network.value.name)"
         alt=""

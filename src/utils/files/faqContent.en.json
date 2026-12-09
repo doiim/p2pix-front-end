@@ -1,0 +1,73 @@
+[
+  {
+    "name": "1. Getting started",
+    "items": [
+      {
+        "title": "What is a wallet?",
+        "content": "A crypto wallet is software that stores cryptocurrencies and crypto assets securely. There are also physical devices, called hardware wallets. With a crypto wallet you can buy and sell tokens without needing an exchange, for example. The crypto assets are not actually stored in the wallet. What it holds is the information that lets you access them on a blockchain, such as your public and private keys.\n\n\n* **What is a wallet address?**\n    A string of letters and numbers that lets you send and receive your crypto safely. For example: 3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy.\n\n* **How do I connect my wallet to p2pix?**\n    Click 'Sign in' and choose how you want to connect: MetaMask, WalletConnect or passkey. Once you choose, your wallet will open. If this is your first time, make sure you allow your wallet to connect to our platform.\n\n* **How do I install MetaMask on Google Chrome?** \n    MetaMask is a web3 wallet that can be added as an extension to your browser. To install it on Google Chrome, go to the Chrome Web Store and search for “MetaMask”. Make sure it is the legitimate version of the wallet by the number of downloads (very high, since it is the most used wallet in web3) and click “Add to Chrome”. After installing, follow the steps in the MetaMask interface to create the account, log in and set the password. The steps to install it on other browsers, such as Firefox and Opera, are the same. \n\nNote: Don't forget to keep your recovery phrase (seed phrase) in a safe place! Without it, you can't get back into your wallet (if you lose your password) or reach your crypto assets, and they will be lost, literally, forever."
+      },
+      {
+        "title": "What is a network?",
+        "content": "Cryptocurrencies are transacted on computer networks. The information about your transactions is stored on blockchains, not on a server. There are [many networks in the crypto ecosystem](https://www.gemini.com/cryptopedia/blockchain-technology-explained), such as the Bitcoin and Ethereum networks, to name the two best known.  \n\n\n* **How do I select the network?**\nYou need to pay attention to the network selected in your wallet. In MetaMask, you choose the network you will use by clicking the first box next to your avatar:\n![MetaMask: network selection](/src/assets/faqEthereum.jpeg)\nIf you copy an address in your MetaMask with the Ethereum Mainnet network selected and want to use Arbitrum, your crypto assets will be lost.\n\n* **What is a network fee (gas fee)?**\nIt is the transaction cost of the blockchain. You pay this fee to the network, which pays the validators. It is a way of encouraging the validators to keep providing their services."
+      },
+      {
+        "title": "How do I recover my funds?",
+        "content": "If you sign in with email or Google, your access key is held by Magic, the login service we use. Your account panel, where the backup passkey and the key export are, appears next to the offer when the account has a balance on any network. To avoid depending on Magic, set up a way out while your login still works:\n\n\n* **Backup passkey**\n    In your account panel, next to the offer, use “Add backup passkey”. It stays on your phone or password manager and gives full control of the account, so keep it the way you would keep a password. It only works for the network where it was created: repeat this on every network where you have funds.\n\n* **Recover with the passkey**\n    If signing in with email or Google stops working, click “Sign in” and choose “Lost access to your email? Recover with a backup passkey”. Sign in with the backup passkey, enter a destination address and use “Send everything”. The ETH and all the tokens in the account are sent to that address.\n\n* **Export the key**\n    In your account panel, “Export key” shows your private key on a Magic screen. Keep it somewhere safe and never share it with anyone, not even the p2pix team."
+      }
+    ]
+  },
+  {
+    "name": "2. Buying tokens",
+    "items": [
+      {
+        "title": "How do I buy?",
+        "content": "1. Connect your wallet (MetaMask, WalletConnect or passkey);\n2. Enter the amount of tokens you want;\n3. Confirm the offer and scan the QR code to pay with Pix;\n4. Once the Pix payment is confirmed, the tokens are released to your wallet."
+      },
+      {
+        "title": "What is a stablecoin?",
+        "content": "It is a cryptocurrency backed by a fiat currency (for example, the Brazilian real or the US dollar). Each stablecoin issued by a project holds the same amount in reserve in the fiat currency. Some examples of stablecoins pegged to the US dollar are USDt, DAI and USDc. Pegged to the price of the real are BRZ, MBRL and cREAL.\n\n\n* **What is BRZ?**\n    [BRZ](https://www.brztoken.io/) stands for Brazilian Digital Token. It is a type of cryptocurrency pegged to the real (BRL). In other words, 1 BRZ is worth 1 BRL."
+      },
+      {
+        "title": "Who am I buying from?",
+        "content": "Sellers make the offers and give the Pix key where they will receive the amount traded. The offer stays recorded in the smart contract until the purchase is completed and the tokens are released to your wallet. \n\n\n\n* **Where do I find the Pix receipt?**\n    When you pay with Pix, a receipt is generated automatically for the payer and the recipient. You can get it at the time of the transaction in your bank's app or website, or in your bank statement.\n* **Where do the tokens I bought go?**\n    The tokens you bought go to the wallet you connected to p2pix. \n    Note: Always remember to set your wallet to the correct network where you want to receive your tokens."
+      },
+      {
+        "title": "What is a seller's allowlist?",
+        "content": "It is a list of trusted buyers that the seller creates for their account. People on the list can buy from that seller above the reputation limit; people who are not on it keep buying as usual, with the usual limit. If a seller added you, they will send you the list file (.json): import that file in Trusted buyers, in the wallet menu, under the Lists you received section. The list is saved only in your browser, and the app checks that it is the same one the seller saved to the network before using it. Send the seller the address shown in that section, which is the address that makes your purchases."
+      }
+    ]
+  },
+  {
+    "name": "3. Selling tokens",
+    "items": [
+      {
+        "title": "How do I sell?",
+        "content": "1. Connect your wallet;\n2. Enter the offer and your identification and bank details, used to register the Pix key;\n3. Approve the tokens and send the offer to the network;\n4. Follow the offer in 'Manage offers' and, whenever you want, withdraw the balance."
+      },
+      {
+        "title": "What does approving tokens mean?",
+        "content": "Approving tokens means giving the p2pix smart contract permission to move the tokens in your wallet. By approving, you allow our contract to access your web3 wallet and run transactions in it."
+      },
+      {
+        "title": "What is a reservation on the network?",
+        "content": "A reservation is made by the buyer when they choose your offer: the smart contract sets the reserved amount aside from the offer's balance. If the Pix payment is confirmed, the reserved tokens are transferred to the buyer. If the reservation expires without payment, the amount goes back to your offer's balance and is available to withdraw. This temporary reservation keeps the transaction safe for sellers."
+      },
+      {
+        "title": "How do I withdraw my offer?",
+        "content": "To withdraw your offer, use the withdraw option in 'Manage offers'. Withdrawing deactivates the offer — new reservations are no longer accepted — and returns to your wallet the balance that is not in active reservations."
+      },
+      {
+        "title": "What are trusted buyers?",
+        "content": "It is a list of addresses that you allow to buy from your offers without the reputation limit, meant for people you already know, such as longtime customers. People who are not on the list keep buying as usual, within their own limit: the list doesn't block anyone. It applies to all your offers on the network where it was saved. The reputation limit exists to reduce fraud, so only add people you know."
+      },
+      {
+        "title": "How do I allow a buyer?",
+        "content": "In the wallet menu, open 'Trusted buyers'; add the address shown at the top of the buyer's app (the nickname is optional and goes in the file you send); save the list to the network and confirm in your wallet; download the list (.json) and send the file to the buyers. Every time you save a new list, the previous files stop being valid."
+      },
+      {
+        "title": "Is the buyer list public?",
+        "content": "The contract stores only the root of the list, a 32-byte summary, and not the addresses. The addresses stay in your browser and in the file you download. But the list is not secret: when a buyer uses their file, the transaction shows their address and may show another address from the list."
+      }
+    ]
+  }
+]

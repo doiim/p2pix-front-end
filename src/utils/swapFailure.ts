@@ -1,4 +1,5 @@
 import { CowApiError } from '@/utils/cowApi';
+import { t } from '@/i18n';
 
 /** Why CoW cannot give a route right now, in the terms the buyer acts on. */
 export type SwapFailure =
@@ -26,11 +27,11 @@ export const classifySwapFailure = (cause: unknown): SwapFailure =>
 /** pt-BR reason for a quote that found no route; never the raw API text. */
 export const swapFailureText = (failure: SwapFailure, token: string): string =>
   ({
-    noLiquidity: `Sem liquidez para trocar ${token} agora.`,
-    tooSmall: `Valor baixo demais para trocar ${token}.`,
-    unsupported: `${token} não pode ser trocado nesta rede.`,
-    unavailable: 'Troca indisponível no momento. Tente de novo em instantes.',
-    priceMoved: `O preço de ${token} mudou e a troca não cabe no valor liberado.`,
+    noLiquidity: t('swap.fail.noLiquidity', { token }),
+    tooSmall: t('swap.fail.tooSmall', { token }),
+    unsupported: t('swap.fail.unsupported', { token }),
+    unavailable: t('swap.fail.unavailable'),
+    priceMoved: t('swap.fail.priceMoved', { token }),
   })[failure];
 
 /** After the release: the swap did not happen, and what the buyer holds instead. */
@@ -40,11 +41,11 @@ export const escrowOnlyText = (
   escrow: string,
 ): string => {
   const reason = {
-    noLiquidity: `Sem liquidez para ${token}`,
-    tooSmall: `Valor baixo demais para trocar ${token}`,
-    unsupported: `${token} não pode ser trocado nesta rede`,
-    unavailable: 'Troca indisponível no momento',
-    priceMoved: `O preço de ${token} mudou`,
+    noLiquidity: t('swap.fail.escrowNoLiquidity', { token }),
+    tooSmall: t('swap.fail.escrowTooSmall', { token }),
+    unsupported: t('swap.fail.escrowUnsupported', { token }),
+    unavailable: t('swap.fail.escrowUnavailable'),
+    priceMoved: t('swap.fail.escrowPriceMoved', { token }),
   }[failure];
-  return `${reason}: você recebeu ${escrow}. Pode cotar de novo depois.`;
+  return t('swap.fail.escrowSentence', { reason, escrow });
 };

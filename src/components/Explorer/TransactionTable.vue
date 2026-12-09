@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { shortAddress } from '@/utils/shortAddress';
+import { t } from '@/i18n';
 
 interface Transaction {
   id: string;
@@ -27,10 +28,10 @@ const copyFeedbackTimeout = ref<{ [key: string]: NodeJS.Timeout | null }>({});
 
 const getTransactionTypeInfo = (type: string) => {
   const typeMap = {
-    deposit: { label: 'Depósito', status: 'completed' as const },
-    lock: { label: 'Reserva', status: 'open' as const },
-    release: { label: 'Liberação', status: 'completed' as const },
-    return: { label: 'Retorno', status: 'expired' as const },
+    deposit: { label: t('exp.typeDeposit'), status: 'completed' as const },
+    lock: { label: t('exp.typeLock'), status: 'open' as const },
+    release: { label: t('exp.typeRelease'), status: 'completed' as const },
+    return: { label: t('exp.typeReturn'), status: 'expired' as const },
   };
   return (
     typeMap[type as keyof typeof typeMap] || {
@@ -89,15 +90,23 @@ const copyToClipboard = async (address: string, key: string) => {
         <thead>
           <tr class="border-b border-gray-200">
             <th class="text-left py-3 px-4 text-gray-700 font-medium">
-              Horário
+              {{ $t('exp.colTime') }}
             </th>
-            <th class="text-left py-3 px-4 text-gray-700 font-medium">Tipo</th>
             <th class="text-left py-3 px-4 text-gray-700 font-medium">
-              Participantes
+              {{ $t('exp.colType') }}
             </th>
-            <th class="text-left py-3 px-4 text-gray-700 font-medium">Valor</th>
-            <th class="text-left py-3 px-4 text-gray-700 font-medium">Bloco</th>
-            <th class="text-left py-3 px-4 text-gray-700 font-medium">Ações</th>
+            <th class="text-left py-3 px-4 text-gray-700 font-medium">
+              {{ $t('exp.colParties') }}
+            </th>
+            <th class="text-left py-3 px-4 text-gray-700 font-medium">
+              {{ $t('exp.colValue') }}
+            </th>
+            <th class="text-left py-3 px-4 text-gray-700 font-medium">
+              {{ $t('exp.colBlock') }}
+            </th>
+            <th class="text-left py-3 px-4 text-gray-700 font-medium">
+              {{ $t('exp.colActions') }}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -122,7 +131,10 @@ const copyToClipboard = async (address: string, key: string) => {
             <td class="py-4 px-4">
               <div class="space-y-1">
                 <div v-if="transaction.seller" class="text-sm">
-                  <span class="text-gray-600">Vendedor: </span>
+                  <!-- The space is in the expression: Vue drops a space that ends an element. -->
+                  <span class="text-gray-600">{{
+                    $t('exp.seller') + ' '
+                  }}</span>
                   <div class="relative inline-block">
                     <span
                       class="text-gray-900 font-mono cursor-pointer hover:text-amber-500 transition-colors"
@@ -132,7 +144,7 @@ const copyToClipboard = async (address: string, key: string) => {
                           `seller-${transaction.id}`,
                         )
                       "
-                      title="Copiar"
+                      :title="$t('exp.copyTitle')"
                     >
                       {{ shortAddress(transaction.seller, 6, '...') }}
                     </span>
@@ -141,13 +153,13 @@ const copyToClipboard = async (address: string, key: string) => {
                         v-if="copyFeedback[`seller-${transaction.id}`]"
                         class="absolute -top-6 left-1/2 transform -translate-x-1/2 text-xs text-emerald-500 font-semibold bg-white px-2 py-1 rounded shadow-sm whitespace-nowrap z-10"
                       >
-                        Copiado!
+                        {{ $t('exp.copied') }}
                       </span>
                     </transition>
                   </div>
                 </div>
                 <div v-if="transaction.buyer" class="text-sm">
-                  <span class="text-gray-600">Comprador: </span>
+                  <span class="text-gray-600">{{ $t('exp.buyer') + ' ' }}</span>
                   <div class="relative inline-block">
                     <span
                       class="text-gray-900 font-mono cursor-pointer hover:text-amber-500 transition-colors"
@@ -157,7 +169,7 @@ const copyToClipboard = async (address: string, key: string) => {
                           `buyer-${transaction.id}`,
                         )
                       "
-                      title="Copiar"
+                      :title="$t('exp.copyTitle')"
                     >
                       {{ shortAddress(transaction.buyer, 6, '...') }}
                     </span>
@@ -166,7 +178,7 @@ const copyToClipboard = async (address: string, key: string) => {
                         v-if="copyFeedback[`buyer-${transaction.id}`]"
                         class="absolute -top-6 left-1/2 transform -translate-x-1/2 text-xs text-emerald-500 font-semibold bg-white px-2 py-1 rounded shadow-sm whitespace-nowrap z-10"
                       >
-                        Copiado!
+                        {{ $t('exp.copied') }}
                       </span>
                     </transition>
                   </div>
@@ -191,7 +203,7 @@ const copyToClipboard = async (address: string, key: string) => {
                 rel="noopener noreferrer"
                 class="inline-flex items-center px-3 py-1 bg-amber-400 text-gray-900 rounded-lg text-sm font-medium hover:bg-amber-500 transition-colors"
               >
-                Explorador
+                {{ $t('exp.explorerLink') }}
               </a>
             </td>
           </tr>
@@ -218,7 +230,7 @@ const copyToClipboard = async (address: string, key: string) => {
 
         <div class="space-y-2 mb-4">
           <div v-if="transaction.seller" class="text-sm">
-            <span class="text-gray-600">Vendedor: </span>
+            <span class="text-gray-600">{{ $t('exp.seller') + ' ' }}</span>
             <div class="relative inline-block">
               <span
                 class="text-gray-900 font-mono cursor-pointer hover:text-amber-500 transition-colors"
@@ -228,7 +240,7 @@ const copyToClipboard = async (address: string, key: string) => {
                     `seller-${transaction.id}`,
                   )
                 "
-                title="Copiar"
+                :title="$t('exp.copyTitle')"
               >
                 {{ shortAddress(transaction.seller, 6, '...') }}
               </span>
@@ -237,20 +249,20 @@ const copyToClipboard = async (address: string, key: string) => {
                   v-if="copyFeedback[`seller-${transaction.id}`]"
                   class="absolute -top-6 left-1/2 transform -translate-x-1/2 text-xs text-emerald-500 font-semibold bg-white px-2 py-1 rounded shadow-sm whitespace-nowrap z-10"
                 >
-                  Copiado!
+                  {{ $t('exp.copied') }}
                 </span>
               </transition>
             </div>
           </div>
           <div v-if="transaction.buyer" class="text-sm">
-            <span class="text-gray-600">Comprador: </span>
+            <span class="text-gray-600">{{ $t('exp.buyer') + ' ' }}</span>
             <div class="relative inline-block">
               <span
                 class="text-gray-900 font-mono cursor-pointer hover:text-amber-500 transition-colors"
                 @click="
                   copyToClipboard(transaction.buyer, `buyer-${transaction.id}`)
                 "
-                title="Copiar"
+                :title="$t('exp.copyTitle')"
               >
                 {{ shortAddress(transaction.buyer, 6, '...') }}
               </span>
@@ -259,20 +271,20 @@ const copyToClipboard = async (address: string, key: string) => {
                   v-if="copyFeedback[`buyer-${transaction.id}`]"
                   class="absolute -top-6 left-1/2 transform -translate-x-1/2 text-xs text-emerald-500 font-semibold bg-white px-2 py-1 rounded shadow-sm whitespace-nowrap z-10"
                 >
-                  Copiado!
+                  {{ $t('exp.copied') }}
                 </span>
               </transition>
             </div>
           </div>
           <div class="text-sm">
-            <span class="text-gray-600">Valor: </span>
+            <span class="text-gray-600">{{ $t('exp.x.cardValue') + ' ' }}</span>
             <span class="font-semibold text-emerald-600"
               >{{ formatAmount(transaction.amount, 18) }}
               {{ props.tokenSymbol }}</span
             >
           </div>
           <div class="text-sm">
-            <span class="text-gray-600">Bloco: </span>
+            <span class="text-gray-600">{{ $t('exp.x.cardBlock') + ' ' }}</span>
             <span class="text-gray-900 font-mono"
               >#{{ transaction.blockNumber }}</span
             >
@@ -285,7 +297,7 @@ const copyToClipboard = async (address: string, key: string) => {
           rel="noopener noreferrer"
           class="inline-flex items-center px-3 py-1 bg-amber-400 text-gray-900 rounded-lg text-sm font-medium hover:bg-amber-500 transition-colors"
         >
-          Ver no Explorador
+          {{ $t('exp.x.viewOnExplorer') }}
         </a>
       </div>
     </div>
@@ -293,7 +305,7 @@ const copyToClipboard = async (address: string, key: string) => {
     <!-- Empty State -->
     <div v-if="transactions.length === 0" class="text-center py-12">
       <div class="text-gray-500 text-lg mb-2">📭</div>
-      <p class="text-gray-600">Nenhuma transação encontrada</p>
+      <p class="text-gray-600">{{ $t('exp.empty') }}</p>
     </div>
   </div>
 </template>

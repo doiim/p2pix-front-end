@@ -9,7 +9,7 @@ const SKELETON_WIDTHS = ['w-[70%]', 'w-2/5', 'w-full', 'w-[85%]', 'w-3/5'];
       role="status"
       class="flex items-center gap-2 min-h-12 pt-1 sm:min-h-9 sm:pt-2"
     >
-      <span class="text-sm text-gray-600">Verificando seu limite…</span>
+      <span class="text-sm text-gray-600">{{ $t('rep.checking.text') }}</span>
       <span
         aria-hidden="true"
         class="block size-4 box-border border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin motion-reduce:animate-none"

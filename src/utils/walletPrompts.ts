@@ -1,13 +1,14 @@
 import { isPasskeyCancelled } from '@doiim/passkeys';
 import type { WalletPrompt } from '@/blockchain/swap';
+import { t } from '@/i18n';
 
 /** The swap a flow's prompts belong to: `sell` goes in, `buy` comes out. */
 type SwapPair = { sell: string; buy: string };
 
 const LABELS: Record<WalletPrompt, (pair: SwapPair) => string> = {
-  release: (pair) => `receber o ${pair.sell}`,
-  approve: (pair) => `autorizar a CoW Swap a usar o ${pair.sell}`,
-  sign: (pair) => `assinar a ordem de troca para ${pair.buy}`,
+  release: (pair) => t('wallet.prompt.stepRelease', { sell: pair.sell }),
+  approve: (pair) => t('wallet.prompt.stepApprove', { sell: pair.sell }),
+  sign: (pair) => t('wallet.prompt.stepSign', { buy: pair.buy }),
 };
 
 /**
@@ -17,9 +18,12 @@ const LABELS: Record<WalletPrompt, (pair: SwapPair) => string> = {
 export const promptsNotice = (prompts: WalletPrompt[], pair: SwapPair) =>
   prompts.length === 0
     ? null
-    : `Sua carteira vai pedir até ${prompts.length} confirmações seguidas, todas desta troca: ${prompts
-        .map((prompt, i) => `${i + 1}) ${LABELS[prompt](pair)}`)
-        .join('; ')}.`;
+    : t('wallet.prompt.notice', {
+        count: prompts.length,
+        steps: prompts
+          .map((prompt, i) => `${i + 1}) ${LABELS[prompt](pair)}`)
+          .join('; '),
+      });
 
 // A rejection counts as the user's cancel only when the wallet says the user
 // did it — EIP-1193 code 4001 or phrasing that names them. Relayers and
@@ -45,7 +49,7 @@ export class UserFacingError extends Error {}
 export const walletErrorMessage = (e: unknown, fallback: string): string => {
   if (e instanceof UserFacingError) return e.message;
   if (isPasskeyCancelled(e) || isUserRejection(e)) {
-    return 'Ação cancelada na carteira.';
+    return t('wallet.msg.cancelled');
   }
   return fallback;
 };

@@ -34,6 +34,7 @@ import {
 } from '@/utils/walletPrompts';
 import { classifySwapFailure, swapFailureText } from '@/utils/swapFailure';
 import type { Participant } from '@/utils/bbPay';
+import { t } from '@/i18n';
 
 enum Step {
   Search,
@@ -46,9 +47,7 @@ const user = useUser();
 const flowStep = ref<Step>(Step.Sell);
 // The swap order is sent outside the mutations, so it has its own flag.
 const swapStarting = ref<boolean>(false);
-const loadingMessage = ref<string>(
-  'A transação está sendo enviada para a rede.',
-);
+const loadingMessage = ref<string>(t('sell.send.default'));
 const showAlert = ref<boolean>(false);
 // The form stays mounted while the offer is sent and through the swap step, so
 // a failed approve, deposit or swap order keeps what the seller typed; only a
@@ -69,14 +68,12 @@ const swap = ref<{
 const orderLive = ref(false);
 // The order filled: the configured token is in the wallet, so only the deposit is left to retry.
 const brzReady = ref(false);
-const DEPOSIT_RETRY = computed(
-  () =>
-    `O ${user.selectedToken.value} já está na sua carteira. Tente o depósito de novo.`,
+const DEPOSIT_RETRY = computed(() =>
+  t('sell.view.depositRetry', { token: user.selectedToken.value }),
 );
 // Neutral on purpose: a UserFacingError toast (e.g. the balance guard) may be
 // up, so the panel must not claim the tokens are already in the wallet.
-const DEPOSIT_PENDING =
-  'O depósito da oferta não foi concluído. Tente de novo.';
+const DEPOSIT_PENDING = t('sell.view.depositPending');
 
 const walletAddress = useWalletAddress();
 const chainId = computed(() => user.network.value.id);
@@ -106,7 +103,7 @@ const approveMutation = useApproveTokensMutation();
 const addDepositMutation = useAddDepositMutation();
 // Covers the gap between the approve and deposit mutations.
 const sending = ref<boolean>(false);
-const defaultMessage = 'A transação está sendo enviada para a rede.';
+const defaultMessage = t('sell.send.default');
 const loading = computed(
   () =>
     sending.value ||
@@ -138,9 +135,9 @@ const approveOffer = async (
 const sendOffer = async (args: Participant) => {
   sending.value = true;
   try {
-    loadingMessage.value = 'Registrando a oferta…';
+    loadingMessage.value = t('sell.send.registering');
     await approveMutation.mutateAsync(args);
-    loadingMessage.value = 'Enviando oferta para a rede…';
+    loadingMessage.value = t('sell.send.sending');
     await addDepositMutation.mutateAsync();
     if (swap.value) forgetSwap();
     brzReady.value = false;
@@ -154,10 +151,7 @@ const sendOffer = async (args: Participant) => {
       'error',
       brzReady.value && !(err instanceof UserFacingError)
         ? DEPOSIT_RETRY.value
-        : walletErrorMessage(
-            err,
-            'Não foi possível criar a oferta. Tente novamente.',
-          ),
+        : walletErrorMessage(err, t('sell.err.createFailed')),
     );
   } finally {
     flowStep.value = brzReady.value ? Step.Swap : Step.Sell;
@@ -173,10 +167,7 @@ const startSwap = async (
   ceiling: bigint,
 ) => {
   if (!/^\d+(\.\d+)?$/.test(String(args.offer))) {
-    user.showToast(
-      'error',
-      'Valor da oferta inválido. Use apenas números, como 100.50.',
-    );
+    user.showToast('error', t('sell.err.invalidAmount'));
     return;
   }
   brzReady.value = false;
@@ -187,9 +178,12 @@ const startSwap = async (
       promptsNotice(await separatePrompts(false).catch(() => []), {
         sell: token.symbol,
         buy: user.selectedToken.value,
-      }) ?? 'A ordem de troca está sendo enviada.';
+      }) ?? t('sell.send.swapNoticeDefault');
     // The deposit cannot ride in the order: it needs the tokens the order delivers.
-    loadingMessage.value = `${notice} Quando a troca executar, a carteira ainda pede a aprovação e o depósito do ${user.selectedToken.value}.`;
+    loadingMessage.value = t('sell.send.swapNotice', {
+      notice,
+      token: user.selectedToken.value,
+    });
     const sent = await buySwapBrz(args, token, ceiling).then(
       (uid) => ({ uid, failure: undefined }),
       (cause) => {
@@ -305,7 +299,7 @@ watch(
               class="underline text-sm text-left"
               @click="flowStep = Step.Swap"
             >
-              Retomar o depósito
+              {{ $t('sell.view.resume') }}
             </button>
           </div>
         </template>
@@ -339,7 +333,7 @@ watch(
         <template v-if="brzReady">
           <p class="text-white text-sm">{{ DEPOSIT_PENDING }}</p>
           <CustomButton
-            text="Tentar o depósito"
+            :text="$t('sell.view.retryDeposit')"
             @buttonClicked="swap && approveOffer(swap.participant)"
           />
         </template>
@@ -349,7 +343,7 @@ watch(
           class="text-white underline text-sm"
           @click="flowStep = Step.Sell"
         >
-          Voltar
+          {{ $t('sell.view.back') }}
         </button>
       </div>
       <LoadingComponent v-if="loading" :message="loadingMessage" />

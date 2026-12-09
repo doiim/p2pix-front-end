@@ -14,7 +14,7 @@ const props = defineProps({
       <span
         class="text font-bold sm:text-3xl text-2xl sm:max-w-[29rem] max-w-[20rem]"
       >
-        {{ props.title ? props.title : 'Confirme em sua carteira' }}
+        {{ props.title ? props.title : $t('buy.loading.titleWallet') }}
       </span>
     </div>
     <div class="main-container max-w-md">
@@ -23,7 +23,7 @@ const props = defineProps({
         class="flex flex-col items-center gap-4 w-full bg-white px-5 py-8 rounded-lg text-center"
       >
         <h2 class="text-xl font-bold text-gray-900">
-          {{ props.title ? props.title : 'Confirme em sua carteira' }}
+          {{ props.title ? props.title : $t('buy.loading.titleWallet') }}
         </h2>
         <span
           aria-hidden="true"
@@ -41,7 +41,7 @@ const props = defineProps({
           class="flex flex-col text-center justify-center w-full items-center p-2 px-3 rounded-3xl lg:min-w-fit gap-1"
         >
           <img
-            alt="Validando transação"
+            :alt="$t('buy.loading.imageAlt')"
             src="@/assets/validating.svg?url"
             width="96"
             height="48"

@@ -17,6 +17,7 @@ import { formatTokenAmount } from '@/utils/formatTokenAmount';
 import { useUser } from '@/composables/useUser';
 import { useWalletAddress } from '@/queries/wallet';
 import type { NetworkConfig } from '@/model/NetworkEnum';
+import { t } from '@/i18n';
 
 type SendCta =
   | 'ADD_AMOUNT'
@@ -119,7 +120,7 @@ export function useSendForm() {
       return null;
     });
     if (reserve === null) {
-      showToast('error', 'Não foi possível estimar a taxa de rede.');
+      showToast('error', t('acct.err.estimateFee'));
       return;
     }
     // The token, network or account changed while the estimate ran: the
@@ -132,7 +133,7 @@ export function useSendForm() {
       return;
     const spendable = maxAmount.value - reserve;
     if (spendable <= 0n) {
-      showToast('error', 'O saldo não cobre a taxa de rede.');
+      showToast('error', t('acct.err.balanceNoFee'));
       return;
     }
     amountInput.value = formatUnits(spendable, decimals.value);
@@ -142,7 +143,7 @@ export function useSendForm() {
     try {
       receiver.value = (await navigator.clipboard.readText()).trim();
     } catch {
-      showToast('error', 'Não foi possível ler a área de transferência');
+      showToast('error', t('acct.err.clipboard'));
     }
   };
 

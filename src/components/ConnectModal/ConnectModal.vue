@@ -30,6 +30,7 @@ import {
 } from '@/wallet/magic';
 import { WALLETCONNECT_ID } from '@/wallet/walletConnect';
 import { isUserRejection } from '@/utils/walletPrompts';
+import { t } from '@/i18n';
 
 const { isOpen, close } = useConnectModal();
 const user = useUser();
@@ -94,7 +95,7 @@ const wcView = computed(
 );
 // 'injected' is the generic connector; never show that raw id to the user
 const walletName = (c: Connector) =>
-  c.id === 'injected' ? 'Carteira do navegador' : c.name;
+  c.id === 'injected' ? t('wallet.connect.browserWallet') : c.name;
 const hasQuickLogin = computed(() => !!passkey.value || isMagicEnabled);
 const hasWalletList = computed(
   () => injected.value.length > 0 || !!walletConnect.value,
@@ -133,15 +134,12 @@ watch(wcView, async () => {
   dialogRef.value?.focus();
 });
 
-const WC_START_ERROR =
-  'Não foi possível iniciar o WalletConnect. Tente novamente.';
+const WC_START_ERROR = t('wallet.connect.errWalletConnect');
 const WC_URI_TIMEOUT_MS = 15_000;
 
-const MAGIC_UNVERIFIED_ERROR =
-  'Não foi possível verificar sua sessão de email/Google. Recarregue a página antes de entrar de novo.';
+const MAGIC_UNVERIFIED_ERROR = t('wallet.connect.errMagicSession');
 
-const PASSKEY_LOGIN_ERROR =
-  'Não foi possível usar um passkey. Tente de novo, use um passkey de outro aparelho (QR) ou use Criar passkey.';
+const PASSKEY_LOGIN_ERROR = t('wallet.connect.errPasskeyLogin');
 
 class WalletConnectStartError extends Error {}
 class PasskeyLoginError extends Error {}
@@ -149,8 +147,9 @@ class PasskeyLoginError extends Error {}
 function messageOf(e: unknown): string {
   if (e instanceof WalletConnectStartError) return WC_START_ERROR;
   if (e instanceof PasskeyLoginError) return PASSKEY_LOGIN_ERROR;
-  if (isPasskeyCancelled(e) || isUserRejection(e)) return 'Conexão cancelada.';
-  return 'Não foi possível conectar. Tente novamente.';
+  if (isPasskeyCancelled(e) || isUserRejection(e))
+    return t('wallet.connect.errCancelled');
+  return t('wallet.connect.errGeneric');
 }
 
 async function run(key: string, action: () => Promise<unknown>) {
@@ -326,18 +325,18 @@ onBeforeUnmount(() => {
             @click="reset"
           >
             <ChevronIcon aria-hidden="true" class="w-5 h-5 rotate-90" />
-            Voltar
+            {{ $t('wallet.connect.back') }}
           </button>
           <h2
             id="connect-modal-title"
             class="text-xl font-bold"
             :class="{ 'sr-only': wcView }"
           >
-            Conectar carteira
+            {{ $t('wallet.connect.title') }}
           </h2>
           <button
             type="button"
-            aria-label="Fechar"
+            :aria-label="$t('wallet.connect.close')"
             class="close-button"
             @click="close"
           >
@@ -356,7 +355,7 @@ onBeforeUnmount(() => {
         >
           <p class="text-lg font-bold">WalletConnect</p>
           <p class="text-sm text-gray-500 text-center -mt-3">
-            Escaneie o QR code com o app da sua carteira
+            {{ $t('wallet.wc.scan') }}
           </p>
           <div
             class="qr-frame flex items-center justify-center w-64 h-64 rounded-2xl border border-gray-200 bg-white p-2"
@@ -364,16 +363,20 @@ onBeforeUnmount(() => {
             <img
               v-if="wcQr"
               :src="wcQr"
-              alt="QR code do WalletConnect"
+              :alt="$t('wallet.wc.qrAlt')"
               class="w-full h-full"
             />
             <span v-else class="spinner" role="status">
-              <span class="sr-only">Gerando QR code...</span>
+              <span class="sr-only">{{ $t('wallet.wc.generating') }}</span>
             </span>
           </div>
           <IconButton
             v-if="wcQr"
-            :text="clipboard.copied.value ? 'Copiado!' : 'Copiar link'"
+            :text="
+              clipboard.copied.value
+                ? $t('wallet.wc.copied')
+                : $t('wallet.wc.copyLink')
+            "
             :icon="copyIcon"
             variant="secondary"
             size="lg"
@@ -383,18 +386,20 @@ onBeforeUnmount(() => {
 
         <template v-else>
           <section v-if="isMagicEnabled" class="flex flex-col gap-3">
-            <label for="connect-email" class="sr-only">E-mail</label>
+            <label for="connect-email" class="sr-only">{{
+              $t('wallet.magic.emailLabel')
+            }}</label>
             <input
               id="connect-email"
               v-model="email"
               type="email"
               autocomplete="email"
-              placeholder="Seu e-mail"
+              :placeholder="$t('wallet.magic.emailPlaceholder')"
               class="w-full border border-gray-300 rounded-xl py-3 px-4 placeholder:text-gray-500 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/50"
               @keydown.enter.prevent="onEmail"
             />
             <CustomButton
-              text="Receber código"
+              :text="$t('wallet.magic.getCode')"
               size="lg"
               :is-disabled="!email.trim() || !!loadingKey"
               :loading="loadingKey === 'email'"
@@ -410,7 +415,7 @@ onBeforeUnmount(() => {
                 ><GoogleIcon aria-hidden="true" class="w-5 h-5"
               /></span>
               <span class="row-text">
-                <span class="row-title">Continuar com Google</span>
+                <span class="row-title">{{ $t('wallet.magic.google') }}</span>
               </span>
               <span v-if="loadingKey === 'google'" class="spinner small" />
             </button>
@@ -420,7 +425,7 @@ onBeforeUnmount(() => {
               class="self-center text-sm text-gray-600 underline hover:text-gray-900 cursor-pointer"
               @click="openRecovery"
             >
-              Perdeu o acesso ao e-mail? Recuperar com passkey de backup
+              {{ $t('wallet.magic.recovery') }}
             </button>
           </section>
 
@@ -440,12 +445,14 @@ onBeforeUnmount(() => {
               /></span>
               <span class="row-text">
                 <span class="row-title">{{
-                  knownPasskey ? 'Entrar com passkey' : 'Criar passkey'
+                  knownPasskey
+                    ? $t('wallet.passkey.loginTitle')
+                    : $t('wallet.passkey.createTitle')
                 }}</span>
                 <span class="row-subtitle">{{
                   knownPasskey
-                    ? 'Biometria ou PIN do aparelho'
-                    : 'Cria uma conta nova com biometria ou PIN'
+                    ? $t('wallet.passkey.loginSubtitle')
+                    : $t('wallet.passkey.createSubtitle')
                 }}</span>
               </span>
               <span
@@ -461,12 +468,13 @@ onBeforeUnmount(() => {
             >
               <span class="row-text">
                 <span class="row-title text-sm">{{
-                  knownPasskey ? 'Criar novo passkey' : 'Já tenho um passkey'
+                  knownPasskey
+                    ? $t('wallet.passkey.createNew')
+                    : $t('wallet.passkey.haveOne')
                 }}</span>
-                <span v-if="!knownPasskey" class="row-subtitle"
-                  >Entrar com uma passkey já salva (iCloud, Google ou neste
-                  aparelho)</span
-                >
+                <span v-if="!knownPasskey" class="row-subtitle">{{
+                  $t('wallet.passkey.haveOneHint')
+                }}</span>
               </span>
               <span
                 v-if="loadingKey === `${passkey.uid}:${passkeyAlt}`"
@@ -480,7 +488,9 @@ onBeforeUnmount(() => {
             class="flex items-center gap-3 my-4 text-sm text-gray-500"
             aria-hidden="true"
           >
-            <span class="flex-1 h-px bg-gray-200" />ou
+            <span class="flex-1 h-px bg-gray-200" />{{
+              $t('wallet.connect.or')
+            }}
             <span class="flex-1 h-px bg-gray-200" />
           </div>
 
@@ -518,7 +528,9 @@ onBeforeUnmount(() => {
               <WalletConnectIcon aria-hidden="true" class="row-icon" />
               <span class="row-text">
                 <span class="row-title">WalletConnect</span>
-                <span class="row-subtitle">Escaneie com o celular</span>
+                <span class="row-subtitle">{{
+                  $t('wallet.wc.rowSubtitle')
+                }}</span>
               </span>
               <ChevronIcon aria-hidden="true" class="chevron -rotate-90" />
             </button>

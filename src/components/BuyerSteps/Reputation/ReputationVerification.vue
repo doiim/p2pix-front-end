@@ -56,37 +56,45 @@ const copy = () =>
     <div
       class="grid grid-cols-[72px_minmax(0,1fr)] gap-x-2 gap-y-1.5 p-3 rounded-lg bg-white text-xs leading-[18px] text-gray-900 wrap-anywhere"
     >
-      <span class="font-mono text-gray-600">Rede</span>
+      <span class="font-mono text-gray-600">{{
+        $t('rep.verify.network')
+      }}</span>
       <span class="font-mono text-gray-900">{{ networkName }}</span>
-      <span class="font-mono text-gray-600">Bloco</span>
+      <span class="font-mono text-gray-600">{{ $t('rep.verify.block') }}</span>
       <span class="font-mono text-gray-900">#{{ snapshot.blockNumber }}</span>
-      <span class="font-mono text-gray-600">P2Pix</span>
+      <span class="font-mono text-gray-600">{{
+        $t('rep.verify.contract')
+      }}</span>
       <span class="font-mono text-gray-900">{{
         shortAddress(snapshot.p2pix, 6, '…')
       }}</span>
-      <span class="font-mono text-gray-600">Reputação</span>
+      <span class="font-mono text-gray-600">{{
+        $t('rep.verify.reputation')
+      }}</span>
       <span class="text-gray-900"
         ><span class="font-mono">{{
           shortAddress(snapshot.reputation, 6, '…')
         }}</span
         >{{ ' '
-        }}<span class="block text-xs leading-4 text-gray-600"
-          >(lido de P2Pix.reputation)</span
-        ></span
+        }}<span class="block text-xs leading-4 text-gray-600">{{
+          $t('rep.verify.readFrom')
+        }}</span></span
       >
-      <span class="font-mono text-gray-600">Chave</span>
-      <span class="font-mono text-gray-900">endereço &lt;&lt; 12</span>
-      <span class="font-mono text-gray-600">Crédito</span>
+      <span class="font-mono text-gray-600">{{ $t('rep.verify.key') }}</span>
+      <span class="font-mono text-gray-900">{{
+        $t('rep.verify.keyValue')
+      }}</span>
+      <span class="font-mono text-gray-600">{{ $t('rep.verify.credit') }}</span>
       <span class="font-mono text-gray-900"
         >R$ {{ formatTokens(snapshot.creditTokens) }}</span
       >
-      <span class="font-mono text-gray-600">Limite</span>
+      <span class="font-mono text-gray-600">{{ $t('rep.verify.limit') }}</span>
       <span class="font-mono text-gray-900"
         >limiter({{ snapshot.creditTokens }}) =
         {{ snapshot.limiterValue }}</span
       >
       <p class="col-span-full mt-1 text-xs leading-4 text-gray-600">
-        Para conferir depois, remova --block ou use um RPC de arquivo.
+        {{ $t('rep.verify.note') }}
       </p>
     </div>
     <textarea
@@ -94,7 +102,7 @@ const copy = () =>
       ref="fallback"
       readonly
       rows="6"
-      aria-label="Comandos cast"
+      :aria-label="$t('rep.verify.commandsLabel')"
       :value="commandText"
       class="block w-full p-3 rounded-lg border-0 bg-white font-mono text-xs leading-[18px] text-gray-900 resize-none wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-800"
     ></textarea>
@@ -121,18 +129,18 @@ const copy = () =>
               fill="currentColor"
             />
           </svg>
-          Copiar comandos
+          {{ $t('rep.verify.copy') }}
         </span>
       </button>
       <span role="status" class="flex min-w-0 text-xs text-gray-900">
         <span
           v-if="copied"
           class="px-1.5 py-0.5 rounded bg-white shadow-xs text-xs font-semibold text-emerald-700"
-          >Copiado!</span
+          >{{ $t('rep.verify.copied') }}</span
         >
-        <span v-else-if="manual" class="text-xs text-gray-900"
-          >Selecionado — copie com Ctrl+C</span
-        >
+        <span v-else-if="manual" class="text-xs text-gray-900">{{
+          $t('rep.verify.manual')
+        }}</span>
       </span>
     </div>
   </div>

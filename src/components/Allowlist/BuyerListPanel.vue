@@ -49,10 +49,12 @@ const chooseFile = async () => {
 <template>
   <section class="flex w-full min-w-0 flex-col gap-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 class="text-xl font-semibold text-white">Lista neste navegador</h2>
+      <h2 class="text-xl font-semibold text-white">
+        {{ $t('allow.list.title') }}
+      </h2>
       <div v-if="!list.isForeign.value" class="flex gap-2">
         <button type="button" class="ghost-button" @click="chooseFile">
-          Importar arquivo
+          {{ $t('allow.list.importFile') }}
         </button>
         <button
           v-if="cards.length"
@@ -60,7 +62,7 @@ const chooseFile = async () => {
           class="ghost-button"
           @click="list.download"
         >
-          Baixar lista (.json)
+          {{ $t('allow.list.download') }}
         </button>
       </div>
     </div>
@@ -70,8 +72,7 @@ const chooseFile = async () => {
       class="flex flex-col gap-5 rounded-lg bg-white p-6 text-gray-900"
     >
       <p>
-        O contrato guarda só a raiz, não os endereços. Para ver ou editar a
-        lista, traga o arquivo que você baixou quando gravou.
+        {{ $t('allow.list.foreignIntro') }}
       </p>
       <AllowlistDropZone @file="importFile" />
 
@@ -79,10 +80,9 @@ const chooseFile = async () => {
         <div class="flex items-start gap-3">
           <InvalidIcon class="mt-1 shrink-0 [&_path]:fill-red-600" />
           <div>
-            <p class="font-semibold">O arquivo não é da lista atual</p>
+            <p class="font-semibold">{{ $t('allow.list.mismatchTitle') }}</p>
             <p class="text-sm text-gray-600">
-              Cada lista tem uma raiz, um resumo de 32 bytes. Para abrir os
-              endereços aqui, a raiz do arquivo precisa ser igual à da rede.
+              {{ $t('allow.list.mismatchBody') }}
             </p>
           </div>
         </div>
@@ -90,42 +90,56 @@ const chooseFile = async () => {
           class="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center"
         >
           <div class="root-box flex-1">
-            <p class="text-sm text-gray-600">Raiz na rede</p>
+            <p class="text-sm text-gray-600">
+              {{ $t('allow.list.rootOnChain') }}
+            </p>
             <p class="font-mono text-lg font-bold">
               {{ shortHex(list.onChainRoot.value ?? '') }}
             </p>
             <p class="text-sm text-gray-600">
-              Lista ativa · {{ user.network.value.name }}
+              {{
+                $t('allow.list.activeList', {
+                  networkName: user.network.value.name,
+                })
+              }}
             </p>
           </div>
-          <span class="not-equal" aria-label="diferente de">≠</span>
+          <span class="not-equal" :aria-label="$t('allow.list.notEqual')"
+            >≠</span
+          >
           <div class="root-box flex-1 border-red-200! bg-red-50!">
-            <p class="text-sm text-gray-600">Raiz do arquivo</p>
+            <p class="text-sm text-gray-600">
+              {{ $t('allow.list.rootOfFile') }}
+            </p>
             <p class="font-mono text-lg font-bold text-red-700">
               {{ shortHex(list.mismatch.value.root) }}
             </p>
             <p class="truncate text-sm text-gray-600">
-              {{ list.mismatch.value.fileName }} ·
-              {{ list.mismatch.value.count }}
-              {{ list.mismatch.value.count === 1 ? 'endereço' : 'endereços' }}
+              {{
+                $t(
+                  list.mismatch.value.count === 1
+                    ? 'allow.list.fileCountOne'
+                    : 'allow.list.fileCountMany',
+                  list.mismatch.value,
+                )
+              }}
             </p>
           </div>
         </div>
       </div>
 
       <p>
-        Não tem o arquivo?
+        {{ $t('allow.list.noFile') }}
         <button
           type="button"
           class="ml-2 font-semibold underline cursor-pointer"
           @click="list.startFresh"
         >
-          Começar lista nova
+          {{ $t('allow.list.startFresh') }}
         </button>
       </p>
       <p class="text-sm text-gray-500">
-        Uma lista nova substitui a atual quando você gravar, e os arquivos já
-        enviados deixam de valer.
+        {{ $t('allow.list.startFreshHint') }}
       </p>
     </div>
 
@@ -135,34 +149,31 @@ const chooseFile = async () => {
         class="rounded-lg bg-white p-6 text-gray-900"
       >
         <p class="text-lg font-semibold">
-          Envie o arquivo novo aos compradores
+          {{ $t('allow.list.sentTitle') }}
         </p>
         <p class="text-gray-600">
-          Os arquivos antigos deixaram de valer quando a raiz mudou. Baixe a
-          lista (.json) e mande por onde vocês já conversam. O arquivo leva os
-          endereços e os apelidos.
+          {{ $t('allow.list.sentBody') }}
         </p>
       </div>
 
       <div v-if="!cards.length && list.isActive.value" class="empty">
-        <p class="text-lg font-semibold">Nenhum endereço neste navegador</p>
+        <p class="text-lg font-semibold">
+          {{ $t('allow.list.emptyActiveTitle') }}
+        </p>
         <p>
-          Adicione o endereço de quem você conhece ou importe o arquivo que você
-          baixou quando gravou.
+          {{ $t('allow.list.emptyActiveBody') }}
         </p>
       </div>
 
       <div v-else-if="!cards.length" class="empty">
-        <p class="text-lg font-semibold">Nenhum endereço ainda</p>
+        <p class="text-lg font-semibold">{{ $t('allow.list.emptyTitle') }}</p>
         <ol class="list-decimal space-y-2 pl-6">
-          <li>Adicione o endereço de quem você conhece.</li>
+          <li>{{ $t('allow.list.step1') }}</li>
           <li>
-            Grave a lista na rede. O contrato guarda só a raiz, não os
-            endereços.
+            {{ $t('allow.list.step2') }}
           </li>
           <li>
-            Baixe a lista e envie aos compradores. Com o arquivo, eles compram
-            das suas ofertas sem o limite de reputação.
+            {{ $t('allow.list.step3') }}
           </li>
         </ol>
       </div>

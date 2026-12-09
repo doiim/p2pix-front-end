@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
+import { t } from '@/i18n';
 
 const TABS = [
-  { route: 'home', label: 'Comprar', selling: false },
-  { route: 'seller', label: 'Vender', selling: true },
+  { route: 'home', label: t('buy.tabBuy'), selling: false },
+  { route: 'seller', label: t('buy.tabSell'), selling: true },
 ] as const;
 
 const route = useRoute();
 </script>
 
 <template>
-  <nav aria-label="Tipo de oferta" class="grid grid-cols-2 gap-2 w-full">
+  <nav :aria-label="$t('buy.tabsLabel')" class="grid grid-cols-2 gap-2 w-full">
     <RouterLink
       v-for="tab in TABS"
       :key="tab.route"

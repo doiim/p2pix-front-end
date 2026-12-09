@@ -25,6 +25,7 @@ import {
 } from './aaContext';
 import type { AaCall, AaContext, AaRuntime } from './types';
 import type { NetworkConfig } from '@/model/NetworkEnum';
+import { t } from '@/i18n';
 
 export { resetAaAccountCache } from './aaContext';
 
@@ -35,9 +36,7 @@ export { resetAaAccountCache } from './aaContext';
  */
 export class UnconfirmedOperationError extends UserFacingError {
   constructor(readonly hash: Hex) {
-    super(
-      `A operação foi enviada, mas a rede ainda não confirmou. Aguarde antes de tentar de novo. Operação: ${hash}`,
-    );
+    super(t('acct.aa.error.unconfirmed', { hash }));
   }
 }
 

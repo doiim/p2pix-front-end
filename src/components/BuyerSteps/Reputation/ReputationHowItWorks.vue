@@ -4,6 +4,7 @@ import type { Address } from 'viem';
 import { formatTokens } from '@/utils/reputation';
 import { shortAddress } from '@/utils/shortAddress';
 import type { AccountKind } from '@/utils/reputation';
+import { t } from '@/i18n';
 
 const props = defineProps<{
   limitTokens: bigint;
@@ -22,17 +23,23 @@ const nextTokens = computed(() =>
 
 const accountLine = computed(() =>
   props.accountKind === 'smartAccount'
-    ? `Limite da sua conta inteligente ${shortAddress(props.account, 5, '...')} em ${props.networkName}. Ela não herda a reputação de outras carteiras, e cada rede tem a sua.`
-    : `Limite da carteira ${shortAddress(props.account, 5, '...')} em ${props.networkName}. Cada endereço e cada rede têm sua própria reputação.`,
+    ? t('rep.how.accountSmart', {
+        account: shortAddress(props.account, 5, '...'),
+        networkName: props.networkName,
+      })
+    : t('rep.how.accountWallet', {
+        account: shortAddress(props.account, 5, '...'),
+        networkName: props.networkName,
+      }),
 );
 </script>
 
 <template>
   <div>
     <p v-if="nextTokens !== null" class="m-0 text-sm text-gray-600">
-      Comprando
+      {{ $t('rep.how.next.before') }}
       <span class="whitespace-nowrap">R$ {{ formatTokens(limitTokens) }}</span>
-      (o máximo) e concluindo a compra, seu limite passa para cerca de
+      {{ $t('rep.how.next.after') }}
       <strong class="font-semibold text-gray-900 whitespace-nowrap"
         >R$ {{ formatTokens(nextTokens) }}</strong
       >.
@@ -41,41 +48,37 @@ const accountLine = computed(() =>
       class="mt-2 first:mt-0 pl-4 list-disc text-xs text-gray-600 [&>li+li]:mt-1.5"
     >
       <li class="text-gray-600">
-        Cada compra acima de <span class="whitespace-nowrap">R$ 100</span> é
-        conferida pelo contrato P2Pix contra o limite do seu endereço nesta
-        rede.
+        {{ $t('rep.how.check') }} <span class="whitespace-nowrap">R$ 100</span>
+        {{ $t('rep.how.checkAfter') }}
       </li>
       <li class="text-gray-600">
-        Toda carteira começa com
+        {{ $t('rep.how.start') }}
         <span class="whitespace-nowrap"
           >R$ {{ formatTokens(newWalletLimitTokens) }}</span
         >
-        por compra. Cada compra concluída soma o valor ao seu crédito e aumenta
-        o limite; o aumento desacelera em valores altos.
+        {{ $t('rep.how.startAfter') }}
       </li>
       <li class="text-gray-600">
-        Se uma reserva expira sem o Pix e é devolvida ao vendedor, seu crédito é
-        dividido por dois; se o resultado ficar abaixo de
-        <span class="whitespace-nowrap">R$ 100</span>, ele passa a ser
+        {{ $t('rep.how.expire') }}
+        <span class="whitespace-nowrap">R$ 100</span
+        >{{ $t('rep.how.expireAfter') }}
         <span class="whitespace-nowrap">R$ 100</span>.
       </li>
       <li class="text-gray-600">
-        O teto é de <span class="whitespace-nowrap">R$ 1.000.000</span> por
-        compra, para qualquer reputação. O limite vale por compra, não é um
-        total diário.
+        {{ $t('rep.how.cap') }}
+        <span class="whitespace-nowrap">R$ 1.000.000</span>
+        {{ $t('rep.how.capAfter') }}
       </li>
       <li class="text-gray-600">
-        A reputação é pública: qualquer pessoa pode consultar o crédito de um
-        endereço.
+        {{ $t('rep.how.public') }}
       </li>
       <li class="text-gray-600">
-        O administrador do contrato P2Pix pode trocar o módulo de reputação; por
-        isso este app lê o limite direto do contrato.
+        {{ $t('rep.how.admin') }}
       </li>
       <li class="text-gray-600">
-        Você também pode chamar
-        <code class="font-mono text-xs text-gray-900">lock()</code> direto no
-        contrato, sem este app; o limite é o mesmo.
+        {{ $t('rep.how.direct') }}
+        <code class="font-mono text-xs text-gray-900">lock()</code>
+        {{ $t('rep.how.directAfter') }}
       </li>
     </ul>
     <p class="mt-3 text-xs text-gray-600">{{ accountLine }}</p>

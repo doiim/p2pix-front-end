@@ -9,6 +9,7 @@ import { usePasskeyAccount } from '@/composables/usePasskeyAccount';
 import { useUser } from '@/composables/useUser';
 import { readHistory } from './userOpHistory';
 import { readTokenTransfers } from '@/blockchain/transfers';
+import { t } from '@/i18n';
 
 export type ActivityItem = {
   id: string;
@@ -35,13 +36,19 @@ const SUBGRAPH: Record<
   Transaction['type'],
   { title: string; direction: ActivityItem['direction'] }
 > = {
-  deposit: { title: 'Oferta criada', direction: 'out' },
-  lock: { title: 'Compra iniciada', direction: 'neutral' },
-  release: { title: 'Comprado com Pix', direction: 'in' },
-  return: { title: 'Reserva devolvida', direction: 'neutral' },
+  deposit: { title: t('acct.activity.offerCreated'), direction: 'out' },
+  lock: { title: t('acct.activity.purchaseStarted'), direction: 'neutral' },
+  release: { title: t('acct.activity.boughtWithPix'), direction: 'in' },
+  return: {
+    title: t('acct.activity.reservationReturned'),
+    direction: 'neutral',
+  },
 };
 // A withdrawal brings the offer's tokens back to the seller.
-const WITHDRAWN = { title: 'Saque da oferta', direction: 'in' } as const;
+const WITHDRAWN = {
+  title: t('acct.activity.offerWithdrawn'),
+  direction: 'in',
+} as const;
 
 // Module scope like the network choice: it holds across Comprar and Vender,
 // and every page load starts on P2Pix only.
@@ -129,20 +136,23 @@ export function useAccountActivity() {
 
   const transfers = computed(() =>
     (transfersQuery.data.value?.rows ?? []).map(
-      (t): ActivityItem => ({
-        id: `${t.txHash}:${t.token}:${t.direction}`,
-        title: t.direction === 'in' ? 'Recebido' : 'Enviado',
-        direction: t.direction,
-        amount: t.amount,
-        symbol: t.tokenSymbol,
-        decimals: t.decimals,
+      (row): ActivityItem => ({
+        id: `${row.txHash}:${row.token}:${row.direction}`,
+        title:
+          row.direction === 'in'
+            ? t('acct.activity.received')
+            : t('acct.activity.sent'),
+        direction: row.direction,
+        amount: row.amount,
+        symbol: row.tokenSymbol,
+        decimals: row.decimals,
         token: (Object.keys(user.network.value.tokens) as TokenEnum[]).find(
           (k) =>
             user.network.value.tokens[k].address.toLowerCase() ===
-            t.token.toLowerCase(),
+            row.token.toLowerCase(),
         ),
-        timestamp: t.timestamp,
-        href: account.explorerTxUrl(t.txHash),
+        timestamp: row.timestamp,
+        href: account.explorerTxUrl(row.txHash),
       }),
     ),
   );
@@ -156,7 +166,7 @@ export function useAccountActivity() {
     return readHistory(user.network.value.id, current).map(
       (e): ActivityItem => ({
         id: e.id,
-        title: 'Enviado',
+        title: t('acct.activity.sent'),
         direction: 'out',
         amount: BigInt(e.amount),
         token: e.token,

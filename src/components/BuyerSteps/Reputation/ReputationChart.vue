@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { formatTokens } from '@/utils/reputation';
 import type { CapChart, GrowthChart, LimitChart } from '@/utils/reputation';
+import { t } from '@/i18n';
 
 const props = defineProps<{
   limitChart: LimitChart; // built once by the panel, for the layout on screen
@@ -10,18 +11,22 @@ const props = defineProps<{
 
 const growthAria = (text: GrowthChart['text']) =>
   [
-    'Gráfico do limite por compra em função do crédito de reputação, em escala logarítmica nos dois eixos.',
+    t('rep.chart.aria.intro'),
     text.flatUntil === null
       ? null
-      : `Até R$ ${text.flatUntil} de crédito o limite fica em R$ 100.`,
-    `Você está em R$ ${text.credit} de crédito, com limite de R$ ${text.limit} por compra.`,
-    `Para comprar R$ ${text.amount} de uma vez, o crédito precisa chegar a R$ ${text.need}: mais R$ ${text.missing} em compras.`,
+      : t('rep.chart.aria.flat', { flatUntil: text.flatUntil }),
+    t('rep.chart.aria.you', { credit: text.credit, limit: text.limit }),
+    t('rep.chart.aria.goal', {
+      amount: text.amount,
+      need: text.need,
+      missing: text.missing,
+    }),
   ]
     .filter((sentence): sentence is string => sentence !== null)
     .join(' ');
 
 const capAria = (text: CapChart['text']) =>
-  `Gráfico do limite por compra em função do crédito de reputação, em escala logarítmica. Você está em R$ ${text.credit} de crédito, no teto de R$ 1.000.000. R$ ${text.amount} fica acima do teto.`;
+  t('rep.chart.aria.cap', { credit: text.credit, amount: text.amount });
 
 const growthCharts = computed(() => {
   const chart = props.limitChart;
@@ -55,20 +60,21 @@ const limitText = computed(() => formatTokens(props.limitTokens));
 <!-- SVG text is bound with v-text: template whitespace inside a tspan with its own x would shift the label. -->
 <template>
   <p v-if="limitChart.kind === 'beyondCap'" class="m-0 text-sm text-gray-600">
-    Nenhuma reputação permite comprar mais de
-    <span class="whitespace-nowrap">R$ 1.000.000</span> de uma vez.
+    {{ $t('rep.chart.beyond.lead') }}
+    <span class="whitespace-nowrap">R$ 1.000.000</span>
+    {{ $t('rep.chart.beyond.tail') }}
   </p>
   <div
     v-else-if="limitChart.kind === 'growth' || limitChart.kind === 'capReached'"
     class="flex flex-col gap-2 p-3 rounded-lg bg-white"
   >
     <p class="m-0 text-xs font-semibold text-gray-900">
-      Como seu limite cresce
+      {{ $t('rep.chart.title') }}
     </p>
     <!-- w-fit keeps the axis caption at the chart's right edge on a wider card; on a card narrower than
          the chart (320px screens) max-w-full and h-auto scale the SVG down through its viewBox. -->
     <div class="flex flex-col gap-1 w-fit max-w-full">
-      <p class="m-0 text-xs text-gray-600">Limite por compra (R$)</p>
+      <p class="m-0 text-xs text-gray-600">{{ $t('rep.chart.yAxis') }}</p>
       <svg
         v-for="chart in growthCharts"
         :key="chart.kind"
@@ -104,7 +110,7 @@ const limitText = computed(() => formatTokens(props.limitTokens));
           paint-order="stroke"
           stroke-linejoin="round"
           class="text-xs tabular-nums fill-gray-600 stroke-white stroke-4"
-          v-text="'Teto do contrato · 1.000.000'"
+          v-text="$t('rep.chart.capLine')"
         />
         <line
           :x1="chart.plotLeft"
@@ -164,7 +170,7 @@ const limitText = computed(() => formatTokens(props.limitTokens));
             <tspan
               :x="chart.labels.you.x"
               class="font-semibold fill-gray-900"
-              v-text="'Você está aqui'"
+              v-text="$t('rep.chart.youHere')"
             />
             <tspan
               :x="chart.labels.you.x"
@@ -184,7 +190,7 @@ const limitText = computed(() => formatTokens(props.limitTokens));
             <tspan
               :x="chart.labels.goal.x"
               class="font-semibold fill-gray-900"
-              v-text="'Para comprar'"
+              v-text="$t('rep.chart.toBuy')"
             />
             <tspan
               :x="chart.labels.goal.x"
@@ -239,7 +245,7 @@ const limitText = computed(() => formatTokens(props.limitTokens));
           paint-order="stroke"
           stroke-linejoin="round"
           class="text-xs tabular-nums fill-gray-600 stroke-white stroke-4"
-          v-text="'Teto do contrato · 1.000.000'"
+          v-text="$t('rep.chart.capLine')"
         />
         <line
           :x1="chart.plotLeft"
@@ -299,7 +305,7 @@ const limitText = computed(() => formatTokens(props.limitTokens));
           >
             <tspan
               class="font-semibold fill-gray-900"
-              v-text="'Para comprar '"
+              v-text="`${$t('rep.chart.toBuy')} `"
             />
             <tspan class="fill-red-700" v-text="`R$ ${chart.text.amount}`" />
           </text>
@@ -314,7 +320,7 @@ const limitText = computed(() => formatTokens(props.limitTokens));
             <tspan
               :x="chart.labels.you.x"
               class="font-semibold fill-gray-900"
-              v-text="'Você está aqui'"
+              v-text="$t('rep.chart.youHere')"
             />
             <tspan
               :x="chart.labels.you.x"
@@ -338,7 +344,7 @@ const limitText = computed(() => formatTokens(props.limitTokens));
         v-if="limitChart.kind === 'growth'"
         class="m-0 text-xs text-gray-600 text-right"
       >
-        Crédito de reputação (R$, escala log)
+        {{ $t('rep.chart.xAxis') }}
       </p>
     </div>
     <div v-if="!limitChart.labels" class="flex flex-col gap-1">
@@ -348,8 +354,10 @@ const limitText = computed(() => formatTokens(props.limitTokens));
           class="flex-none size-2.5 rounded-full bg-gray-900"
         ></span>
         <span class="text-gray-600"
-          ><strong class="font-semibold text-gray-900">Você está aqui</strong> ·
-          R$
+          ><strong class="font-semibold text-gray-900">{{
+            $t('rep.chart.youHere')
+          }}</strong>
+          · R$
           {{
             limitChart.kind === 'growth' ? limitChart.text.limit : limitText
           }}</span
@@ -366,8 +374,10 @@ const limitText = computed(() => formatTokens(props.limitTokens));
           "
         ></span>
         <span class="text-gray-600"
-          ><strong class="font-semibold text-gray-900">Para comprar</strong> ·
-          R$ {{ limitChart.text.amount }}</span
+          ><strong class="font-semibold text-gray-900">{{
+            $t('rep.chart.toBuy')
+          }}</strong>
+          · R$ {{ limitChart.text.amount }}</span
         >
       </div>
     </div>
@@ -378,15 +388,15 @@ const limitText = computed(() => formatTokens(props.limitTokens));
           class="flex-none w-3 h-[3px] mt-[9px] rounded-[2px] bg-emerald-600"
         ></span>
         <p class="m-0 text-sm text-gray-600">
-          Para comprar
+          {{ $t('rep.chart.toBuy') }}
           <strong class="font-semibold text-gray-900 whitespace-nowrap"
             >R$ {{ limitChart.text.amount }}</strong
           >
-          de uma vez, conclua antes mais
+          {{ $t('rep.chart.goal.mid') }}
           <strong class="font-semibold text-gray-900 whitespace-nowrap"
             >R$ {{ limitChart.text.missing }}</strong
           >
-          em compras.
+          {{ $t('rep.chart.goal.tail') }}
         </p>
       </template>
       <template v-else>
@@ -395,11 +405,11 @@ const limitText = computed(() => formatTokens(props.limitTokens));
           class="flex-none w-3 h-0 mt-2.5 border-t-2 border-dashed border-red-700"
         ></span>
         <p class="m-0 text-sm text-gray-600">
-          Nenhuma reputação permite comprar mais de
+          {{ $t('rep.chart.beyond.lead') }}
           <strong class="font-semibold text-gray-900 whitespace-nowrap"
             >R$ 1.000.000</strong
           >
-          de uma vez.
+          {{ $t('rep.chart.beyond.tail') }}
         </p>
       </template>
     </div>

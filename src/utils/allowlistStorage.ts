@@ -1,6 +1,7 @@
 import { isAddress, isHex, zeroAddress, type Address, type Hex } from 'viem';
 import { isRecord } from '@/queries/graphql';
 import { allowlistRoot, shortHex } from './allowlist';
+import { t } from '@/i18n';
 
 /**
  * Allowlists live only in this browser and in the file the seller downloads:
@@ -63,9 +64,7 @@ export const MAX_NICKNAME_LENGTH = 40;
 
 /** pt-BR reason a picked file is too big to read, if it is. */
 export const fileSizeError = (file: File): string | undefined =>
-  file.size > MAX_FILE_BYTES
-    ? 'Arquivo grande demais. Use o .json baixado nesta página.'
-    : undefined;
+  file.size > MAX_FILE_BYTES ? t('allow.store.fileTooBig') : undefined;
 
 const toEntry = (value: unknown): AllowlistEntry | null => {
   if (!isRecord(value)) return null;

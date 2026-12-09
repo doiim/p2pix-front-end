@@ -73,14 +73,18 @@ watch(
         <ValidIcon class="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
         <div class="min-w-0 flex-1">
           <p class="m-0 break-words text-sm font-semibold text-gray-900">
-            Limite liberado por {{ shortAddress(seller, 6, '…') }}
+            {{
+              $t('rep.banner.title', { seller: shortAddress(seller, 6, '…') })
+            }}
           </p>
           <p class="m-0 text-sm text-gray-500">
-            Nas ofertas dele em {{ networkName }},
+            {{ $t('rep.banner.subtitleStart', { networkName }) }}
             {{
               limitTokens === null
-                ? 'o limite de reputação não vale.'
-                : `seu limite de R$ ${formatTokens(limitTokens)} não vale.`
+                ? $t('rep.banner.subtitleNoLimit')
+                : $t('rep.banner.subtitleWithLimit', {
+                    limit: formatTokens(limitTokens),
+                  })
             }}
           </p>
         </div>
@@ -90,7 +94,7 @@ watch(
           :aria-expanded="details"
           @click="details = !details"
         >
-          Detalhes
+          {{ $t('rep.banner.details') }}
           <ChevronDown
             class="h-3 w-3 transition-transform"
             :class="{ 'scale-y-[-1]': details }"
@@ -105,7 +109,7 @@ watch(
             :aria-expanded="tag === 'how'"
             @click="toggle('how')"
           >
-            Como funciona
+            {{ $t('rep.banner.howTab') }}
             <ChevronDown
               class="h-3 w-3 transition-transform"
               :class="{ 'scale-y-[-1]': tag === 'how' }"
@@ -117,7 +121,7 @@ watch(
             :aria-expanded="tag === 'check'"
             @click="toggle('check')"
           >
-            Verificação
+            {{ $t('rep.banner.checkTab') }}
             <ChevronDown
               class="h-3 w-3 transition-transform"
               :class="{ 'scale-y-[-1]': tag === 'check' }"
@@ -130,21 +134,19 @@ watch(
           class="m-0 flex flex-col gap-2 rounded-lg bg-gray-100 p-3 text-sm text-gray-900 sm:p-4"
         >
           <p class="m-0">
-            O vendedor colocou seu endereço na lista dele. O arquivo traz a
-            prova, e o contrato confere a prova na hora da reserva.
+            {{ $t('rep.banner.how.list') }}
           </p>
           <p class="m-0">
-            Vale só nas ofertas deste vendedor, em {{ networkName }}, e só na
-            carteira da lista.
+            {{ $t('rep.banner.how.scope', { networkName }) }}
           </p>
           <p class="m-0">
-            Se o vendedor gravar uma lista nova, este arquivo deixa de valer:
-            peça o novo.
+            {{ $t('rep.banner.how.rotated') }}
           </p>
-          <p class="m-0">A prova vai na sua reserva e fica pública.</p>
+          <p class="m-0">{{ $t('rep.banner.how.public') }}</p>
           <p class="m-0">
-            Você também pode chamar <span class="font-mono">lock()</span> direto
-            no contrato com a mesma prova, sem este app.
+            {{ $t('rep.banner.how.directBefore') }}
+            <span class="font-mono">lock()</span>
+            {{ $t('rep.banner.how.directAfter') }}
           </p>
         </div>
 
@@ -153,42 +155,46 @@ watch(
           class="m-0 flex flex-col gap-2 rounded-lg bg-gray-100 p-3 text-sm sm:p-4"
         >
           <div>
-            <dt class="text-gray-500">Rede</dt>
+            <dt class="text-gray-500">{{ $t('rep.banner.check.network') }}</dt>
             <dd class="m-0 text-gray-900">{{ networkName }}</dd>
           </div>
           <div>
-            <dt class="text-gray-500">Contrato</dt>
+            <dt class="text-gray-500">{{ $t('rep.banner.check.contract') }}</dt>
             <dd class="m-0 font-mono text-gray-900">
-              P2Pix {{ shortHex(contract) }}
+              {{
+                $t('rep.banner.check.contractValue', {
+                  contract: shortHex(contract),
+                })
+              }}
             </dd>
           </div>
           <div>
-            <dt class="text-gray-500">Leitura</dt>
+            <dt class="text-gray-500">{{ $t('rep.banner.check.read') }}</dt>
             <dd class="m-0 font-mono text-gray-900">
               sellerAllowList({{ shortHex(seller) }})
             </dd>
           </div>
           <div>
-            <dt class="text-gray-500">Raiz</dt>
+            <dt class="text-gray-500">{{ $t('rep.banner.check.root') }}</dt>
             <dd class="m-0 font-mono text-gray-900">
               {{
                 evidence
                   ? shortHex(evidence.root)
                   : evidenceFailed
-                    ? 'não lida'
-                    : 'lendo…'
+                    ? $t('rep.banner.check.notRead')
+                    : $t('rep.banner.check.reading')
               }}
             </dd>
           </div>
           <div>
-            <dt class="text-gray-500">Folha</dt>
+            <dt class="text-gray-500">{{ $t('rep.banner.check.leaf') }}</dt>
             <dd class="m-0 text-gray-900">
-              <span class="font-mono">{{ shortHex(buyer ?? '') }}</span> (você),
-              sem hash
+              <span class="font-mono">{{ shortHex(buyer ?? '') }}</span>
+              {{ $t('rep.banner.check.leafValue') }}
             </dd>
           </div>
           <div>
-            <dt class="text-gray-500">Prova</dt>
+            <dt class="text-gray-500">{{ $t('rep.banner.check.proof') }}</dt>
             <dd v-if="evidence?.proof.length" class="m-0 text-gray-900">
               <ol class="m-0 list-decimal pl-5 font-mono">
                 <li v-for="item in evidence.proof" :key="item">
@@ -199,43 +205,41 @@ watch(
             <dd v-else class="m-0 text-gray-900">
               {{
                 evidence
-                  ? 'nenhuma neste navegador'
+                  ? $t('rep.banner.check.noProof')
                   : evidenceFailed
-                    ? 'não lida'
-                    : 'lendo…'
+                    ? $t('rep.banner.check.notRead')
+                    : $t('rep.banner.check.reading')
               }}
             </dd>
           </div>
           <div v-if="evidence">
-            <dt class="text-gray-500">Resultado</dt>
+            <dt class="text-gray-500">{{ $t('rep.banner.check.result') }}</dt>
             <dd
               v-if="evidence.verified"
               class="m-0 flex items-center gap-1 text-gray-900"
             >
-              <ValidIcon class="h-4 w-4" aria-hidden="true" /> confere com a
-              raiz
+              <ValidIcon class="h-4 w-4" aria-hidden="true" />
+              {{ $t('rep.banner.check.ok') }}
             </dd>
             <dd v-else class="m-0 font-semibold text-red-700">
-              não verificada: a prova deste navegador não leva à raiz que está
-              na rede. Peça ao vendedor o arquivo atual.
+              {{ $t('rep.banner.check.bad') }}
             </dd>
           </div>
           <div v-else-if="evidenceFailed" role="alert">
-            <dt class="text-gray-500">Resultado</dt>
+            <dt class="text-gray-500">{{ $t('rep.banner.check.result') }}</dt>
             <dd class="m-0 flex flex-wrap items-center gap-2 text-gray-900">
-              Não foi possível ler a rede.
+              {{ $t('rep.banner.check.readError') }}
               <button
                 type="button"
                 class="font-semibold underline cursor-pointer"
                 @click="readEvidence"
               >
-                Tentar de novo
+                {{ $t('rep.banner.check.retry') }}
               </button>
             </dd>
           </div>
           <p class="m-0 text-gray-600">
-            A prova vai na sua reserva e fica pública. O item 1 é o endereço de
-            outro comprador da lista.
+            {{ $t('rep.banner.check.footer') }}
           </p>
         </dl>
       </div>
@@ -245,7 +249,7 @@ watch(
       class="min-h-11 self-end px-1 text-sm font-semibold text-white cursor-pointer hover:opacity-80"
       @click="$emit('ignore')"
     >
-      Comprar sem a lista
+      {{ $t('rep.banner.ignore') }}
     </button>
   </div>
 </template>

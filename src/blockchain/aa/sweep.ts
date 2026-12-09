@@ -15,6 +15,7 @@ import type { TokenEnum } from '@/model/NetworkEnum';
 import type { AaCall, AaContext } from './types';
 import { waitForUserOperation } from './operations';
 import { UserFacingError } from '@/utils/walletPrompts';
+import { t } from '@/i18n';
 
 const FEE_HEADROOM_BPS = 2_000n;
 const BPS_DENOMINATOR = 10_000n;
@@ -100,8 +101,8 @@ export const sweepGasNote = (
   context: Pick<AaContext, 'network' | 'sponsoredClient'>,
 ): string =>
   sweepSponsor(context)
-    ? 'Gas pago pelo P2Pix. Se o patrocínio não estiver disponível, a conta paga com o próprio ETH e uma parte dele fica reservada para a taxa.'
-    : 'Gas pago com ETH da própria conta: uma parte do ETH fica reservada para a taxa.';
+    ? t('acct.sweep.gasNote.sponsored')
+    : t('acct.sweep.gasNote.selfPaid');
 
 const sweepCalls = (
   recipient: Address,
@@ -144,11 +145,11 @@ export const sweepAccount = async (
   // Sending the rest would leave these tokens behind unnoticed.
   if (skipped.length > 0) {
     throw new UserFacingError(
-      `Não foi possível ler o saldo de ${skipped.join(', ')}. Tente novamente.`,
+      t('acct.sweep.error.cannotReadBalance', { skipped: skipped.join(', ') }),
     );
   }
   if (eth === 0n && tokens.every((token) => token.balance === 0n)) {
-    throw new UserFacingError('Não há saldo para varrer');
+    throw new UserFacingError(t('acct.sweep.error.nothingToSweep'));
   }
 
   const calls = sweepCalls(recipient, eth, tokens);
@@ -178,7 +179,7 @@ export const sweepAccount = async (
   );
   const receipt = await waitForUserOperation(client, userOpHash);
   if (!receipt.success)
-    throw new UserFacingError(`Falha na varredura: ${userOpHash}`);
+    throw new UserFacingError(t('acct.sweep.error.failed', { userOpHash }));
   return { userOpHash, sponsored: sponsor !== undefined };
 };
 
@@ -203,7 +204,7 @@ const selfPayOperation = async (
   const reserve = gasReserve(probe);
   if (eth <= reserve) {
     throw new UserFacingError(
-      `Saldo de ETH insuficiente para o gás: a conta precisa de pelo menos ${formatEther(reserve)} ETH.`,
+      t('acct.sweep.error.notEnoughGas', { reserve: formatEther(reserve) }),
     );
   }
   return {
@@ -218,13 +219,13 @@ export const validateSweepRecipient = (
   recipient: string,
   ownAddress?: string | null,
 ): string | null => {
-  if (!isAddress(recipient)) return 'Informe um endereço de destino válido.';
+  if (!isAddress(recipient)) return t('acct.sweep.error.invalidAddress');
   const lower = recipient.toLowerCase();
   if (lower === zeroAddress) {
-    return 'O endereço de destino não pode ser o endereço zero.';
+    return t('acct.sweep.error.zeroAddress');
   }
   if (ownAddress?.toLowerCase() === lower) {
-    return 'O endereço de destino não pode ser a própria conta.';
+    return t('acct.sweep.error.ownAccount');
   }
   return null;
 };

@@ -6,6 +6,7 @@ import SendIcon from '@/assets/withdraw.svg';
 import { useAccountRouter } from '@/composables/account/useAccountRouter';
 import { useRecoverySweep } from '@/composables/useRecoverySweep';
 import { useUser } from '@/composables/useUser';
+import { t } from '@/i18n';
 
 const recovery = useRecoverySweep();
 const accountRouter = useAccountRouter();
@@ -24,10 +25,14 @@ const handleSweep = async () => {
     user.showToast(
       'success',
       result.sponsored
-        ? 'Fundos enviados! Gas pago pelo P2Pix.'
-        : 'Fundos enviados! Gas pago com ETH da própria conta.',
+        ? t('acct.sweep.toast.sponsored')
+        : t('acct.sweep.toast.selfPaid'),
     );
-  else user.showToast('error', recovery.error.value ?? 'Falha ao enviar');
+  else
+    user.showToast(
+      'error',
+      recovery.error.value ?? t('acct.sweep.toast.failed'),
+    );
 };
 </script>
 
@@ -35,17 +40,16 @@ const handleSweep = async () => {
   <div class="flex items-center gap-2">
     <button
       type="button"
-      aria-label="Voltar"
+      :aria-label="$t('acct.recovery.back')"
       class="p-1 -ml-1 rounded-lg hover:bg-gray-100 cursor-pointer"
       @click="accountRouter.back()"
     >
       <ChevronDown aria-hidden="true" class="w-4 h-4 rotate-90" />
     </button>
-    <h2 class="acct-title">Recuperar conta</h2>
+    <h2 class="acct-title">{{ $t('acct.recovery.title') }}</h2>
   </div>
   <p class="text-sm text-gray-600">
-    Use a passkey de backup para tirar os fundos de uma conta criada com e-mail
-    ou Google, sem o login original.
+    {{ $t('acct.recovery.intro') }}
   </p>
 
   <template v-if="!recovery.isLoggedIn.value">
@@ -57,8 +61,8 @@ const handleSweep = async () => {
     >
       {{
         recovery.busy.value
-          ? 'Aguardando a passkey…'
-          : 'Entrar com passkey de backup'
+          ? $t('acct.recovery.login.waiting')
+          : $t('acct.recovery.login.button')
       }}
     </button>
     <!-- Stays after the toast fades: a refusal here can mean the backup is gone. -->
@@ -69,7 +73,7 @@ const handleSweep = async () => {
 
   <template v-else>
     <div class="flex flex-col gap-1">
-      <span class="acct-label">Conta</span>
+      <span class="acct-label">{{ $t('acct.recovery.account') }}</span>
       <span class="font-mono text-xs text-gray-900 break-all">
         {{ recovery.address.value }}
       </span>
@@ -93,18 +97,22 @@ const handleSweep = async () => {
         <span class="font-semibold">
           {{
             token.decimals === undefined
-              ? `${token.balance} (unidades brutas)`
+              ? $t('acct.recovery.rawUnits', { balance: token.balance })
               : formatUnits(token.balance, token.decimals)
           }}
         </span>
       </li>
       <li v-if="recovery.balances.value.skipped.length" class="text-red-700">
-        Não foi possível ler: {{ recovery.balances.value.skipped.join(', ') }}
+        {{
+          $t('acct.recovery.skipped', {
+            skipped: recovery.balances.value.skipped.join(', '),
+          })
+        }}
       </li>
     </ul>
     <div class="flex flex-col gap-1 pt-4 border-t border-gray-200">
       <label for="recovery-receiver" class="acct-label">
-        Endereço de destino
+        {{ $t('acct.recovery.destination') }}
       </label>
       <input
         id="recovery-receiver"
@@ -126,13 +134,21 @@ const handleSweep = async () => {
       @click="handleSweep"
     >
       <SendIcon aria-hidden="true" />
-      {{ recovery.busy.value ? 'Enviando…' : 'Enviar tudo' }}
+      {{
+        recovery.busy.value
+          ? $t('acct.recovery.send.busy')
+          : $t('acct.recovery.send.button')
+      }}
     </button>
     <p
       v-if="recovery.lastUserOpHash.value"
       class="text-xs text-gray-500 break-all"
     >
-      Operação enviada: {{ recovery.lastUserOpHash.value }}
+      {{
+        $t('acct.recovery.operationSent', {
+          hash: recovery.lastUserOpHash.value,
+        })
+      }}
     </p>
   </template>
 </template>

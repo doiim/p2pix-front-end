@@ -15,6 +15,7 @@ import {
   isMagicEnabled,
   magicConnector,
 } from '@/wallet/magic';
+import { t } from '@/i18n';
 
 const buildPasskeyConfig = () => {
   // The bundler URL comes from the chain; the sponsorship policy from env. A
@@ -29,7 +30,7 @@ const buildPasskeyConfig = () => {
       isChainSupported: (c: Chain) => isAaAvailable(c as NetworkConfig),
       rpName: 'P2Pix',
       userName: 'P2Pix',
-      displayName: 'Conta P2Pix',
+      displayName: t('wallet.prompt.passkeyName'),
     };
   }
   if (!rpId) {
@@ -57,7 +58,7 @@ const buildWalletConnect = () => {
       projectId,
       metadata: {
         name: 'P2Pix',
-        description: 'Troca P2P de tokens via Pix',
+        description: t('wallet.prompt.siteDescription'),
         url: window.location.origin,
         icons: [new URL('p2pix.svg', document.baseURI).href],
       },

@@ -10,6 +10,7 @@ import ReceiveView from './ReceiveView.vue';
 import RecoveryView from './RecoveryView.vue';
 import SendView from './SendView.vue';
 import SendStatusView from './SendStatusView.vue';
+import { t } from '@/i18n';
 
 const account = usePasskeyAccount();
 const accountRouter = useAccountRouter();
@@ -30,7 +31,7 @@ const refresh = async () => {
   if (!account.isReady.value) return;
   await account.refreshBalances();
   if (account.balanceError.value)
-    user.showToast('error', 'Não foi possível ler o saldo.');
+    user.showToast('error', t('acct.home.balanceError'));
   void account.refreshDiscovered();
 };
 
@@ -70,7 +71,7 @@ watch([() => user.network.value.id, account.smartAccountAddress], () => {
 <template>
   <!-- On phones an open flow moves the panel above the offer card. -->
   <section
-    aria-label="Sua conta"
+    :aria-label="$t('acct.label')"
     class="main-container lg:max-w-[21.375rem]!"
     :class="{ 'max-lg:order-first': accountRouter.current.value !== 'account' }"
   >

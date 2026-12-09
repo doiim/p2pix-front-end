@@ -21,6 +21,7 @@ import type { NetworkConfig } from '@/model/NetworkEnum';
 import { createAaContext } from './aaContext';
 import type { AaContext } from './types';
 import { UserFacingError } from '@/utils/walletPrompts';
+import { t } from '@/i18n';
 
 const kernelAbi = parseAbi([
   'function isAllowedSelector(bytes21 vId, bytes4 selector) view returns (bool)',
@@ -73,9 +74,7 @@ export const loginWithBackupPasskey = async (): Promise<BackupLogin> => {
   const assertion = await authenticatePasskey({ rpId: requireRpId() });
   const handle = parseBackupUserHandle(assertion.userHandle);
   if (!handle) {
-    throw new UserFacingError(
-      'Esta passkey não é uma passkey de backup do P2Pix',
-    );
+    throw new UserFacingError(t('acct.recovery.error.notBackupPasskey'));
   }
   return {
     ...handle,
@@ -91,22 +90,18 @@ export const createRecoveryContext = async (
   login: BackupLogin,
 ): Promise<AaContext> => {
   if (login.chainId !== undefined && login.chainId !== network.id) {
-    throw new UserFacingError('Esta passkey foi registrada em outra rede');
+    throw new UserFacingError(t('acct.recovery.error.otherNetwork'));
   }
   // Bundler only: the self-pay sweep needs no sponsorship policy.
   if (!network.aa?.bundlerUrl) {
-    throw new UserFacingError(
-      'A conta inteligente não está disponível nesta rede',
-    );
+    throw new UserFacingError(t('acct.recovery.error.smartAccountUnavailable'));
   }
   if (!(await readBackupPasskeyInstalled(publicClient, login.address))) {
-    throw new UserFacingError(
-      'Esta conta não tem passkey de backup instalada nesta rede',
-    );
+    throw new UserFacingError(t('acct.recovery.error.noBackupInstalled'));
   }
   const publicKey = await findInstalledBackupKey(publicClient, login);
   if (!publicKey) {
-    throw new UserFacingError('Esta passkey não é o backup atual desta conta');
+    throw new UserFacingError(t('acct.recovery.error.notCurrentBackup'));
   }
   const account = await toKernelBackupPasskeyAccount({
     client: publicClient,

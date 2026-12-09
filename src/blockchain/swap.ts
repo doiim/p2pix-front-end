@@ -57,6 +57,7 @@ import {
 } from '@/model/NetworkEnum';
 import { findSwapToken } from '@/model/BuyToken';
 import { MIN_FEE_BALANCE_WEI_DEFAULT } from '@/config/aa';
+import { t } from '@/i18n';
 
 /** Slippage accepted by a re-quote, which sells the BRZ already in the account. */
 const REQUOTE_SLIPPAGE_BPS = 100n;
@@ -134,9 +135,7 @@ export const buyBrz = async (
   });
   const sellAmount = withHeadroom(q.sellAmount + q.feeAmount);
   if (sellAmount > ceiling) {
-    throw new UserFacingError(
-      `O preço de ${symbol} mudou e a troca passaria do custo máximo mostrado. Volte, confira o novo custo e envie de novo.`,
-    );
+    throw new UserFacingError(t('swap.core.priceMovedOverCeiling', { symbol }));
   }
   const order = buildOrder({
     owner,
@@ -228,9 +227,7 @@ const isReleased = async (lockID: bigint, owner: Address): Promise<boolean> =>
   wasReleased(
     await getBuyerLock(lockID, owner).catch((cause: unknown) => {
       console.error('[swap] lock unreadable after a failed send', cause);
-      throw new UserFacingError(
-        'Não foi possível confirmar se a liberação foi concluída. Aguarde um instante e tente de novo.',
-      );
+      throw new UserFacingError(t('swap.core.releaseUnconfirmed'));
     }),
   );
 

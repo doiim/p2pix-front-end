@@ -59,13 +59,13 @@ watch(
   <div class="flex items-center gap-2">
     <button
       type="button"
-      aria-label="Voltar"
+      :aria-label="$t('acct.receive.back')"
       class="p-1 -ml-1 rounded-lg hover:bg-gray-100 cursor-pointer"
       @click="accountRouter.back()"
     >
       <ChevronLeft aria-hidden="true" class="w-5 h-5" />
     </button>
-    <h2 class="acct-title">Depositar</h2>
+    <h2 class="acct-title">{{ $t('acct.receive.title') }}</h2>
   </div>
   <!-- The address comes from the balance read; without it there is nothing to show. -->
   <p
@@ -75,8 +75,8 @@ watch(
   >
     {{
       account.balanceError.value
-        ? 'Não foi possível carregar o endereço.'
-        : 'Carregando…'
+        ? $t('acct.receive.addressError')
+        : $t('acct.receive.loading')
     }}
   </p>
   <template v-else>
@@ -96,7 +96,7 @@ watch(
       </span>
     </div>
     <div class="flex flex-col items-center gap-1 text-center">
-      <span class="acct-label">Endereço da sua conta</span>
+      <span class="acct-label">{{ $t('acct.receive.addressLabel') }}</span>
       <span
         class="max-w-[21ch] font-mono text-[15px] leading-[22px] text-gray-500 break-all"
       >
@@ -111,12 +111,12 @@ watch(
     </div>
     <button type="button" class="account-button" @click="copyAddress">
       <CopyIcon aria-hidden="true" />
-      Copiar endereço
+      {{ $t('acct.receive.copy') }}
     </button>
   </template>
   <div class="flex flex-col gap-2">
     <span id="accepted-label" class="acct-label">
-      Tokens aceitos neste endereço
+      {{ $t('acct.receive.accepted') }}
     </span>
     <button
       type="button"

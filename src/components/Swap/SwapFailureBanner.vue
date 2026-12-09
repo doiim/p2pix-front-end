@@ -16,7 +16,7 @@ const escrow = computed(() => configuredToken(user.network.value).symbol);
     role="status"
     class="w-full px-4 py-3 rounded-lg bg-amber-400 text-gray-900 text-sm sm:text-base font-semibold leading-snug"
   >
-    {{ swapFailureText(reason, token) }} Escolha {{ escrow }} para seguir sem
-    troca.
+    {{ swapFailureText(reason, token) }}
+    {{ $t('swap.fail.chooseEscrow', { escrow }) }}
   </p>
 </template>

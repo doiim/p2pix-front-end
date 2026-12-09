@@ -9,6 +9,7 @@ import {
 import { shortHex } from '@/utils/allowlist';
 import CustomButton from '@/components/ui/CustomButton.vue';
 import PlusIcon from '@/assets/plus.svg';
+import { t } from '@/i18n';
 
 const props = defineProps<{ list: TrustedBuyers }>();
 defineEmits<{ review: [] }>();
@@ -40,30 +41,44 @@ const title = computed(() => {
   const count = props.list.changeCount.value;
   if (!count) {
     const n = props.list.draft.value.length;
-    if (!n) return 'Lista vazia';
-    return `Reativar a lista com ${n} ${n === 1 ? 'endereço' : 'endereços'}`;
+    if (!n) return t('allow.add.title.empty');
+    return n === 1
+      ? t('allow.add.title.reactivateOne', { n })
+      : t('allow.add.title.reactivateMany', { n });
   }
-  return count === 1 ? '1 alteração a gravar' : `${count} alterações a gravar`;
+  return count === 1
+    ? t('allow.add.title.changesOne')
+    : t('allow.add.title.changesMany', { count });
 });
 
 /** The bar's sentence, split so the root can be shown in monospace. */
 const summary = computed(() => {
   const list = props.list;
   const changes = [
-    ...phrase(list.added.value, 'entra', 'entram'),
-    ...phrase(list.leaving.value, 'sai', 'saem'),
+    ...phrase(
+      list.added.value,
+      t('allow.add.summary.joinOne'),
+      t('allow.add.summary.joinMany'),
+    ),
+    ...phrase(
+      list.leaving.value,
+      t('allow.add.summary.leaveOne'),
+      t('allow.add.summary.leaveMany'),
+    ),
   ].join(', ');
   const hasList = list.draft.value.length > 0;
   const tail = hasList
     ? list.isActive.value
-      ? ' · os arquivos já enviados deixam de valer'
-      : ' · depois, baixe a lista (.json) e envie aos compradores'
-    : ' · gravar desativa a lista';
+      ? t('allow.add.summary.tailActive')
+      : t('allow.add.summary.tailNew')
+    : t('allow.add.summary.tailEmpty');
   return {
     lead: changes ? `${changes} · ` : '',
-    label: hasList ? 'nova raiz ' : 'raiz ',
-    root: hasList ? shortHex(list.draftRoot.value) : 'zero',
-    tail,
+    label: `${hasList ? t('allow.add.summary.newRoot') : t('allow.add.summary.root')} `,
+    root: hasList
+      ? shortHex(list.draftRoot.value)
+      : t('allow.add.summary.zero'),
+    tail: ` ${tail}`,
   };
 });
 </script>
@@ -75,12 +90,14 @@ const summary = computed(() => {
         <span class="round-icon" aria-hidden="true">
           <PlusIcon class="[&_path]:fill-white" />
         </span>
-        <h2 class="text-xl font-semibold text-gray-900">Adicionar comprador</h2>
+        <h2 class="text-xl font-semibold text-gray-900">
+          {{ $t('allow.add.title') }}
+        </h2>
       </div>
 
-      <label for="buyer-address" class="acct-label mt-2"
-        >Endereço da carteira</label
-      >
+      <label for="buyer-address" class="acct-label mt-2">{{
+        $t('allow.add.addressLabel')
+      }}</label>
       <input
         id="buyer-address"
         v-model="address"
@@ -94,20 +111,20 @@ const summary = computed(() => {
         @input="error = undefined"
       />
 
-      <label for="buyer-nickname" class="acct-label mt-2"
-        >Apelido (opcional)</label
-      >
+      <label for="buyer-nickname" class="acct-label mt-2">{{
+        $t('allow.add.nicknameLabel')
+      }}</label>
       <div class="flex flex-col gap-3 sm:flex-row">
         <input
           id="buyer-nickname"
           v-model="nickname"
           class="field min-w-0 flex-1"
-          placeholder="Ex.: Marina"
+          :placeholder="$t('allow.add.nicknamePlaceholder')"
           :maxlength="MAX_NICKNAME_LENGTH"
         />
         <button type="submit" class="account-button px-5!">
           <span aria-hidden="true" class="text-xl leading-none">+</span>
-          <span class="font-semibold">Adicionar</span>
+          <span class="font-semibold">{{ $t('allow.add.button') }}</span>
         </button>
       </div>
 
@@ -120,8 +137,7 @@ const summary = computed(() => {
         {{ error }}
       </p>
       <p class="text-sm text-gray-500">
-        Use o endereço que aparece no topo do app do comprador. O apelido não
-        vai para a rede.
+        {{ $t('allow.add.hint') }}
       </p>
     </form>
 
@@ -138,7 +154,7 @@ const summary = computed(() => {
         </p>
       </div>
       <CustomButton
-        text="Gravar lista na rede"
+        :text="$t('allow.add.save')"
         size="lg"
         :is-disabled="list.busy.value"
         @button-clicked="$emit('review')"

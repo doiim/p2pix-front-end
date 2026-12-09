@@ -104,10 +104,10 @@ onMounted(() => {
     />
     <div class="page">
       <div class="header" v-if="!loadingWithdraw && !walletAddress">
-        Por favor, conecte sua carteira
+        {{ $t('bids.page.connectWallet') }}
       </div>
       <div class="header" v-if="!loadingWithdraw && walletAddress">
-        Gerenciar Ofertas
+        {{ $t('bids.page.title') }}
       </div>
       <div class="w-full max-w-4xl flex justify-center">
         <ListingComponent
@@ -123,7 +123,7 @@ onMounted(() => {
         ></ListingComponent>
         <LoadingComponent
           v-if="loadingWithdraw"
-          :message="'A transação está sendo enviada para a rede. Em breve os tokens serão depositados em sua carteira.'"
+          :message="$t('bids.page.withdrawSending')"
         />
       </div>
     </div>

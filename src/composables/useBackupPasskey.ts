@@ -18,6 +18,7 @@ import { queryClient } from '@/queries/client';
 import { queryKeyRoots } from '@/queries/keys';
 import { useWalletAddress } from '@/queries/wallet';
 import { MAGIC_CONNECTOR_ID } from '@/wallet/magic';
+import { t } from '@/i18n';
 
 // One install at a time in this tab: two installs started together would both
 // read "none installed", and the second would replace the first's credential.
@@ -70,9 +71,7 @@ export function useBackupPasskey() {
       // replaces the authenticator's credential: never run it over a backup
       // that exists.
       if (!address || !needsBackup.value || installInFlight) {
-        throw new UserFacingError(
-          'Não é possível adicionar a passkey de backup agora',
-        );
+        throw new UserFacingError(t('acct.backup.error.notNow'));
       }
       installInFlight = true;
       try {
@@ -88,9 +87,7 @@ export function useBackupPasskey() {
             !sender.isSmartAccount ||
             !isAddressEqual(sender.address, address)
           ) {
-            throw new UserFacingError(
-              'A conta ou a rede mudou; tente novamente',
-            );
+            throw new UserFacingError(t('acct.backup.error.accountChanged'));
           }
           return sender;
         };
@@ -103,9 +100,7 @@ export function useBackupPasskey() {
           if (
             await readBackupPasskeyInstalled(getPublicClient(chainId), address)
           ) {
-            throw new UserFacingError(
-              'Esta conta já tem uma passkey de backup',
-            );
+            throw new UserFacingError(t('acct.backup.error.alreadyHas'));
           }
         };
         await assertSameAccount();
@@ -114,7 +109,7 @@ export function useBackupPasskey() {
           address,
           chainId,
           rpId: requireRpId(),
-          userName: 'Backup P2Pix',
+          userName: t('acct.backup.passkeyName'),
         });
         const sender = await assertSameAccount();
         await assertNoneInstalled();
@@ -132,7 +127,7 @@ export function useBackupPasskey() {
           { aaOnly: true },
         );
         if (!result.success)
-          throw new UserFacingError('Falha ao instalar a passkey');
+          throw new UserFacingError(t('acct.backup.error.installFailed'));
       } finally {
         installInFlight = false;
       }

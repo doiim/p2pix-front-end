@@ -42,14 +42,14 @@ const contract = computed(
         <ValidIcon class="[&_path]:fill-white" />
       </span>
       <div class="flex-1">
-        <p class="text-sm text-gray-600">Confirme na carteira</p>
+        <p class="text-sm text-gray-600">{{ $t('allow.confirm.kicker') }}</p>
         <h2 class="text-xl font-semibold">{{ title }}</h2>
       </div>
       <button
         v-if="closable"
         type="button"
         class="shrink-0 self-start p-1 cursor-pointer disabled:opacity-40"
-        aria-label="Fechar"
+        :aria-label="$t('allow.confirm.close')"
         :disabled="busy"
         @click="$emit('close')"
       >
@@ -76,7 +76,7 @@ const contract = computed(
         :aria-expanded="details"
         @click="details = !details"
       >
-        <span class="font-semibold">Detalhes da transação</span>
+        <span class="font-semibold">{{ $t('allow.confirm.details') }}</span>
         <ChevronDown
           class="h-4 w-4 transition-transform"
           :class="{ 'scale-y-[-1]': details }"
@@ -84,47 +84,59 @@ const contract = computed(
       </button>
       <dl v-if="details" class="flex flex-col gap-2 px-4 pb-4 text-sm">
         <div>
-          <dt class="text-gray-500">Rede</dt>
+          <dt class="text-gray-500">{{ $t('allow.confirm.network') }}</dt>
           <dd>{{ user.network.value.name }}</dd>
         </div>
         <div>
-          <dt class="text-gray-500">Contrato</dt>
-          <dd class="font-mono">P2Pix {{ shortHex(contract) }}</dd>
+          <dt class="text-gray-500">{{ $t('allow.confirm.contract') }}</dt>
+          <dd class="font-mono">
+            {{
+              $t('allow.confirm.contractValue', {
+                contract: shortHex(contract),
+              })
+            }}
+          </dd>
         </div>
         <div>
-          <dt class="text-gray-500">Função</dt>
+          <dt class="text-gray-500">{{ $t('allow.confirm.function') }}</dt>
           <dd class="font-mono">setRoot(address, bytes32)</dd>
         </div>
         <div>
-          <dt class="text-gray-500">Endereço</dt>
-          <dd class="font-mono">{{ shortHex(walletAddress ?? '') }} (você)</dd>
+          <dt class="text-gray-500">{{ $t('allow.confirm.address') }}</dt>
+          <dd class="font-mono">
+            {{
+              $t('allow.confirm.addressValue', {
+                address: shortHex(walletAddress ?? ''),
+              })
+            }}
+          </dd>
         </div>
         <div>
-          <dt class="text-gray-500">Raiz</dt>
+          <dt class="text-gray-500">{{ $t('allow.confirm.root') }}</dt>
           <dd class="font-mono break-all">{{ root }}</dd>
         </div>
         <div>
-          <dt class="text-gray-500">Lista</dt>
+          <dt class="text-gray-500">{{ $t('allow.confirm.list') }}</dt>
           <dd>
             {{
               count === 0
-                ? 'nenhum endereço'
+                ? $t('allow.confirm.countNone')
                 : count === 1
-                  ? '1 endereço'
-                  : `${count} endereços`
+                  ? $t('allow.confirm.countOne')
+                  : $t('allow.confirm.countMany', { count })
             }}
           </dd>
         </div>
         <p class="text-gray-600">
-          Na carteira, confira se o contrato, a função e a raiz são estes.
+          {{ $t('allow.confirm.walletCheck') }}
         </p>
       </dl>
     </div>
 
     <p class="text-gray-600">
-      Vale para todas as suas ofertas em {{ user.network.value.name }}.
+      {{ $t('allow.confirm.scope', { networkName: user.network.value.name }) }}
       <template v-if="!active">
-        Depois, baixe a lista (.json) e envie aos compradores.
+        {{ $t('allow.confirm.thenDownload') }}
       </template>
     </p>
 
@@ -135,10 +147,10 @@ const contract = computed(
         :disabled="busy"
         @click="$emit('back')"
       >
-        Voltar
+        {{ $t('allow.confirm.back') }}
       </button>
       <CustomButton
-        text="Assinar na carteira"
+        :text="$t('allow.confirm.sign')"
         size="lg"
         :full-width="false"
         :loading="busy"

@@ -114,7 +114,7 @@ defineExpose({ focusToggle: () => toggleEl.value?.focus() });
       type="button"
       aria-controls="rep-details"
       :aria-expanded="expanded ? 'true' : 'false'"
-      aria-label="Detalhes do limite"
+      :aria-label="$t('rep.limit.detailsLabel')"
       class="flex-none flex items-center justify-center size-11 -ml-3.5 p-0 sm:size-7 sm:-ml-1.5 sm:rounded border-0 bg-transparent text-gray-900 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-800"
       @click="emit('toggle')"
     >
@@ -153,8 +153,8 @@ defineExpose({ focusToggle: () => toggleEl.value?.focus() });
             type="button"
             :aria-label="
               isOfferRow(variant)
-                ? 'Sobre as ofertas'
-                : 'Sobre o limite por compra'
+                ? $t('buy.aboutOffers')
+                : $t('rep.limit.aboutLimitLabel')
             "
             aria-describedby="rep-tip"
             class="inline-flex items-center h-11 -my-3 px-1 sm:h-auto sm:my-0 sm:px-0 rounded-full border-0 bg-transparent align-top cursor-help focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-800"

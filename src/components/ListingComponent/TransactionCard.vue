@@ -4,6 +4,7 @@ import { TokenEnum } from '@/model/NetworkEnum';
 import { computed } from 'vue';
 import StatusBadge, { type StatusType } from '../ui/StatusBadge.vue';
 import type { NetworkConfig } from '@/model/NetworkEnum';
+import { t } from '@/i18n';
 
 const props = defineProps<{
   transaction: WalletTransaction;
@@ -16,16 +17,18 @@ const emit = defineEmits<{
 }>();
 
 const eventName = computed(() => {
-  if (!props.transaction.event) return 'Desconhecido';
+  if (!props.transaction.event) return t('bids.tx.eventUnknown');
 
   const possibleEventName: { [key: string]: string } = {
-    DepositAdded: 'Oferta',
-    LockAdded: 'Reserva',
-    LockReleased: 'Compra',
-    DepositWithdrawn: 'Saque',
+    DepositAdded: t('bids.tx.eventOffer'),
+    LockAdded: t('bids.tx.eventLock'),
+    LockReleased: t('bids.tx.eventPurchase'),
+    DepositWithdrawn: t('bids.tx.eventWithdraw'),
   };
 
-  return possibleEventName[props.transaction.event] || 'Desconhecido';
+  return (
+    possibleEventName[props.transaction.event] || t('bids.tx.eventUnknown')
+  );
 });
 
 const explorerName = computed(() => {
@@ -33,7 +36,7 @@ const explorerName = computed(() => {
 });
 
 const statusType = computed((): StatusType => {
-  if (eventName.value === 'Reserva') {
+  if (eventName.value === t('bids.tx.eventLock')) {
     switch (props.transaction.lockStatus) {
       case 1:
         return 'open';
@@ -49,12 +52,15 @@ const statusType = computed((): StatusType => {
 });
 
 const showExplorerLink = computed(() => {
-  return eventName.value !== 'Reserva' || props.transaction.lockStatus !== 1;
+  return (
+    eventName.value !== t('bids.tx.eventLock') ||
+    props.transaction.lockStatus !== 1
+  );
 });
 
 const showContinueButton = computed(() => {
   return (
-    eventName.value === 'Reserva' &&
+    eventName.value === t('bids.tx.eventLock') &&
     props.transaction.lockStatus === 1 &&
     !!props.transaction.transactionID
   );
@@ -108,7 +114,7 @@ const handleExplorerClick = () => {
         >
           <span class="last-release-info">{{ explorerName }}</span>
           <img
-            alt="Abrir no explorador"
+            :alt="$t('bids.tx.openExplorer')"
             src="@/assets/redirect.svg?url"
             class="w-3 h-3 sm:w-4 sm:h-4"
           />
@@ -125,7 +131,7 @@ const handleExplorerClick = () => {
             }"
             class="router-button"
           >
-            Continuar
+            {{ $t('bids.tx.continue') }}
           </RouterLink>
         </div>
       </div>

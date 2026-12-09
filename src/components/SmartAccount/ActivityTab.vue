@@ -64,11 +64,13 @@ watch(
     class="w-full flex flex-col px-4 sm:px-6 pt-4 pb-2 rounded-lg bg-white"
   >
     <div class="flex items-center justify-between gap-3">
-      <h3 class="text-base font-bold text-gray-900">Histórico</h3>
+      <h3 class="text-base font-bold text-gray-900">
+        {{ $t('acct.activity.title') }}
+      </h3>
       <label
         class="flex items-center gap-2 min-h-11 -my-2.5 text-sm font-semibold text-gray-900 cursor-pointer"
       >
-        Só P2Pix
+        {{ $t('acct.activity.p2pixOnly') }}
         <ToggleSwitch
           :checked="activity.p2pixOnly.value"
           @click="activity.p2pixOnly.value = !activity.p2pixOnly.value"
@@ -128,7 +130,11 @@ watch(
               rel="noopener noreferrer"
               class="acct-link text-sm"
             >
-              Ver no {{ user.network.value.blockExplorers?.default.name }}
+              {{
+                $t('acct.activity.viewExplorer', {
+                  explorer: user.network.value.blockExplorers?.default.name,
+                })
+              }}
             </a>
           </div>
         </li>
@@ -138,14 +144,14 @@ watch(
       v-if="activity.error.value"
       class="py-2 text-center text-xs text-red-500"
     >
-      Não foi possível carregar o histórico.
+      {{ $t('acct.activity.error') }}
     </p>
     <!-- Off, the section shows only with rows, so this is the P2Pix-only case. -->
     <p
       v-else-if="activity.isEmpty.value"
       class="py-4 text-center text-sm text-gray-500"
     >
-      Nenhuma transação do P2Pix
+      {{ $t('acct.activity.emptyP2pix') }}
     </p>
   </section>
 </template>

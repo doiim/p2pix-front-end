@@ -17,6 +17,7 @@ import {
 } from '@/utils/allowlistStorage';
 import CopyIcon from '@/assets/copyPix.svg';
 import StatusBadge from '@/components/ui/StatusBadge.vue';
+import { t } from '@/i18n';
 
 const user = useUser();
 const walletAddress = useWalletAddress();
@@ -66,11 +67,14 @@ const includesMe = (list: ReceivedAllowlist): boolean =>
   isOnAllowlist(addressesOf(list.entries), walletAddress.value);
 
 const networkStatus = (list: ReceivedAllowlist) => {
-  if (list.chainId !== user.network.value.id) return 'Outra rede';
+  if (list.chainId !== user.network.value.id)
+    return t('allow.received.statusOtherNetwork');
   const root = roots.value[keyOf(list)];
-  if (root === undefined) return 'Lendo a rede…';
-  if (root === null) return 'Não foi possível ler a rede';
-  return root === list.root ? 'Ativa na rede' : 'Não é a lista atual';
+  if (root === undefined) return t('allow.received.statusReading');
+  if (root === null) return t('allow.received.statusReadFailed');
+  return root === list.root
+    ? t('allow.received.statusActive')
+    : t('allow.received.statusNotCurrent');
 };
 
 const persist = (next: ReceivedAllowlist[]): boolean => {
@@ -83,7 +87,7 @@ const persist = (next: ReceivedAllowlist[]): boolean => {
 
 const importFile = async () => {
   if (!walletAddress.value) {
-    user.showToast('error', 'Conecte a carteira para importar uma lista.');
+    user.showToast('error', t('allow.received.toastConnect'));
     return;
   }
   const picked = await pickAllowlistFile();
@@ -95,10 +99,7 @@ const importFile = async () => {
   }
   const file = parseAllowlistFile(await picked.text());
   if (!file) {
-    user.showToast(
-      'error',
-      'Arquivo inválido. Peça ao vendedor o .json da lista.',
-    );
+    user.showToast('error', t('allow.received.toastInvalid'));
     return;
   }
   // One entry per seller, network and root. A file never takes the place of
@@ -114,21 +115,15 @@ const importFile = async () => {
     ...others,
     { ...file, fileName: picked.name, importedAt: Date.now() },
   ]);
-  if (saved) user.showToast('success', 'Lista importada');
+  if (saved) user.showToast('success', t('allow.received.toastImported'));
   else {
-    user.showToast(
-      'error',
-      'A lista foi importada, mas não ficou salva neste navegador.',
-    );
+    user.showToast('error', t('allow.received.toastNotSaved'));
   }
 };
 
 const remove = (target: ReceivedAllowlist) => {
   if (persist(lists.value.filter((list) => list !== target))) return;
-  user.showToast(
-    'error',
-    'A lista saiu daqui, mas continua salva neste navegador.',
-  );
+  user.showToast('error', t('allow.received.toastRemoveFailed'));
 };
 </script>
 
@@ -137,15 +132,15 @@ const remove = (target: ReceivedAllowlist) => {
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="text-xl font-semibold text-white">
-          Listas que você recebeu
+          {{ $t('allow.received.title') }}
         </h2>
         <p class="text-sm text-gray-300">
-          Para comprar acima do limite de quem já confia em você.
+          {{ $t('allow.received.subtitle') }}
         </p>
       </div>
       <div class="flex items-center gap-3">
         <button type="button" class="ghost-button" @click="importFile">
-          Importar arquivo do vendedor
+          {{ $t('allow.received.import') }}
         </button>
         <button
           type="button"
@@ -153,16 +148,14 @@ const remove = (target: ReceivedAllowlist) => {
           :aria-expanded="open"
           @click="open = !open"
         >
-          {{ open ? 'Ocultar' : 'Mostrar' }}
+          {{ open ? $t('allow.received.hide') : $t('allow.received.show') }}
         </button>
       </div>
     </div>
     <template v-if="open">
       <div class="flex flex-col gap-3 rounded-lg bg-white p-6 text-gray-900">
         <p class="text-gray-600">
-          Mande este endereço ao vendedor. Depois que ele gravar a lista,
-          importe o arquivo que ele enviar: nas ofertas dele, o limite de
-          reputação deixa de valer para você.
+          {{ $t('allow.received.intro') }}
         </p>
         <div class="flex items-center gap-2 rounded-lg bg-gray-100 p-3">
           <span class="flex-1 break-all font-mono text-sm">
@@ -171,7 +164,7 @@ const remove = (target: ReceivedAllowlist) => {
           <button
             type="button"
             class="rounded-md p-1 hover:bg-gray-200 cursor-pointer"
-            aria-label="Copiar endereço"
+            :aria-label="$t('allow.received.copyAddress')"
             @click="copyAddress"
           >
             <CopyIcon class="h-4 w-auto [&_path]:stroke-current" />
@@ -186,7 +179,7 @@ const remove = (target: ReceivedAllowlist) => {
           >
             <div class="min-w-0 flex-1">
               <p class="font-semibold">
-                Vendedor
+                {{ $t('allow.received.seller') }}
                 <span class="font-mono">{{ shortHex(list.seller) }}</span>
               </p>
               <p class="truncate text-sm text-gray-500">
@@ -195,19 +188,23 @@ const remove = (target: ReceivedAllowlist) => {
             </div>
             <StatusBadge
               :status="includesMe(list) ? 'completed' : 'pending'"
-              :custom-text="includesMe(list) ? 'Você está' : 'Você não está'"
+              :custom-text="
+                includesMe(list)
+                  ? $t('allow.received.badgeIn')
+                  : $t('allow.received.badgeOut')
+              "
             />
             <button
               type="button"
               class="min-h-11 px-2 text-sm font-semibold text-red-700 hover:opacity-70 cursor-pointer"
               @click="remove(list)"
             >
-              Remover
+              {{ $t('allow.received.remove') }}
             </button>
           </li>
         </ul>
         <p v-else class="py-2 text-center text-sm text-gray-400">
-          Nenhuma lista importada
+          {{ $t('allow.received.none') }}
         </p>
       </div>
     </template>
