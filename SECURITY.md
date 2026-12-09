@@ -126,7 +126,7 @@ Every request below is triggered by **first-party** code in this front-end (not 
   - _Escape path:_ No alternate path today (prover walkaway open gap).
   - _Stored data:_ `localStorage` key `p2pix.solicitation.<chainId>.<p2pix contract>.<lockID>` holds the lock's charge: the solicitation number and the Pix "copia e cola" string. It lets a reload reuse the charge instead of creating (and billing) another. It stays until the user clears site data; per browser, never sent anywhere but back to the prover.
 
-Neither the build output nor any config in this repo sets a `connect-src` CSP; whether a deployment adds one at the gateway is outside this repo — see open gaps.
+The build's Content-Security-Policy (`vite-plugins/csp.ts`) keeps `connect-src` open to any `https:`/`wss:` origin, so it does not limit which of the parties above, or any other, the app contacts — see open gaps.
 
 ## Known open gaps
 
@@ -136,7 +136,7 @@ Neither the build output nor any config in this repo sets a `connect-src` CSP; w
 - **Smart-account address from the RPC** — the Kernel address that Depositar shows is the RPC's `getSenderAddress` answer, not computed in the browser.
 - **ENS anchor** — not yet wired.
 - **`.onion` mirror** — not yet wired.
-- **Gateway-enforced strict CSP / SRI** — not implemented in this repo.
+- **Strict `connect-src`, SRI and gateway headers** — the build's CSP blocks inline and foreign-origin scripts and frames, but on a shared IPFS gateway its `'self'` is the gateway's origin, so a script under another CID there counts as the app's; its `connect-src` allows any `https:`/`wss:` origin; assets carry no SRI `integrity`; `frame-ancestors`, HSTS and other header-only directives are not set by this repo.
 - **Signing & wallet hardening** — allowance-revoke UI, human-readable signing preview (no blind signing), explicit chainId assertion inside the write methods, simulation on `deposit`/`approve`, dependency provenance. (Approvals are already exact-amount; see the signing rails in ARCHITECTURE.md.)
 
 ### Pinata (release pinning)
@@ -158,7 +158,7 @@ Neither the build output nor any config in this repo sets a `connect-src` CSP; w
 | License commitment | ✅ | MIT here (permissive, accepted); dependencies are MIT or Apache-2.0 (`@doiim/passkeys`, `magic-sdk`, `@walletconnect/*`); the release prover is AGPL — copyleft, preferred — and outside this front-end. No source-available component in this front-end. A no-relicense pledge is not yet recorded. |
 | Verifiable data layer | ❌ | Reads are single-source per concern (Alchemy RPC, The Graph); no light client or deterministic replay. |
 | Content-hash distribution + ENS anchoring | ⚠️ | IPFS pin + IPNS anchored by a DNS TXT record; ENS and a `.onion` mirror are not shipped. |
-| Structural metadata hardening | ⚠️ | The connect UI loads no remote wallet lists or images; Magic loads its own iframe when email/Google login is used. |
+| Structural metadata hardening | ⚠️ | The build's CSP (`vite-plugins/csp.ts`) lets scripts, styles, images and fonts load only from the app's own origin (images and fonts also as `data:`) and frames only from Magic and WalletConnect Verify. The connect UI loads no remote wallet lists or images; Magic loads its own iframe when email/Google login is used. The remaining CSP and header gaps are under [Known open gaps](#known-open-gaps). |
 | Reproducible, signed releases | ❌ | Rebuilding a tag to its recorded CID is an open gap; releases are not signed. |
 | Explicit privacy boundaries | ✅ | Metadata-only guarantee; on-chain content is public |
 | Signing safety | ⚠️ | Exact-amount approvals, chainId checks and wallet-visible actions; CoW swap orders are built locally with the buyer as receiver, their EIP-712 domain pins the chain and settlement contract, and the relayer approval covers exactly the order's sell limit. No EIP-4361 (no off-chain auth) and no documented tx simulation. |
