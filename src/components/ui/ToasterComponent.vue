@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { useConnection, useSwitchChain } from '@wagmi/vue';
 import { useUser } from '@/composables/useUser';
+import { loadRpcOverride, readRpcChainId } from '@/utils/rpcOverride';
 
 const user = useUser();
 const { network, toast } = user;
@@ -9,7 +10,9 @@ const connection = useConnection();
 const switchChain = useSwitchChain();
 
 const isWrongNetwork = ref(false);
+const rpcWarning = ref<'wrong-chain' | 'no-answer' | null>(null);
 const targetNetworkName = computed(() => network.value.name);
+const targetNetworkId = computed(() => network.value.id);
 
 const checkNetwork = () => {
   const chainId = connection.chainId.value;
@@ -27,10 +30,29 @@ const switchNetwork = async () => {
   }
 };
 
+const checkRpc = async () => {
+  const networkId = targetNetworkId.value;
+  const override = loadRpcOverride(networkId);
+  if (!override) {
+    rpcWarning.value = null;
+    return;
+  }
+  const chainId = await readRpcChainId(override);
+  if (targetNetworkId.value !== networkId) return;
+  rpcWarning.value =
+    chainId === null
+      ? 'no-answer'
+      : chainId !== networkId
+        ? 'wrong-chain'
+        : null;
+};
+
 onMounted(checkNetwork);
+onMounted(checkRpc);
 watch(connection.chainId, checkNetwork);
 watch(connection.isConnected, checkNetwork);
 watch(network, checkNetwork, { immediate: true });
+watch(network, checkRpc);
 </script>
 
 <template>
@@ -49,6 +71,36 @@ watch(network, checkNetwork, { immediate: true });
       >
         Trocar rede
       </button>
+    </div>
+  </transition>
+
+  <transition name="slide-up" appear>
+    <div
+      v-if="rpcWarning"
+      class="fixed bottom-16 left-0 right-0 bg-amber-600 text-white p-4 flex justify-between items-center z-50"
+    >
+      <div>
+        <span class="font-bold">
+          {{
+            rpcWarning === 'no-answer'
+              ? 'RPC sem resposta!'
+              : 'RPC da rede errada!'
+          }}
+        </span>
+        <span v-if="rpcWarning === 'no-answer'">
+          O RPC salvo para {{ targetNetworkName }} não respondeu; as leituras
+          podem falhar.
+        </span>
+        <span v-else>
+          O RPC salvo para {{ targetNetworkName }} responde outra rede.
+        </span>
+      </div>
+      <RouterLink
+        to="/rpc"
+        class="bg-white text-amber-700 px-4 py-2 rounded font-bold hover:bg-gray-100 transition-colors"
+      >
+        Abrir RPC próprio
+      </RouterLink>
     </div>
   </transition>
 

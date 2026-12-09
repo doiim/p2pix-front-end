@@ -133,6 +133,12 @@ const infoMenuOptions: MenuOption[] = [
     showInDesktop: true,
     showInMobile: true,
   },
+  {
+    label: 'RPC próprio',
+    route: '/rpc',
+    showInDesktop: true,
+    showInMobile: true,
+  },
 ];
 
 const walletMenuOptions: MenuOption[] = [
@@ -170,6 +176,12 @@ const walletMenuOptions: MenuOption[] = [
     label: 'Blog',
     route: '/blog',
     showInDesktop: false,
+    showInMobile: true,
+  },
+  {
+    label: 'RPC próprio',
+    route: '/rpc',
+    showInDesktop: true,
     showInMobile: true,
   },
   {
