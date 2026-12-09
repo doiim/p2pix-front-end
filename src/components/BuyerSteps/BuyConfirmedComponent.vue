@@ -29,7 +29,13 @@ const props = defineProps<{
   tokenAmount: number | undefined;
   newLimit: LimitChange | null;
   /** Present when the buyer asked for another token after the release; `brzWei` is the configured token it released. */
-  swap?: { uid: Hex | null; token: string; brzWei: bigint; failure?: string };
+  swap?: {
+    uid: Hex | null;
+    chainId: number;
+    token: string;
+    brzWei: bigint;
+    failure?: string;
+  };
   /** Rendered inside the offer column: the layout already shows the hero. */
   embedded?: boolean;
 }>();
@@ -234,6 +240,7 @@ onMounted(() => {
       <SwapOrderStatus
         v-if="props.swap && swapToken"
         :order-uid="props.swap.uid"
+        :order-chain-id="props.swap.chainId"
         :failure="props.swap.failure"
         :token="swapToken.symbol"
         :token-address="swapToken.address"

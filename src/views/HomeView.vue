@@ -124,6 +124,8 @@ const showBuyAlert = ref<boolean>(false);
 const showLockRecoveryAlert = ref<boolean>(false);
 const swapResult = ref<{
   uid: Hex | null;
+  /** Chain the order was sent on; the status card reads there, not the selected network. */
+  chainId: number;
   token: string;
   brzWei: bigint;
   failure?: string;
@@ -227,7 +229,10 @@ const releaseTransaction = async (proof: PixProof) => {
   const networkName = network.value.name;
 
   try {
-    const intent = loadSwapIntent(network.value.id, lockID.value);
+    // The order belongs to the chain selected when the release starts, even if
+    // the user switches networks before the status card mounts.
+    const chainId = network.value.id;
+    const intent = loadSwapIntent(chainId, lockID.value);
     releaseNotice.value = null;
     let released: {
       uid: Hex | null;
@@ -251,6 +256,7 @@ const releaseTransaction = async (proof: PixProof) => {
       await invalidateLocks().catch(console.error);
       swapResult.value = {
         uid: released.uid,
+        chainId,
         token: intent.token,
         brzWei: lockWei.value ?? 0n,
         failure: released.failure

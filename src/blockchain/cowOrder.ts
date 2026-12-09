@@ -153,10 +153,14 @@ export const priceImpactBps = (
   real: { sellAmount: bigint; buyAmount: bigint },
   reference: { sellAmount: bigint; buyAmount: bigint },
 ) =>
-  Number(
-    (real.sellAmount * reference.buyAmount * 10_000n) /
-      (reference.sellAmount * real.buyAmount),
-  ) - 10_000;
+  // A dust quote can come back empty: there is no price to compare against, so
+  // the trade is reported without impact instead of dividing by zero.
+  reference.sellAmount === 0n || real.buyAmount === 0n
+    ? 0
+    : Number(
+        (real.sellAmount * reference.buyAmount * 10_000n) /
+          (reference.sellAmount * real.buyAmount),
+      ) - 10_000;
 
 /**
  * Approve exactly what the order may sell, then publish the order on-chain.

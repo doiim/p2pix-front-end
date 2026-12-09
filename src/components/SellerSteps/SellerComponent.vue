@@ -75,20 +75,38 @@ const cost = useSwapQuote<{
   decimals: number;
   impactBps: number;
 }>();
+// `parseEther` reads plain decimals only: a `type=number` field stores a tiny
+// amount such as 1e-7 as an exponent, which it cannot read. Refuse that here,
+// before the debounce, instead of throwing inside the quote.
+const offerWei = (): bigint | null => {
+  const amount = String(offer.value);
+  if (!/^\d+(\.\d+)?$/.test(amount) || !Number.isFinite(Number(amount)))
+    return null;
+  try {
+    const wei = parseEther(amount);
+    return wei > 0n ? wei : null;
+  } catch {
+    return null;
+  }
+};
 let quoteTimer: ReturnType<typeof setTimeout> | undefined;
 const refreshCost = (): void => {
   clearTimeout(quoteTimer);
-  // The old cost must not sit beside a new input while the debounce runs.
-  cost.result.value = null;
-  cost.reason.value = null;
-  cost.quoting.value = !!swapToken.value && Number(offer.value) > 0;
+  // A quote for the previous input must never land while the new one waits
+  // for the debounce, nor sit beside it as this input's ceiling.
+  void cost.run(null);
+  const token = swapToken.value;
+  const wei = token ? offerWei() : null;
+  cost.quoting.value = wei !== null;
+  if (!token || wei === null) {
+    // The form refuses this amount; the quote's error state says why for the
+    // exponent case, which otherwise looks like a value that never quotes.
+    if (token && Number(offer.value) > 0 && Number(offer.value) < 1)
+      cost.reason.value = 'tooSmall';
+    return;
+  }
   quoteTimer = setTimeout(() => {
-    const token = swapToken.value;
-    cost.run(
-      token && Number(offer.value) > 0
-        ? () => quoteBrzCost(token.symbol, parseEther(String(offer.value)))
-        : null,
-    );
+    void cost.run(() => quoteBrzCost(token.symbol, wei));
   }, 500);
 };
 watch([offer, payToken, () => user.network.value.id], refreshCost);

@@ -12,6 +12,7 @@ import { promptsNotice, walletErrorMessage } from '@/utils/walletPrompts';
 import { classifySwapFailure, swapFailureText } from '@/utils/swapFailure';
 import { CowApiError, type OrderState, type OrderStatus } from '@/utils/cowApi';
 import { configuredToken } from '@/model/NetworkEnum';
+import { Networks } from '@/config/networks';
 import { ORDER_VALIDITY_SECONDS } from '@/blockchain/cowOrder';
 import { useUser } from '@/composables/useUser';
 
@@ -21,6 +22,8 @@ import { useUser } from '@/composables/useUser';
  */
 const props = defineProps<{
   orderUid: Hex | null;
+  /** Chain the order was placed on: its order book and token reads live there. */
+  orderChainId: number;
   /** pt-BR reason the order was not sent, shown while there is no uid. */
   failure?: string;
   /** Token the order buys. */
@@ -40,12 +43,16 @@ const emit = defineEmits<{
 }>();
 
 const user = useUser();
-// The order lives on the network this card opened on. Cancel and requote read
-// the selected network, so on another one they would act on the wrong order book.
-const orderNetworkId = user.network.value.id;
-const orderNetworkName = user.network.value.name;
+// The order lives on the chain it was sent on, not necessarily the selected
+// one. Cancel and requote read the selected network, so on another one they
+// would act on the wrong order book.
+const orderNetworkName = computed(
+  () =>
+    Networks.find((n) => n.id === props.orderChainId)?.name ??
+    String(props.orderChainId),
+);
 const offOrderNetwork = computed(
-  () => user.network.value.id !== orderNetworkId,
+  () => user.network.value.id !== props.orderChainId,
 );
 const uid = ref<Hex | null>(props.orderUid);
 const order = ref<OrderState | null>(null);
@@ -87,12 +94,18 @@ const received = computed(() =>
     : null,
 );
 
+let readGeneration = 0;
 const refresh = async (): Promise<void> => {
-  if (!uid.value) return;
-  const read = await getSwapOrder(uid.value).catch((cause: unknown) => {
+  const readUid = uid.value;
+  if (!readUid) return;
+  const mine = ++readGeneration;
+  const read = await getSwapOrder(readUid).catch((cause: unknown) => {
     console.error('[swap] order status unavailable', cause);
     return null;
   });
+  // A later read (after a cancel or re-quote) owns the status now, and another
+  // order's read must never land on this card.
+  if (mine !== readGeneration || uid.value !== readUid) return;
   // A failed read keeps the last status read; with none, it is unknown.
   order.value = read ?? order.value;
   unknown.value = order.value === null;
@@ -151,16 +164,23 @@ watch(
 
 let poll: ReturnType<typeof setInterval> | undefined;
 
+// Status and decimals belong to the order's chain: reading them while another
+// network is selected asks the wrong order book and token.
+const loadOrder = (): void => {
+  if (offOrderNetwork.value) return;
+  void refresh();
+  tokenDecimals(user.network.value, props.tokenAddress)
+    .then((value) => (decimals.value = value))
+    .catch((cause) => console.error('[swap] decimals unavailable', cause));
+};
+
 // The poll starts first and synchronously: a failed side read must never leave a fill undetected.
 // It rests while another network is selected: the order book asked would be that network's.
 onMounted(() => {
   poll = setInterval(() => {
-    if (isLive.value && user.network.value.id === orderNetworkId) refresh();
+    if (isLive.value && !offOrderNetwork.value) void refresh();
   }, 10_000);
-  refresh();
-  tokenDecimals(user.network.value, props.tokenAddress)
-    .then((value) => (decimals.value = value))
-    .catch((cause) => console.error('[swap] decimals unavailable', cause));
+  loadOrder();
   separatePrompts(false)
     .catch(() => [])
     .then((prompts) => {
@@ -171,7 +191,16 @@ onMounted(() => {
     });
 });
 
-onUnmounted(() => clearInterval(poll));
+// Back on the order's chain, read what the switch skipped.
+watch(offOrderNetwork, (off) => {
+  if (!off) loadOrder();
+});
+
+onUnmounted(() => {
+  clearInterval(poll);
+  // An in-flight read must not apply to a card that no longer exists.
+  readGeneration += 1;
+});
 </script>
 
 <template>

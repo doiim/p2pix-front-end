@@ -326,6 +326,7 @@ watch(
         <SwapOrderStatus
           v-if="!brzReady"
           :order-uid="swap.uid"
+          :order-chain-id="chainId"
           :failure="swap.failure"
           :token="user.selectedToken.value"
           :token-address="escrowAddress"

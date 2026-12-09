@@ -121,12 +121,12 @@ describe('priceImpactBps', () => {
     ).toBe(-100);
   });
 
-  it('throws on a quote of zero instead of reporting no impact', () => {
-    expect(() =>
+  it('is zero for an empty reference quote instead of dividing by zero', () => {
+    expect(
       priceImpactBps(
         { sellAmount: 500n, buyAmount: 100n },
         { sellAmount: 0n, buyAmount: 1n },
       ),
-    ).toThrow(RangeError);
+    ).toBe(0);
   });
 });
