@@ -40,8 +40,13 @@ const emit = defineEmits<{
 }>();
 
 const user = useUser();
-// The order lives on the network this card opened on.
+// The order lives on the network this card opened on. Cancel and requote read
+// the selected network, so on another one they would act on the wrong order book.
 const orderNetworkId = user.network.value.id;
+const orderNetworkName = user.network.value.name;
+const offOrderNetwork = computed(
+  () => user.network.value.id !== orderNetworkId,
+);
 const uid = ref<Hex | null>(props.orderUid);
 const order = ref<OrderState | null>(null);
 // The order was sent (or may have been) and the order book could not tell its
@@ -115,19 +120,23 @@ const run = async (action: () => Promise<void>, failure: string) => {
   busy.value = false;
 };
 
-const withdraw = () =>
-  run(async () => {
+const withdraw = () => {
+  if (offOrderNetwork.value) return;
+  return run(async () => {
     if (uid.value) await props.cancel(uid.value);
     await refresh();
   }, 'Não foi possível cancelar a ordem. Tente de novo.');
+};
 
-const requote = () =>
-  run(async () => {
+const requote = () => {
+  if (offOrderNetwork.value) return;
+  return run(async () => {
     uid.value = await props.requote();
     order.value = null;
     unknown.value = false;
     await refresh();
   }, 'Não foi possível cotar de novo. Tente em instantes.');
+};
 
 // Lets a parent keep the screen mounted (and this poll running) while the order can still fill.
 watch(isLive, (live) => emit('live', live), { immediate: true });
@@ -192,12 +201,17 @@ onUnmounted(() => clearInterval(poll));
     <p v-else class="text-sm text-gray-900">
       O {{ keep }} está na sua carteira. Você pode cotar a troca de novo.
     </p>
+    <p v-if="offOrderNetwork" class="text-sm text-gray-900">
+      Esta ordem está na rede {{ orderNetworkName }}. Volte para ela para
+      cancelar ou cotar de novo.
+    </p>
     <p v-if="actionError" class="text-sm text-red-500">{{ actionError }}</p>
     <CustomButton
       v-if="isLive"
       :text="`Ficar com ${keep}`"
       variant="outline"
       :loading="busy"
+      :is-disabled="offOrderNetwork"
       @buttonClicked="withdraw"
     />
     <template v-else-if="!received">
@@ -207,6 +221,7 @@ onUnmounted(() => clearInterval(poll));
       <CustomButton
         text="Cotar de novo"
         :loading="busy"
+        :is-disabled="offOrderNetwork"
         @buttonClicked="requote"
       />
     </template>
