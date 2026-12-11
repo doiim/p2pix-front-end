@@ -3,7 +3,8 @@ import { renderMarkdown } from '@/utils/markdown';
 import whitePaper from './white-paper.md?raw';
 
 // Figures are SVG files beside the .md, inlined so their text takes the page font.
-const figures = import.meta.glob<string>('./**/*.svg', {
+// The link preview cards in ./cards/ are drawn at build and stay out of the bundle.
+const figures = import.meta.glob<string>(['./**/*.svg', '!./cards/**'], {
   eager: true,
   query: '?raw',
   import: 'default',
@@ -107,7 +108,12 @@ export const posts = [
     summary:
       'A peer-to-peer exchange of reais and crypto: using Brazil’s fiat currency on its payment system called Pix, a buyer pays a seller using their bank accounts and receives tokens from an escrow smart contract without a centralized exchange, a custodian or any kind of platform or middleman that can freeze or seize funds from either side. p2pix removes counterparty risk and the need for trust between the peers trading.',
     pdf: 'blog/p2pix-white-paper.pdf',
-    image: 'blog/white-paper.png',
+    // The link preview, src/blog/cards/post.svg: the build draws it as blog/<slug>.png.
+    card: {
+      headline: 'White paper',
+      claim: ['How p2pix works, what it trusts', 'and what comes next.'],
+      alt: 'p2pix white paper title card: the p2pix logo, “White paper — How p2pix works, what it trusts and what comes next”, and the orange p2pix bridge mark',
+    },
     markdown: whitePaper,
   },
 ].map((post) => ({
