@@ -1,6 +1,6 @@
 import { fileURLToPath, URL } from 'node:url';
 import { execSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { defineConfig, runnerImport, type Plugin } from 'vite';
@@ -8,6 +8,7 @@ import vue from '@vitejs/plugin-vue';
 import vueJsx from '@vitejs/plugin-vue-jsx';
 import tailwindcss from '@tailwindcss/vite';
 import svgLoader from 'vite-svg-loader';
+import { drawCard, siteCard } from './src/blog/cards/draw';
 
 function sh(cmd: string): string {
   try {
@@ -64,12 +65,13 @@ const siteUrl = process.env.SITE_URL || 'https://p2pix.co/';
 
 const origin = siteUrl.replace(/\/$/, '');
 
-type BlogPost = { slug: string; title: string; summary: string; image: string };
+type Card = { headline: string; claim: string[]; alt: string };
+type BlogPost = { slug: string; title: string; summary: string; card: Card };
 type BlogIndex = { title: string; description: string };
 type PreviewPage = BlogIndex & {
   path: string;
   type: 'website' | 'article';
-  image?: string;
+  card?: Card;
 };
 
 const escapeHtml = (text: string) =>
@@ -95,6 +97,7 @@ const setMeta = (html: string, key: string, value: string) =>
 /**
  * Link previewers read tags and run no script, so each blog path is the built
  * shell with its own head. The body stays the app: one renderer, one stylesheet.
+ * Preview cards are drawn here too, from the templates in src/blog/cards/.
  */
 function blogPreviews(): Plugin {
   let outDir = 'dist';
@@ -122,9 +125,14 @@ function blogPreviews(): Plugin {
           type: 'article' as const,
           title: post.title,
           description: post.summary,
-          image: post.image,
+          card: post.card,
         })),
       ];
+      // The home's card, at the address index.html names.
+      writeFileSync(
+        resolve(outDir, 'og-image.png'),
+        (await drawCard('site', siteCard)).png,
+      );
       const shell = readFileSync(resolve(outDir, 'index.html'), 'utf8');
       for (const page of pages) {
         const url = `${origin}/${page.path}/`;
@@ -146,19 +154,16 @@ function blogPreviews(): Plugin {
           /<link rel="canonical" href="[^"]*"/,
           `<link rel="canonical" href="${url}"`,
         );
-        if (page.image) {
-          const card = `./public/${page.image}`;
-          if (!existsSync(new URL(card, import.meta.url)))
-            throw new Error(`[blog] no preview card at ${card}`);
-          html = setMeta(html, 'og:image', `${origin}/${page.image}`);
-          html = setMeta(html, 'twitter:image', `${origin}/${page.image}`);
-          // A card's dimensions and alt belong to the file, not to a number restated here.
-          html = html.replace(
-            /\s*<meta\s+property="og:image:(?:width|height|alt)"\s+content="[^"]*"\s*>/g,
-            '',
-          );
-        }
         mkdirSync(resolve(outDir, page.path), { recursive: true });
+        if (page.card) {
+          const card = await drawCard('post', page.card);
+          writeFileSync(resolve(outDir, `${page.path}.png`), card.png);
+          html = setMeta(html, 'og:image', `${origin}/${page.path}.png`);
+          html = setMeta(html, 'twitter:image', `${origin}/${page.path}.png`);
+          html = setMeta(html, 'og:image:width', String(card.width));
+          html = setMeta(html, 'og:image:height', String(card.height));
+          html = setMeta(html, 'og:image:alt', page.card.alt);
+        }
         writeFileSync(resolve(outDir, page.path, 'index.html'), html);
       }
     },

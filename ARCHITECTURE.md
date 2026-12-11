@@ -120,6 +120,7 @@ One workflow, `.gitea/workflows/ci.yml` (`CI & Deploy`), builds every branch and
 ### 6. Build & verification
 
 - **Release metadata is compiled in.** `vite.config.ts` reads the git tags, notes and HEAD at build time and inlines them as `import.meta.env.APP_VERSION` / `APP_RELEASES`. The version is `package.json` `version`, plus `+<short sha>` when HEAD is off the tag of that name; without git, for example from a source tarball, the bare version is emitted.
+- **Link preview cards are drawn at build.** The home's card (`og-image.png`, named by `index.html`) and each post's (`blog/<slug>.png`) are SVG templates in `src/blog/cards/` whose strings are data: the home's in `draw.ts`, a post's in `src/blog/posts.ts`. After the bundle is written, the blog preview plugin in `vite.config.ts` fills them in and draws them with `@resvg/resvg-js` and the committed Inter fonts, no system font, and writes each post's size and alt into its preview tags. The PNGs are build output, never in git; two builds give the same bytes.
 - **CID per tag is a manual step.** After a release the maintainer records its CID with `git notes --ref=ipfs add` (README "Versioning"); CI fetches the notes and the maintainer writes them. Notes rather than tag messages, so history stays clean and a wrong CID is fixable with `add -f`.
 - **Versions view.** `src/views/VersionsView.vue` lists the tags compiled into the bundle and links the ones carrying an IPFS note to `ipfs://<CID>`; the list is self-reported.
 
